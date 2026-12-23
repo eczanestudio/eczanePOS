@@ -1,0 +1,142 @@
+rules_version = '2';
+
+// eczanePOS — Firestore Security Rules (multi-tenant)
+// Struktur:
+//   users/{uid}                      profil pengguna (doc ID = UID Firebase Auth)
+//   tenants/{tenantId}               maklumat farmasi
+//   tenants/{tenantId}/{koleksi}/{id} data operasi (products, batches, sales, ...)
+//   tenants/{tenantId}/_ops/{k}       penanda idempotensi untuk increment stok
+//
+// Fungsi roleHas() dan can() MESTI sama dengan bolehModul() dalam index.html.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function userPath(u) { return /databases/$(database)/documents/users/$(u); }
+    function hasProfile() { return signedIn() && exists(userPath(request.auth.uid)); }
+    function me() { return get(userPath(request.auth.uid)).data; }
+    function active() { return hasProfile() && me().status == 'active'; }
+    function tenantActive(t) {
+      let tp = /databases/$(database)/documents/tenants/$(t);
+      return exists(tp) && get(tp).data.get('status', 'active') == 'active';
+    }
+    function member(t) { return active() && me().tenantId == t; }
+    function inTenant(t) { return member(t) && tenantActive(t); }
+    function isAdmin(t) { return inTenant(t) && me().role == 'admin'; }
+    function validRole(r) { return r in ['admin', 'pharmacist', 'supervisor', 'cashier', 'staff']; }
+
+    function roleHas(r, m) {
+      return r == 'admin' || m == 'pos'
+        || ((r == 'supervisor' || r == 'pharmacist')
+            && m in ['dashboard', 'products', 'inventory', 'purchases', 'suppliers', 'expenses', 'reports']);
+    }
+    // permissions[m] dalam profil mengatasi nilai asal peranan. users & settings hanya untuk admin.
+    function can(t, m) {
+      return inTenant(t) && (
+        me().role == 'admin' ||
+        (!(m in ['users', 'settings']) && me().get('permissions', {}).get(m, roleHas(me().role, m)) == true)
+      );
+    }
+    function onlyKeys(ks) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(ks); }
+    function unchanged() { return request.resource.data == resource.data; }
+
+    // ---------- Profil pengguna ----------
+    match /users/{uid} {
+      // Pengguna sentiasa boleh baca profil sendiri (walaupun tidak aktif) supaya mesej yang tepat boleh dipaparkan
+      allow get: if signedIn() && request.auth.uid == uid;
+      // Admin boleh semak sama ada UID belum mempunyai profil (sebelum provision)
+      allow get: if resource == null && active() && me().role == 'admin';
+      // Ahli aktif boleh lihat profil lain dalam tenant yang sama (senarai pelulus)
+      allow read: if member(resource.data.tenantId);
+
+      // Hanya admin tenant boleh provision profil, untuk tenant sendiri, dan bukan untuk diri sendiri
+      allow create: if isAdmin(request.resource.data.tenantId)
+        && uid != request.auth.uid
+        && request.resource.data.uid == uid
+        && validRole(request.resource.data.role)
+        && request.resource.data.status in ['active', 'disabled']
+        && request.resource.data.createdBy == request.auth.uid;
+
+      // Admin boleh ubah profil lain dalam tenantnya tetapi tidak boleh memindahkannya ke tenant lain.
+      // Pengguna hanya boleh ubah nama sendiri: tidak boleh tukar role, tenantId, status atau permissions.
+      allow update: if (
+          isAdmin(resource.data.tenantId)
+          && uid != request.auth.uid
+          && request.resource.data.tenantId == resource.data.tenantId
+          && request.resource.data.uid == uid
+          && validRole(request.resource.data.role)
+          && request.resource.data.status in ['active', 'disabled']
+        ) || (
+          request.auth != null && request.auth.uid == uid && active()
+          && onlyKeys(['name', 'updatedAt'])
+        );
+
+      // Nyahaktif melalui status; padam hanya melalui Firebase Console / Admin SDK
+      allow delete: if false;
+    }
+
+    // ---------- Tenant ----------
+    match /tenants/{t} {
+      allow read: if member(t);
+      // Tenant dicipta / digantung oleh pemilik platform sahaja (Console / Admin SDK)
+      allow create, delete: if false;
+      allow update: if isAdmin(t) && onlyKeys(['name', 'updatedAt']);
+
+      // Penanda idempotensi: boleh dicipta sekali sahaja. Hantaran berulang akan ditolak,
+      // jadi increment stok dalam batch yang sama tidak berlaku dua kali.
+      match /_ops/{k} {
+        allow read: if inTenant(t);
+        allow create: if inTenant(t) && request.resource.data.by == request.auth.uid;
+        allow update, delete: if false;
+      }
+
+      match /{col}/{docId} {
+        allow read: if canRead(t, col);
+        allow create: if col != '_ops' && canCreate(t, col);
+        allow update: if col != '_ops' && canUpdate(t, col);
+        allow delete: if col != '_ops' && (isAdmin(t) || (col == 'held' && can(t, 'pos')));
+      }
+
+      function canRead(t, col) {
+        return inTenant(t) && (
+          col in ['products', 'batches', 'customers', 'sales', 'shifts', 'movements', 'held', 'settings']
+          || (col in ['suppliers', 'purchases'] && (can(t, 'purchases') || can(t, 'suppliers') || can(t, 'inventory')))
+          || (col == 'expenses' && (can(t, 'expenses') || can(t, 'reports')))
+          || (col == 'audit' && isAdmin(t))
+        );
+      }
+      function canCreate(t, col) {
+        return isAdmin(t)
+          || (col in ['sales', 'customers', 'shifts', 'held'] && can(t, 'pos'))
+          || (col in ['movements', 'audit'] && inTenant(t))
+          || (col == 'products' && can(t, 'products'))
+          || (col == 'batches' && (can(t, 'inventory') || can(t, 'purchases')))
+          || (col == 'suppliers' && (can(t, 'suppliers') || can(t, 'purchases')))
+          || (col == 'purchases' && can(t, 'purchases'))
+          || (col == 'expenses' && can(t, 'expenses'));
+      }
+      function canUpdate(t, col) {
+        return isAdmin(t)
+          // Log pergerakan stok dan audit tidak boleh diubah (hantaran berulang yang sama dibenarkan)
+          || (col in ['movements', 'audit'] && inTenant(t) && unchanged())
+          // Jualan: hanya senarai refund boleh berubah selepas dicipta
+          || (col == 'sales' && can(t, 'pos') && (unchanged() || onlyKeys(['refunds', '_m', '_by'])))
+          || (col in ['customers', 'shifts', 'held'] && can(t, 'pos'))
+          || (col == 'products' && can(t, 'products'))
+          // Juruwang hanya boleh mengubah kuantiti batch (jualan / refund), bukan harga, kos atau tarikh luput
+          || (col == 'batches' && ((can(t, 'inventory') || can(t, 'purchases')) || (can(t, 'pos') && onlyKeys(['qty', '_m', '_by']))))
+          || (col == 'suppliers' && (can(t, 'suppliers') || can(t, 'purchases')))
+          || (col == 'purchases' && can(t, 'purchases'))
+          || (col == 'expenses' && can(t, 'expenses'))
+          // Kaunter nombor PO
+          || (col == 'settings' && can(t, 'purchases') && onlyKeys(['po', '_m', '_by']));
+      }
+    }
+
+    // Selain di atas: tiada akses
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

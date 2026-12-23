@@ -4,22 +4,29 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>eczanePOS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#004593">
 <style>
 :root{
   color-scheme:light;
-  --botol:#0d4a45; --botol-2:#0a3935; --teal:#0f766e; --teal-muda:#d9eeea;
-  --latar:#edf2f1; --kertas:#fff; --garis:#cfdad8; --dakwat:#142b29; --dakwat-2:#4d6462;
-  --amaran:#8a4b00; --amaran-bg:#fff0d2; --bahaya:#b3261e; --bahaya-bg:#fde7e4;
-  font-family:Seravek,"Gill Sans Nova","Segoe UI Variable Text","Segoe UI",Ubuntu,Calibri,"Noto Sans",sans-serif;
-  font-size:16px; line-height:1.4; color:var(--dakwat); background:var(--latar);
+  /* Palet jenama eczanePOS. Nama pemboleh ubah lama dikekalkan supaya semua komponen ikut tema baharu */
+  --primary:#004593; --primary-hover:#003875; --secondary:#0066B3; --cyan:#00A6C8; --biru-muda:#E8F2FC;
+  --latar:#F4F7FB; --kertas:#FFFFFF; --navy:#172B4D; --garis:#E2E8F0; --garis-2:#CBD5E1; --garis-3:#EEF2F6;
+  --ok:#16A34A; --ok-bg:#DCFCE7; --ok-teks:#166534; --info:#0284C7;
+  --botol:var(--primary); --botol-2:var(--primary-hover); --teal:var(--primary); --teal-muda:var(--biru-muda);
+  --dakwat:var(--navy); --dakwat-2:#64748B;
+  --amaran:#92400E; --amaran-bg:#FEF3C7; --amaran-garis:#F59E0B; --bahaya:#DC2626; --bahaya-bg:#FEE2E2;
+  font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif;
+  font-size:16px; line-height:1.45; color:var(--dakwat); background:var(--latar);
 }
 *{box-sizing:border-box}
 body{margin:0}
 h1,h2,h3,p{margin:0}
-h1{font-size:1.6rem;font-weight:650;letter-spacing:-.015em}
+h1{font-size:1.6rem;font-weight:700;letter-spacing:-.02em;color:var(--navy)}
 h2{font-size:1.1rem;font-weight:650}
 button,input,select,textarea{font:inherit;color:inherit}
-:focus-visible{outline:3px solid #e39a2d;outline-offset:2px}
+:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
 .num,td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
 .sub{color:var(--dakwat-2);font-size:.9rem}
 .row{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
@@ -27,52 +34,75 @@ button,input,select,textarea{font:inherit;color:inherit}
 [hidden]{display:none!important}
 
 .btn{min-height:44px;padding:.5rem 1rem;border:1px solid var(--garis);border-radius:8px;background:var(--kertas);cursor:pointer;font-weight:600}
-.btn:hover{border-color:var(--teal)}
+.btn:hover{border-color:var(--secondary)}
 .btn:disabled{opacity:.5;cursor:not-allowed}
 .btn.utama{background:var(--teal);border-color:var(--teal);color:#fff}
-.btn.utama:hover{background:var(--botol)}
-.btn.bahaya{color:var(--bahaya);border-color:#e3aaa5}
+.btn.utama:hover{background:var(--primary-hover);border-color:var(--primary-hover)}
+.btn.bahaya{color:var(--bahaya);border-color:#FCA5A5}
 .btn.kecil{padding:.3rem .7rem;font-size:.92rem}
 kbd{font:inherit;font-size:.8em;font-weight:500;opacity:.75;margin-left:.35rem}
 
-input,select,textarea{width:100%;min-height:44px;padding:.5rem .7rem;border:1px solid #93a8a5;border-radius:8px;background:#fff}
+input,select,textarea{width:100%;min-height:44px;padding:.5rem .7rem;border:1px solid var(--garis-2);border-radius:8px;background:#fff}
 input[type=checkbox],input[type=radio]{width:20px;height:20px;min-height:0;accent-color:var(--teal);flex:none}
 label.f{display:block;font-weight:600;font-size:.94rem}
 label.f>input,label.f>select,label.f>textarea{display:block;margin-top:.25rem;font-weight:400}
 label.c{display:flex;gap:.6rem;align-items:center;min-height:44px}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}
 
-.tag{display:inline-block;padding:.08rem .5rem;border-radius:4px;font-size:.82rem;font-weight:600;background:#e4ebea;white-space:nowrap}
+.tag{display:inline-block;padding:.08rem .5rem;border-radius:4px;font-size:.82rem;font-weight:600;background:var(--garis-3);white-space:nowrap}
 .tag.am{background:var(--amaran-bg);color:var(--amaran)}
 .tag.ba{background:var(--bahaya-bg);color:var(--bahaya)}
-.tag.ok{background:var(--teal-muda);color:var(--botol)}
-.nota{padding:.7rem .9rem;border-radius:8px;background:var(--amaran-bg);color:var(--amaran)}
-.nota.ba{background:var(--bahaya-bg);color:var(--bahaya)}
+.tag.ok{background:var(--ok-bg);color:var(--ok-teks)}
+.tag.info{background:var(--biru-muda);color:var(--primary)}
+.nota{padding:.7rem .9rem;border-radius:8px;background:var(--amaran-bg);color:var(--amaran);border-left:3px solid var(--amaran-garis)}
+.nota.info{background:var(--biru-muda);color:var(--navy);border-left-color:var(--secondary)}
+.nota.ba{background:var(--bahaya-bg);color:#991B1B;border-left-color:var(--bahaya)}
 
-/* Login */
-.login{min-height:100vh;display:grid;grid-template-columns:minmax(280px,5fr) 7fr}
-.login aside{background:var(--botol);color:#fff;padding:3rem;display:flex;flex-direction:column;justify-content:space-between;gap:2rem}
-.login aside b{font-size:2.6rem;letter-spacing:-.03em;line-height:1}
-.login main{display:grid;place-content:center;padding:2rem;grid-template-columns:minmax(0,430px)}
-.siapa{display:grid;gap:.5rem;margin:1.2rem 0}
-.siapa label{display:flex;gap:.8rem;align-items:center;padding:.7rem 1rem;background:#fff;border:1px solid var(--garis);border-radius:8px;cursor:pointer}
-.siapa label:has(:checked){border-color:var(--teal);box-shadow:inset 0 0 0 1px var(--teal)}
-
+/* Login & skrin pengesahan */
+.masuk{min-height:100vh;display:grid;place-items:center;align-content:center;gap:1.2rem;padding:2rem 1rem;background:var(--primary);background-image:radial-gradient(circle at 15% 10%,#0066B3 0,transparent 45%),radial-gradient(circle at 90% 95%,#00A6C833 0,transparent 40%)}
+.kad-masuk{width:min(420px,100%);background:#fff;border-radius:16px;padding:2.2rem 2rem 1.8rem;box-shadow:0 24px 60px #0a1f4033;display:grid;gap:1rem}
+.kad-masuk.lebar{width:min(560px,100%)}
+.logo{display:flex;align-items:center;gap:.6rem;font-size:1.45rem;font-weight:700;letter-spacing:-.03em;color:var(--primary)}
+.logo span{color:var(--cyan)}
+.logo-ikon{display:grid;place-items:center;width:38px;height:38px;border-radius:10px;background:var(--primary);flex:none}
+.sisi .logo{color:#fff;padding:0 .6rem 1rem;font-size:1.3rem}.sisi .logo-ikon{background:#ffffff1f}
+.kad-masuk h1{font-size:1.55rem}
+.kl{position:relative;display:block;margin-top:.25rem}
+.kl input{padding-right:5.2rem;margin:0}
+.lihat{position:absolute;right:4px;top:4px;bottom:4px;border:0;background:none;color:var(--secondary);font-weight:600;cursor:pointer;padding:0 .8rem;border-radius:6px}
+.pautan{border:0;background:none;color:var(--secondary);font-weight:600;cursor:pointer;padding:.3rem 0;text-decoration:underline;text-underline-offset:3px}
+.penuh{width:100%}
+.ralat-masuk{background:var(--bahaya-bg);color:#991B1B;padding:.65rem .85rem;border-radius:8px;font-weight:500;font-size:.94rem}
+.ok-masuk{background:var(--ok-bg);color:var(--ok-teks);padding:.65rem .85rem;border-radius:8px;font-size:.94rem}
+.pusing{display:inline-block;width:18px;height:18px;border:2px solid #ffffff66;border-top-color:#fff;border-radius:50%;animation:pusing .8s linear infinite;vertical-align:-3px;margin-right:.5rem}
+.pusing.gelap{border-color:#00459333;border-top-color:var(--primary)}
+@keyframes pusing{to{transform:rotate(360deg)}}
+.kaki-masuk{color:#CFE0F5;font-size:.85rem;margin:0}
+.kod{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.9rem;background:var(--latar);border:1px solid var(--garis);border-radius:8px;padding:.55rem .7rem;word-break:break-all;flex:1}
+.kad-masuk details{font-size:.92rem;color:var(--dakwat-2)}.kad-masuk details ol{padding-left:1.2rem;margin:.5rem 0 0}
+.ikon-status{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-size:1.5rem;font-weight:700;background:var(--amaran-bg);color:var(--amaran)}
+.ikon-status.ba{background:var(--bahaya-bg);color:var(--bahaya)}
+/* Penunjuk penyelarasan */
+.segerak{display:flex;align-items:center;gap:.5rem;width:100%;margin:0 0 .8rem;padding:.55rem .7rem;border-radius:8px;border:0;background:#ffffff14;color:#fff;font-size:.88rem;text-align:left;cursor:pointer}
+.segerak .titik{width:9px;height:9px;border-radius:50%;flex:none;background:#94A3B8}
+.segerak[data-s=online] .titik{background:#4ADE80}.segerak[data-s=sync] .titik{background:var(--cyan);animation:denyut 1s infinite alternate}
+.segerak[data-s=offline] .titik{background:var(--amaran-garis)}.segerak[data-s=gagal] .titik{background:#F87171}
+@keyframes denyut{to{opacity:.35}}
+.perm{display:grid;grid-template-columns:repeat(2,1fr);gap:0 .8rem}
 /* Rangka */
 .app{display:grid;grid-template-columns:224px minmax(0,1fr);height:100vh}
 .sisi{background:var(--botol);color:#fff;display:flex;flex-direction:column;padding:1rem .75rem;overflow:auto}
-.jenama{font-size:1.45rem;font-weight:700;letter-spacing:-.03em;padding:0 .6rem 1rem}
 .ruang{display:grid;grid-template-columns:1fr 1fr;background:var(--botol-2);border-radius:8px;padding:3px;margin-bottom:1rem}
-.ruang button{min-height:40px;border:0;background:none;color:#cfe4e1;border-radius:6px;cursor:pointer;font-size:.92rem}
+.ruang button{min-height:40px;border:0;background:none;color:#CFE0F5;border-radius:6px;cursor:pointer;font-size:.92rem}
 .ruang button[aria-pressed=true]{background:#fff;color:var(--botol);font-weight:650}
 .sisi nav{display:grid;gap:2px}
-.sisi nav button{display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:.4rem .7rem;border:0;border-radius:8px;background:none;color:#e2efed;text-align:left;cursor:pointer}
+.sisi nav button{display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:.4rem .7rem;border:0;border-radius:8px;background:none;color:#E8F2FC;text-align:left;cursor:pointer}
 .sisi nav button:hover{background:#ffffff14}
 .sisi nav button[aria-current=page]{background:#ffffff26;color:#fff;font-weight:650}
-.sisi nav i{font-style:normal;background:#ffdf9c;color:#5b3200;border-radius:10px;padding:0 .5rem;font-size:.82rem;font-weight:700}
+.sisi nav i{font-style:normal;background:var(--cyan);color:#fff;border-radius:10px;padding:0 .5rem;font-size:.82rem;font-weight:700}
 .akaun{margin-top:auto;padding:1rem .6rem 0;font-size:.94rem}
 .akaun .btn{width:100%;margin-top:.6rem;background:none;color:#fff;border-color:#ffffff55}
-.akaun .sub{color:#bcd6d2}
+.akaun .sub{color:#B9CFEA}
 .isi{overflow:auto;padding:1.4rem 1.6rem 3rem}
 .kepala{display:flex;gap:.8rem;align-items:center;flex-wrap:wrap;margin-bottom:1.1rem}
 .kepala h1{margin-right:auto}
@@ -89,7 +119,7 @@ label.c{display:flex;gap:.6rem;align-items:center;min-height:44px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(196px,1fr));gap:.6rem}
 .kotak{display:flex;flex-direction:column;gap:.15rem;text-align:left;background:#fff;border:1px solid var(--garis);border-radius:6px;padding:.75rem .85rem;cursor:pointer;min-height:138px}
 .kotak:hover:not(:disabled){border-color:var(--teal)}
-.kotak:disabled{cursor:not-allowed;background:#f5f7f7;color:var(--dakwat-2)}
+.kotak:disabled{cursor:not-allowed;background:#F1F5F9;color:var(--dakwat-2)}
 .kotak strong{line-height:1.2}
 .kotak .bawah{margin-top:auto;display:flex;justify-content:space-between;align-items:end;width:100%}
 .kotak .harga{font-size:1.15rem;font-weight:650;font-variant-numeric:tabular-nums}
@@ -102,7 +132,7 @@ label.c{display:flex;gap:.6rem;align-items:center;min-height:44px}
 .qty button{width:44px;height:44px;border:1px solid var(--garis);background:#fff;cursor:pointer;font-size:1.2rem}
 .qty button:first-child{border-radius:8px 0 0 8px}.qty button:last-child{border-radius:0 8px 8px 0}
 .qty input{width:56px;border-radius:0;border-color:var(--garis);border-inline:0;text-align:center;padding:.2rem}
-.jumlah{border-top:1px solid var(--garis);background:#f6f9f8}
+.jumlah{border-top:1px solid var(--garis);background:#F8FAFC}
 .jumlah .row{justify-content:space-between}
 .besar{font-size:2.35rem;font-weight:680;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1.15}
 .bayar{min-height:60px;font-size:1.2rem;width:100%;margin-top:.6rem}
@@ -124,46 +154,46 @@ dialog h3{font-size:1rem;margin-top:.3rem}
 .meja{background:#fff;border:1px solid var(--garis);border-radius:8px;overflow:auto}
 table{border-collapse:collapse;width:100%}
 th{font-size:.88rem;color:var(--dakwat-2);font-weight:600;text-align:left;white-space:nowrap}
-th,td{padding:.6rem .85rem;border-bottom:1px solid #e3eae9;vertical-align:middle}
+th,td{padding:.6rem .85rem;border-bottom:1px solid var(--garis-3);vertical-align:middle}
 tr:last-child>td{border-bottom:0}
 td.akt{white-space:nowrap;text-align:right}
 
 /* Dashboard */
 .angka{display:flex;flex-wrap:wrap;background:#fff;border:1px solid var(--garis);border-radius:8px;margin-bottom:1rem}
-.angka>div{flex:1 1 170px;padding:1rem 1.2rem;border-right:1px solid #e3eae9}
+.angka>div{flex:1 1 170px;padding:1rem 1.2rem;border-right:1px solid var(--garis-3)}
 .angka>div:last-child{border-right:0}
 .angka b{display:block;font-size:1.75rem;font-weight:650;letter-spacing:-.02em}
 .dua{display:grid;grid-template-columns:3fr 2fr;gap:1rem;align-items:start}
 .panel{background:#fff;border:1px solid var(--garis);border-radius:8px;padding:1.1rem 1.2rem;margin-bottom:1rem}
-.carta{position:relative;height:200px;margin:1.6rem 0 .4rem;border-bottom:1px solid #93a8a5;display:flex;align-items:stretch}
-.carta .garis{position:absolute;inset-inline:0;border-top:1px solid #e3eae9;font-size:.78rem;color:var(--dakwat-2)}
+.carta{position:relative;height:200px;margin:1.6rem 0 .4rem;border-bottom:1px solid var(--garis-2);display:flex;align-items:stretch}
+.carta .garis{position:absolute;inset-inline:0;border-top:1px solid var(--garis-3);font-size:.78rem;color:var(--dakwat-2)}
 .carta .garis span{position:absolute;bottom:1px}
 .bar{flex:1;position:relative;display:flex;align-items:flex-end;justify-content:center;border:0;background:none;padding:0}
-.bar>span{width:min(24px,64%);background:var(--teal);border-radius:4px 4px 0 0}
-.bar:hover>span,.bar:focus>span{background:var(--botol)}
+.bar>span{width:min(24px,64%);background:var(--secondary);border-radius:4px 4px 0 0}
+.bar:hover>span,.bar:focus>span{background:var(--primary)}
 .bar em{display:none;position:absolute;bottom:calc(100% - 26px);z-index:3;left:50%;transform:translateX(-50%);background:var(--dakwat);color:#fff;font-style:normal;font-size:.85rem;white-space:nowrap;padding:.35rem .6rem;border-radius:6px}
 .bar:hover em,.bar:focus em{display:block}
 .bar:nth-last-child(-n+2) em{left:auto;right:0;transform:none}
 .paksi{display:flex;font-size:.78rem;color:var(--dakwat-2)}.paksi span{flex:1;text-align:center}
-.strip{display:grid;grid-template-columns:repeat(4,1fr);gap:.55rem;background:linear-gradient(135deg,#dbe3e3,#f2f6f6 45%,#cfd9d9);padding:.8rem;border-radius:14px;margin-top:.9rem}
-.pilbiji{display:grid;place-content:center;text-align:center;height:66px;border-radius:33px;border:1px solid #b7c5c4;background:#f7faf9;color:var(--dakwat-2);cursor:pointer;font-size:.85rem;box-shadow:inset 0 2px 3px #ffffff,inset 0 -3px 5px #0d4a4514;line-height:1.15}
+.strip{display:grid;grid-template-columns:repeat(4,1fr);gap:.55rem;background:var(--biru-muda);padding:.8rem;border-radius:14px;margin-top:.9rem}
+.pilbiji{display:grid;place-content:center;text-align:center;height:66px;border-radius:33px;border:1px solid var(--garis-2);background:#fff;color:var(--dakwat-2);cursor:pointer;font-size:.85rem;box-shadow:inset 0 2px 3px #ffffff,inset 0 -3px 5px #00459314;line-height:1.15}
 .pilbiji b{font-size:1.2rem;color:var(--dakwat)}
-.pilbiji.ada{background:#ffe3a8;border-color:#d6a13f;color:#5b3200}.pilbiji.ada b{color:#5b3200}
+.pilbiji.ada{background:var(--amaran-bg);border-color:var(--amaran-garis);color:var(--amaran)}.pilbiji.ada b{color:var(--amaran)}
 
 /* Dialog */
-dialog{border:0;border-radius:12px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #0a393566}
+dialog{border:0;border-radius:12px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #172B4D33}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
-dialog::backdrop{background:#0a393599}
+dialog::backdrop{background:#172B4D99}
 dialog form{display:flex;flex-direction:column;max-height:92vh}
 dialog header{padding:1.1rem 1.3rem .3rem}
 dialog .badan{padding:.7rem 1.3rem 1rem;overflow:auto;display:grid;gap:.85rem}
 dialog footer{display:flex;gap:.6rem;justify-content:flex-end;padding:.9rem 1.3rem;border-top:1px solid var(--garis)}
 .ralat{color:var(--bahaya);font-weight:600;padding:0 1.3rem .6rem}
-.kaedah{display:grid;grid-template-columns:repeat(4,1fr);gap:.5rem}
-.kaedah label{display:grid;place-items:center;min-height:54px;border:1px solid #93a8a5;border-radius:8px;cursor:pointer;font-weight:600;text-align:center;font-size:.95rem}
+.kaedah{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem}
+.kaedah label{display:grid;place-items:center;min-height:54px;border:1px solid var(--garis-2);border-radius:8px;cursor:pointer;font-weight:600;text-align:center;font-size:.95rem}
 .kaedah input{position:absolute;opacity:0;pointer-events:none}
 .kaedah label:has(:checked){background:var(--teal);color:#fff;border-color:var(--teal)}
-.kaedah label:has(:focus-visible){outline:3px solid #e39a2d;outline-offset:2px}
+.kaedah label:has(:focus-visible){outline:3px solid var(--cyan);outline-offset:2px}
 #toast{position:fixed;left:50%;bottom:1.4rem;transform:translateX(-50%);background:var(--dakwat);color:#fff;padding:.75rem 1.2rem;border-radius:8px;border:0;margin:0;inset-block-start:auto;max-width:90vw}
 #toast.ba{background:var(--bahaya)}
 .resit{width:72mm;margin:auto;font-size:12px;line-height:1.35;background:#fff;color:#000;padding:3mm;font-variant-numeric:tabular-nums}
@@ -178,7 +208,7 @@ dialog footer{display:flex;gap:.6rem;justify-content:flex-end;padding:.9rem 1.3r
   .buka .sisi{transform:none;visibility:visible}
   .isi{padding:4rem 1rem 2rem}.jual{display:block;height:auto}.katalog{padding:4rem 1rem 1rem}
   .katalog .grid{max-height:48vh;overflow:auto}.troli{border:0;border-top:1px solid var(--garis)}
-  .login{grid-template-columns:1fr}.login aside{padding:1.5rem}.kepala input[type=search]{width:100%}
+  .kad-masuk{padding:1.6rem 1.2rem}.perm{grid-template-columns:1fr}.kepala input[type=search]{width:100%}
   .kaedah{grid-template-columns:1fr 1fr}
   .empat{grid-template-columns:1fr 1fr}.bhead{display:none}.brow{grid-template-columns:1fr 1fr}.brow>label:first-child{grid-column:1/-1}
 }
@@ -190,8 +220,57 @@ dialog footer{display:flex;gap:.6rem;justify-content:flex-end;padding:.9rem 1.3r
 <div id="root"></div>
 <div id="cetak"></div>
 <div id="toast" popover="manual" role="status"></div>
-<script>
-'use strict';
+<script type="module">
+/* ============================================================
+   0. FIREBASE
+   Konfigurasi web Firebase bukan rahsia: keselamatan data
+   dikuatkuasakan oleh Firebase Auth + firestore.rules.
+   ============================================================ */
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+import { getAuth, initializeAuth, inMemoryPersistence, onAuthStateChanged, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, createUserWithEmailAndPassword } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import { initializeFirestore, memoryLocalCache, doc, getDoc, setDoc, updateDoc, collection, query, where, onSnapshot, writeBatch, increment, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+
+const firebaseConfig = {
+  apiKey: 'AIzaSyDiYHk6GsLfJEGI3BTxrWNAlrYN2hhoD8Y',
+  authDomain: 'eczane-pos-58036.firebaseapp.com',
+  projectId: 'eczane-pos-58036',
+  storageBucket: 'eczane-pos-58036.firebasestorage.app',
+  messagingSenderId: '242689490633',
+  appId: '1:242689490633:web:19d1edb5500d3587b19718',
+  measurementId: 'G-GDSJBMHY6H'
+};
+const fbApp = initializeApp(firebaseConfig);
+const auth = getAuth(fbApp);
+/* Cache memori sahaja: barisan luar talian diurus sendiri dalam IndexedDB (outbox)
+   supaya setiap tulisan dihantar sekali sahaja dan status sync boleh dipaparkan dengan jujur */
+const fs = initializeFirestore(fbApp, { localCache: memoryLocalCache(), ignoreUndefinedProperties: true });
+/* App kedua (sesi dalam memori): sahkan kata laluan pelulus dan cipta akaun staf
+   tanpa menukar pengguna yang sedang log masuk */
+let auth2_;
+const auth2 = () => auth2_ ??= initializeAuth(initializeApp(firebaseConfig, 'kedua'), { persistence: inMemoryPersistence });
+
+/* Ralat teknikal ke console dan log tempatan sahaja, bukan kepada pengguna */
+function logRalat(konteks, e, tambahan = {}) {
+  const r = { at: new Date().toISOString(), konteks, kod: e?.code || '', mesej: e?.message || String(e ?? ''), ...tambahan };
+  console.error('[eczanePOS]', r, e);
+  try { const a = JSON.parse(localStorage.getItem('ecz_log') || '[]'); a.push(r); localStorage.setItem('ecz_log', JSON.stringify(a.slice(-50))); } catch { }
+}
+const ralatRangkaian = e => ['unavailable', 'deadline-exceeded', 'auth/network-request-failed'].includes(e?.code) || /offline|network/i.test(e?.message || '');
+function mesejAuth(e) {
+  return ({
+    'auth/invalid-credential': 'E-mel atau kata laluan salah.', 'auth/invalid-login-credentials': 'E-mel atau kata laluan salah.',
+    'auth/wrong-password': 'E-mel atau kata laluan salah.', 'auth/user-not-found': 'E-mel atau kata laluan salah.',
+    'auth/invalid-email': 'Format e-mel tidak sah.', 'auth/missing-password': 'Masukkan kata laluan.',
+    'auth/user-disabled': 'Akaun log masuk ini telah dinyahaktifkan. Sila hubungi pentadbir sistem.',
+    'auth/too-many-requests': 'Terlalu banyak cubaan. Tunggu beberapa minit dan cuba lagi.',
+    'auth/network-request-failed': 'Tiada sambungan internet. Log masuk kali pertama memerlukan internet.',
+    'auth/email-already-in-use': 'E-mel ini sudah mempunyai akaun. Guna "Sediakan profil (UID)".',
+    'auth/weak-password': 'Kata laluan terlalu lemah. Guna sekurang-kurangnya 8 aksara.',
+    'permission-denied': 'Akses ditolak oleh pelayan. Akaun anda tiada kebenaran untuk tindakan ini.',
+    'unavailable': 'Pelayan tidak dapat dihubungi. Semak sambungan internet.'
+  })[e?.code] || 'Ralat tidak dijangka. Cuba lagi atau hubungi pentadbir sistem.';
+}
+
 /* ============================================================
    1. UTILITI
    ============================================================ */
@@ -222,30 +301,46 @@ const hariKe = s => Math.round((new Date(s + 'T12:00') - new Date(tkh() + 'T12:0
 const bundar5 = n => Math.round(n / 5) * 5;
 const jumlah = (a, f) => a.reduce((x, y) => x + f(y), 0);
 const BULAN = ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogo', 'Sep', 'Okt', 'Nov', 'Dis'];
-const KAEDAH = { tunai: 'Tunai', kad: 'Kad', duitnow: 'DuitNow QR', ewallet: 'E-wallet' };
+/* 'kad' dikekalkan untuk rekod lama sahaja; tidak dipaparkan sebagai pilihan bayaran baharu */
+const KAEDAH = { tunai: 'Tunai', duitnow: 'DuitNow QR', debit: 'Kad debit', kredit: 'Kad kredit', transfer: 'Pindahan bank', ewallet: 'E-wallet', kad: 'Kad' };
+const KAEDAH_BAYAR = ['tunai', 'duitnow', 'debit', 'kredit', 'transfer', 'ewallet'];
 const KELAS = { OTC: 'Bebas', C: 'Racun C', B: 'Racun B' };
-const PERANAN = { staf: 'Staf', manager: 'Manager', owner: 'Owner' };
 const KATEGORI = ['Ubat', 'Suplemen', 'Penjagaan diri', 'Peralatan'];
+const KATEGORI_BELANJA = { sewa: 'Sewa', utiliti: 'Utiliti', gaji: 'Gaji', pengangkutan: 'Pengangkutan', operasi: 'Operasi', lain: 'Lain-lain' };
 
 /* ============================================================
-   2. SIMPANAN DATA
+   2. SIMPANAN DATA (IndexedDB setiap tenant + outbox ke Firestore)
    Seluruh aplikasi hanya guna D.<jadual>, DB.load() dan DB.commit().
-   Untuk tukar kepada backend, ganti objek DB sahaja. commit() mesti
-   kekal atomik: semua operasi berjaya, atau tiada satu pun.
+   commit() kekal atomik di peranti, dan setiap perubahan masuk outbox
+   dalam transaksi yang sama. Sync menghantarnya ke
+   tenants/{tenantId}/{jadual}/{id} apabila dalam talian.
    ============================================================ */
-const JADUAL = ['products', 'batches', 'sales', 'customers', 'users', 'shifts', 'movements', 'audit', 'held', 'settings', 'suppliers', 'purchases'];
+const JADUAL = ['products', 'batches', 'sales', 'customers', 'users', 'shifts', 'movements', 'audit', 'held', 'settings', 'suppliers', 'purchases', 'expenses'];
+const TEMPATAN = ['users']; /* cache profil daripada koleksi users; tidak dihantar melalui outbox */
+const SEGERAK = JADUAL.filter(t => !TEMPATAN.includes(t));
 const D = Object.fromEntries(JADUAL.map(t => [t, new Map()]));
+const sama = (a, b) => {
+  if (a === b) return true;
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false;
+  const ka = Object.keys(a).filter(k => a[k] !== undefined), kb = Object.keys(b).filter(k => b[k] !== undefined);
+  return ka.length === kb.length && ka.every(k => sama(a[k], b[k]));
+};
 const DB = {
-  db: null,
-  siaran: new BroadcastChannel('eczanepos'),
-  open() {
+  db: null, nama: '', siaran: null,
+  open(tenantId) {
+    this.close(); this.nama = 'eczanepos_' + tenantId;
+    this.siaran = new BroadcastChannel(this.nama); this.siaran.onmessage = () => this.load().then(() => Sync.binaIndeks()).then(segarPaparan);
     return new Promise((ok, no) => {
-      const r = indexedDB.open('eczanepos', 2);
-      r.onupgradeneeded = () => JADUAL.forEach(t => r.result.objectStoreNames.contains(t) || r.result.createObjectStore(t, { keyPath: 'id' }));
+      const r = indexedDB.open(this.nama, 1);
+      r.onupgradeneeded = () => {
+        JADUAL.forEach(t => r.result.objectStoreNames.contains(t) || r.result.createObjectStore(t, { keyPath: 'id' }));
+        r.result.objectStoreNames.contains('outbox') || r.result.createObjectStore('outbox', { keyPath: 'seq', autoIncrement: true });
+      };
       r.onsuccess = () => { this.db = r.result; ok(); };
       r.onerror = () => no(r.error);
     });
   },
+  close() { this.db?.close(); this.db = null; this.siaran?.close(); this.siaran = null; JADUAL.forEach(t => D[t].clear()); },
   load() {
     return new Promise((ok, no) => {
       const tx = this.db.transaction(JADUAL), hasil = {};
@@ -254,56 +349,224 @@ const DB = {
       tx.onerror = () => no(tx.error);
     });
   },
-  /* ops: [jadual, rekod] simpan | [jadual, null, id] padam */
-  commit(ops, gantiSemua = false) {
+  /* ops: [jadual, rekod] simpan | [jadual, null, id] padam.
+     mutlak: kuantiti batch dihantar sebagai nilai penuh (cth. pulih backup), bukan perubahan (delta) */
+  commit(ops, mutlak = false) {
+    const at = Date.now(), by = S.sesi?.uid || '', akhir = {}, keluar = [];
+    for (const [t, rec, id] of ops) {
+      if (TEMPATAN.includes(t)) continue;
+      const key = rec ? rec.id : id;
+      if (rec) { rec._m = at; rec._by = by; }
+      const e = { t, id: key, rec: rec || null, k: uid(), at };
+      /* Stok dihantar sebagai increment supaya jualan dari beberapa peranti tidak saling menimpa */
+      if (t === 'batches' && rec && !mutlak) { const lama = akhir[key] ?? D.batches.get(key); if (lama) e.dq = rec.qty - lama.qty; }
+      if (t === 'batches' && rec) akhir[key] = rec;
+      keluar.push(e);
+    }
     return new Promise((ok, no) => {
-      const tx = this.db.transaction(JADUAL, 'readwrite');
-      if (gantiSemua) JADUAL.forEach(t => tx.objectStore(t).clear());
+      const tx = this.db.transaction([...JADUAL, 'outbox'], 'readwrite');
       for (const [t, rec, id] of ops) rec ? tx.objectStore(t).put(rec) : tx.objectStore(t).delete(id);
+      const ob = tx.objectStore('outbox');
+      keluar.forEach(e => ob.add(e).onsuccess = ev => e.seq = ev.target.result);
       tx.oncomplete = () => {
-        if (gantiSemua) JADUAL.forEach(t => D[t].clear());
         for (const [t, rec, id] of ops) rec ? D[t].set(rec.id, rec) : D[t].delete(id);
-        this.siaran.postMessage(1); ok();
+        Sync.tambah(keluar); this.siaran?.postMessage(1); Sync.tolak(); ok();
       };
       tx.onerror = tx.onabort = () => no(Error('Data gagal disimpan: ' + (tx.error?.message || 'storan browser bermasalah')));
+    });
+  },
+  /* Simpan data dari pelayan ke cache tempatan sahaja (tanpa outbox). Pulangkan true jika ada perubahan */
+  tempatan(ops) {
+    ops = ops.filter(([t, rec, id]) => rec ? !sama(D[t].get(rec.id), rec) : D[t].has(id));
+    if (!ops.length || !this.db) return Promise.resolve(false);
+    return new Promise((ok, no) => {
+      const tx = this.db.transaction(JADUAL, 'readwrite');
+      for (const [t, rec, id] of ops) rec ? tx.objectStore(t).put(rec) : tx.objectStore(t).delete(id);
+      tx.oncomplete = () => { for (const [t, rec, id] of ops) rec ? D[t].set(rec.id, rec) : D[t].delete(id); this.siaran?.postMessage(1); ok(true); };
+      tx.onerror = () => no(tx.error);
+    });
+  },
+  outbox() { return new Promise((ok, no) => { const r = this.db.transaction('outbox').objectStore('outbox').getAll(); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); },
+  ubahOutbox(buang, kemas = []) {
+    return new Promise((ok, no) => {
+      const tx = this.db.transaction('outbox', 'readwrite'), o = tx.objectStore('outbox');
+      buang.forEach(e => o.delete(e.seq)); kemas.forEach(e => o.put(e));
+      tx.oncomplete = ok; tx.onerror = () => no(tx.error);
     });
   }
 };
 const semua = t => [...D[t].values()];
 const salin = x => structuredClone(x);
-const tetapan = () => D.settings.get('kedai');
+const tetapan = () => D.settings.get('kedai') || { ...KEDAI, nama: S.sesi?.tenant?.name || KEDAI.nama };
 
 /* ============================================================
-   3. PENGGUNA & AKSES
+   2b. PENYELARASAN (SYNC)
+   - Tolak: outbox dihantar dalam writeBatch. Rekod biasa guna set() (idempotent).
+     Perubahan stok guna increment() bersama penanda tenants/{t}/_ops/{k}; rules
+     hanya benarkan penanda dicipta sekali, jadi hantaran berulang ditolak dan tidak
+     menolak stok dua kali.
+   - Tarik: onSnapshot untuk setiap koleksi tenant. Rekod yang masih dalam outbox
+     tidak ditimpa; untuk batch, baki = nilai pelayan + delta yang belum dihantar.
+   - Rekod hanya dianggap selesai selepas pelayan mengesahkan commit.
    ============================================================ */
-const S = { user: null, ruang: 'kaunter', laman: 'jualan', q: '', kat: 'Semua', troli: trolibaru(), luput: 90, po: 'buka', dari: '', hingga: '' };
-function trolibaru() { return { items: [], customerId: null, diskaun: null, semakan: null }; }
-const AKSES = {
-  staf: ['jualan', 'transaksi', 'syif', 'stok', 'pelanggan'],
-  manager: ['jualan', 'transaksi', 'syif', 'stok', 'pelanggan', 'backoffice', 'dashboard', 'produk', 'urusstok', 'belian', 'luput', 'laporan', 'lulus'],
-  owner: ['jualan', 'transaksi', 'syif', 'stok', 'pelanggan', 'backoffice', 'dashboard', 'produk', 'urusstok', 'belian', 'luput', 'laporan', 'lulus', 'kos', 'pengguna', 'audit', 'tetapan']
+const Sync = {
+  antrian: [], indeks: new Map(), jauh: {}, disahkan: {}, unsub: [], sedang: false, akhir: null, ralat: '',
+  kunci: (t, id) => t + '/' + id,
+  async mulakan() {
+    this.hentikan(); this.antrian = await DB.outbox(); this.binaIndeks();
+    SEGERAK.forEach(t => { this.jauh[t] = new Map(); this.disahkan[t] = false; });
+    this.dengar(); this.tolak();
+  },
+  async binaIndeks() {
+    if (DB.db && !this.sedang) this.antrian = await DB.outbox();
+    this.indeks = new Map();
+    for (const e of this.antrian) { const k = this.kunci(e.t, e.id); (this.indeks.get(k) || this.indeks.set(k, []).get(k)).push(e); }
+    this.papar();
+  },
+  tambah(es) { this.antrian.push(...es); for (const e of es) { const k = this.kunci(e.t, e.id); (this.indeks.get(k) || this.indeks.set(k, []).get(k)).push(e); } this.papar(); },
+  hentikan() { this.unsub.forEach(f => f()); this.unsub = []; },
+  bilangan() { const g = this.antrian.filter(e => e.gagal).length; return { tunggu: this.antrian.length - g, gagal: g }; },
+  /* Nilai tempatan bagi satu rekod: undefined = jangan ubah, null = padam */
+  nilai(t, id) {
+    const es = this.indeks.get(this.kunci(t, id)) || [], j = this.jauh[t]?.get(id);
+    if (!es.length) return j;
+    if (t === 'batches' && j && es.every(e => e.dq != null)) return { ...j, qty: j.qty + jumlah(es.filter(e => !e.terbang), e => e.dq) };
+    return undefined;
+  },
+  dengar() {
+    const T = S.sesi.tenantId;
+    for (const t of SEGERAK.filter(bolehBaca)) {
+      this.unsub.push(onSnapshot(collection(fs, 'tenants', T, t), snap => {
+        const ops = [];
+        for (const ch of snap.docChanges()) {
+          this.jauh[t].set(ch.doc.id, ch.type === 'removed' ? null : { ...ch.doc.data(), id: ch.doc.id });
+          const v = this.nilai(t, ch.doc.id); if (v !== undefined) ops.push(v ? [t, v] : [t, null, ch.doc.id]);
+        }
+        /* Snapshot penuh pertama dari pelayan: buang rekod tempatan yang sudah tiada di pelayan */
+        if (!this.disahkan[t] && !snap.metadata.fromCache) {
+          this.disahkan[t] = true;
+          for (const id of D[t].keys()) if (!this.jauh[t].has(id) && !this.indeks.has(this.kunci(t, id))) ops.push([t, null, id]);
+        }
+        DB.tempatan(ops).then(x => x && segarPaparan()).catch(e => logRalat('cache ' + t, e));
+      }, e => { logRalat('snapshot ' + t, e); this.ralat = mesejAuth(e); this.papar(); }));
+    }
+    /* Senarai staf tenant (untuk kelulusan dan menu Pengguna) */
+    this.unsub.push(onSnapshot(query(collection(fs, 'users'), where('tenantId', '==', T)), snap => {
+      const ada = new Set(snap.docs.map(d => d.id));
+      const ops = [...snap.docs.map(d => ['users', keUser({ ...d.data(), uid: d.id })]), ...[...D.users.keys()].filter(id => !ada.has(id)).map(id => ['users', null, id])];
+      DB.tempatan(ops).then(x => x && segarPaparan());
+    }, e => logRalat('snapshot users', e)));
+    /* Profil sendiri: kesan akaun dinyahaktif atau peranan ditukar semasa sesi */
+    this.unsub.push(onSnapshot(doc(fs, 'users', S.sesi.uid), s => {
+      if (!S.sesi || s.metadata.fromCache) return;
+      const p = s.exists() ? { ...s.data(), uid: s.id } : null;
+      if (!p || p.status !== 'active' || p.tenantId !== S.sesi.tenantId) return logKeluar('Profil dinyahaktif atau ditukar oleh pentadbir');
+      S.sesi.profil = p; simpanCacheSesi(); const u = keUser(p);
+      if (!sama(u, S.user)) { S.user = u; if (!boleh(LAMAN[S.laman][2])) S.laman = 'jualan'; segarPaparan(); }
+    }, e => logRalat('snapshot profil', e)));
+  },
+  tolak() {
+    if (this.sedang || !S.sesi || !DB.db) return this.papar();
+    if (!navigator.onLine) return this.papar();
+    this.sedang = true; this.ralat = ''; this.papar();
+    const kerja = async () => {
+      for (; ;) {
+        const kump = this.antrian.filter(e => !e.gagal && e.seq != null).slice(0, 200); if (!kump.length) break;
+        try { await this.hantar(kump); }
+        catch (e) {
+          if (ralatRangkaian(e)) throw e;
+          for (const x of kump) {  /* asingkan rekod yang ditolak supaya yang lain tetap dihantar */
+            try { await this.hantar([x]); }
+            catch (e2) {
+              if (ralatRangkaian(e2)) throw e2;
+              if (e2.code === 'permission-denied' && x.dq != null && (await getDoc(doc(fs, 'tenants', S.sesi.tenantId, '_ops', x.k)).catch(() => null))?.exists()) { await this.selesai([x]); continue; }
+              x.gagal = mesejAuth(e2); await DB.ubahOutbox([], [x]); logRalat('sync ditolak', e2, { jadual: x.t, id: x.id });
+            }
+          }
+        }
+      }
+      this.akhir = Date.now();
+    };
+    const jalan = () => kerja().catch(e => { logRalat('sync', e); this.ralat = mesejAuth(e); }).finally(() => { this.sedang = false; this.papar(); });
+    navigator.locks ? navigator.locks.request('ecz-sync-' + S.sesi.tenantId, jalan) : jalan();
+  },
+  async hantar(kump) {
+    const T = S.sesi.tenantId, b = writeBatch(fs);
+    for (const e of kump) {
+      const ref = doc(fs, 'tenants', T, e.t, e.id);
+      if (!e.rec) b.delete(ref);
+      else if (e.dq != null) { b.set(ref, { ...e.rec, qty: increment(e.dq) }, { merge: true }); b.set(doc(fs, 'tenants', T, '_ops', e.k), { by: S.sesi.uid, at: e.at, ref: e.t + '/' + e.id }); }
+      else b.set(ref, e.rec);
+    }
+    kump.forEach(e => e.terbang = true);
+    try { await b.commit(); } finally { kump.forEach(e => delete e.terbang); }
+    await this.selesai(kump);
+  },
+  async selesai(kump) {
+    await DB.ubahOutbox(kump);
+    const set = new Set(kump); this.antrian = this.antrian.filter(e => !set.has(e)); await this.binaIndeks();
+    const ops = [];
+    for (const e of kump) { const v = this.nilai(e.t, e.id); if (v !== undefined) ops.push(v ? [e.t, v] : [e.t, null, e.id]); }
+    if (await DB.tempatan(ops)) segarPaparan();
+  },
+  async buangGagal() { const g = this.antrian.filter(e => e.gagal); await DB.ubahOutbox(g); this.antrian = this.antrian.filter(e => !e.gagal); await this.binaIndeks(); },
+  keadaan() {
+    const { tunggu, gagal } = this.bilangan();
+    if (!navigator.onLine) return ['offline', `Luar talian${tunggu ? `, ${tunggu} belum diselaras` : ''}`];
+    if (this.sedang) return ['sync', `Menyelaras ${tunggu} rekod…`];
+    if (gagal || this.ralat) return ['gagal', gagal ? `${gagal} rekod gagal diselaras` : 'Sync bermasalah'];
+    return ['online', tunggu ? `Dalam talian, ${tunggu} menunggu` : 'Dalam talian, semua diselaras'];
+  },
+  papar() { const el = $('#segerak'); if (!el) return; const [k, t] = this.keadaan(); el.dataset.s = k; $('span', el).textContent = t; }
 };
-const bolehU = (u, p) => !!u && u.active && (p === 'farmasi' ? u.pharmacist : AKSES[u.role].includes(p));
+addEventListener('online', () => Sync.tolak());
+addEventListener('offline', () => Sync.papar());
+setInterval(() => Sync.tolak(), 60000);
+
+/* ============================================================
+   3. PENGGUNA, PERANAN & AKSES
+   Profil: users/{uid} (document ID = UID Firebase Auth).
+   Peraturan di bawah MESTI sama dengan firestore.rules; frontend
+   hanya untuk paparan, pelayan yang menguatkuasakan.
+   ============================================================ */
+const S = { user: null, sesi: null, ruang: 'kaunter', laman: 'jualan', q: '', kat: 'Semua', troli: trolibaru(), luput: 90, po: 'buka', dari: '', hingga: '' };
+function trolibaru() { return { items: [], customerId: null, diskaun: null, semakan: null }; }
+const PERANAN = { admin: 'Pentadbir', pharmacist: 'Ahli farmasi', supervisor: 'Penyelia', cashier: 'Juruwang', staff: 'Staf' };
+const MODUL = { dashboard: 'Dashboard', pos: 'POS & kaunter', products: 'Produk', inventory: 'Inventori & luput', purchases: 'Belian', suppliers: 'Pembekal', expenses: 'Perbelanjaan', reports: 'Laporan', users: 'Pengguna', settings: 'Tetapan' };
+const MODUL_PENYELIA = ['dashboard', 'pos', 'products', 'inventory', 'purchases', 'suppliers', 'expenses', 'reports'];
+/* Kebenaran asal ikut peranan (sama dengan roleHas() dalam rules). permissions[modul] dalam profil mengatasinya */
+const MODUL_PERANAN = { admin: Object.keys(MODUL), pharmacist: MODUL_PENYELIA, supervisor: MODUL_PENYELIA, cashier: ['pos'], staff: ['pos'] };
+const PELULUS = ['admin', 'supervisor', 'pharmacist'];
+function bolehModul(p, m) {
+  if (p.role === 'admin') return true;
+  if (m === 'users' || m === 'settings') return false;
+  const x = p.permissions?.[m];
+  return typeof x === 'boolean' ? x : !!MODUL_PERANAN[p.role]?.includes(m);
+}
+const PERM_MODUL = { jualan: 'pos', transaksi: 'pos', syif: 'pos', stok: 'pos', pelanggan: 'pos', dashboard: 'dashboard', produk: 'products', urusstok: 'inventory', luput: 'inventory', belian: 'purchases', pembekal: 'suppliers', belanja: 'expenses', laporan: 'reports', pengguna: 'users', tetapan: 'settings' };
+const PERM_BO = ['dashboard', 'produk', 'urusstok', 'luput', 'belian', 'pembekal', 'belanja', 'laporan', 'pengguna', 'audit', 'tetapan'];
+function kuasa(p) {
+  const s = new Set(Object.keys(PERM_MODUL).filter(k => bolehModul(p, PERM_MODUL[k])));
+  if (PELULUS.includes(p.role)) s.add('lulus');
+  if (p.role === 'admin') { s.add('kos'); s.add('audit'); }
+  if (PERM_BO.some(k => s.has(k))) s.add('backoffice');
+  return [...s];
+}
+const keUser = p => ({ id: p.uid, email: p.email || '', name: p.name || p.email || 'Tanpa nama', role: p.role, branchId: p.branchId || '', status: p.status, active: p.status === 'active',
+  pharmacist: p.role === 'pharmacist' || !!p.pharmacist, regNo: p.regNo || '', permissions: p.permissions || {}, perms: PERANAN[p.role] ? kuasa(p) : [] });
+/* Koleksi yang boleh dibaca (sama dengan canRead() dalam rules) */
+function bolehBaca(t) {
+  const p = S.sesi.profil;
+  if (t === 'audit') return p.role === 'admin';
+  if (t === 'suppliers' || t === 'purchases') return ['purchases', 'suppliers', 'inventory'].some(m => bolehModul(p, m));
+  if (t === 'expenses') return ['expenses', 'reports'].some(m => bolehModul(p, m));
+  return true;
+}
+const bolehU = (u, p) => !!u && u.active && (p === 'farmasi' ? u.pharmacist : !!u.perms?.includes(p));
 const boleh = p => bolehU(S.user, p);
 const wajib = p => { if (!boleh(p)) throw Error('Akaun ini tiada akses untuk tindakan tersebut.'); };
-async function cincang(pin, garam) {
-  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(garam + ':' + pin));
-  return Array.from(new Uint8Array(b), x => x.toString(16).padStart(2, '0')).join('');
-}
-async function setPin(u, pin) {
-  if (!/^\d{4,6}$/.test(pin)) throw Error('PIN mesti 4 hingga 6 digit.');
-  u.salt = uid(); u.hash = await cincang(pin, u.salt);
-}
+const wajibTalian = () => { if (!navigator.onLine) throw Error('Tindakan ini memerlukan sambungan internet.'); };
 const cubaan = {};
-async function semakPin(u, pin) {
-  const c = cubaan[u.id] ??= { n: 0, sampai: 0 };
-  if (Date.now() < c.sampai) throw Error(`Terlalu banyak cubaan. Tunggu ${Math.ceil((c.sampai - Date.now()) / 1000)} saat.`);
-  if (await cincang(pin, u.salt) !== u.hash) {
-    if (++c.n >= 5) { c.n = 0; c.sampai = Date.now() + 30000; }
-    throw Error('PIN salah. Cuba lagi.');
-  }
-  c.n = 0;
-}
 const audit = (tindakan, butiran, pelulus) => ['audit', {
   id: uid(), at: Date.now(), userId: S.user?.id, user: S.user?.name || 'Sistem', tindakan, butiran,
   pelulus: pelulus && pelulus.id !== S.user?.id ? pelulus.name : ''
@@ -311,19 +574,31 @@ const audit = (tindakan, butiran, pelulus) => ['audit', {
 /* Pulangkan {id,name} pelulus, atau null jika dibatalkan */
 async function kelulusan(perm, tajuk, butiran) {
   if (boleh(perm)) return { id: S.user.id, name: S.user.name };
-  const calon = semua('users').filter(u => bolehU(u, perm));
+  const calon = semua('users').filter(u => bolehU(u, perm) && u.email);
   return modal({
     tajuk, hantar: 'Luluskan',
     badan: h`<p>${butiran}</p>${pilihPelulus(calon)}`,
     async buat(f) { return sahPelulus(f, calon); }
   });
 }
-const pilihPelulus = calon => h`<label class="f">Diluluskan oleh<select name="pelulus">${calon.map(u => h`<option value="${u.id}">${u.name}</option>`)}</select></label>
-  <label class="f">PIN pelulus<input name="pin" type="password" inputmode="numeric" autocomplete="off" required></label>`;
+const pilihPelulus = calon => h`<label class="f">Diluluskan oleh<select name="pelulus">${calon.map(u => h`<option value="${u.id}">${u.name} (${PERANAN[u.role]})</option>`)}</select></label>
+  <label class="f">Kata laluan pelulus<input name="pin" type="password" autocomplete="off" required></label><p class="sub">Kelulusan disahkan dengan akaun Firebase pelulus dan memerlukan internet.</p>`;
+/* Pelulus disahkan melalui sesi Firebase kedua (dalam memori), kemudian terus log keluar */
 async function sahPelulus(f, calon) {
   const u = calon.find(x => x.id === f.pelulus);
-  if (!u) throw Error('Tiada akaun yang boleh meluluskan. Owner perlu tetapkan di menu Pengguna.');
-  await semakPin(u, f.pin);
+  if (!u) throw Error('Tiada akaun yang boleh meluluskan. Pentadbir perlu tetapkan di menu Pengguna.');
+  const c = cubaan[u.id] ??= { n: 0, sampai: 0 };
+  if (Date.now() < c.sampai) throw Error(`Terlalu banyak cubaan. Tunggu ${Math.ceil((c.sampai - Date.now()) / 1000)} saat.`);
+  if (!navigator.onLine) throw Error('Kelulusan memerlukan sambungan internet untuk mengesahkan kata laluan pelulus.');
+  const a = auth2();
+  try {
+    const r = await signInWithEmailAndPassword(a, u.email, f.pin);
+    if (r.user.uid !== u.id) throw Error('UID pelulus tidak sepadan');
+  } catch (e) {
+    if (/credential|password|user-not-found/.test(e.code || '')) { if (++c.n >= 5) { c.n = 0; c.sampai = Date.now() + 30000; } throw Error('Kata laluan pelulus salah.'); }
+    logRalat('kelulusan', e); throw Error(mesejAuth(e));
+  } finally { signOut(a).catch(() => { }); }
+  c.n = 0;
   return { id: u.id, name: u.name };
 }
 
@@ -487,24 +762,30 @@ const LAMAN = {
   jualan: ['kaunter', 'Jualan', 'jualan'], transaksi: ['kaunter', 'Transaksi', 'transaksi'], syif: ['kaunter', 'Syif & tunai', 'syif'],
   stok: ['kaunter', 'Semak stok', 'stok'], pelanggan: ['kaunter', 'Pelanggan', 'pelanggan'],
   dashboard: ['backoffice', 'Dashboard', 'dashboard'], produk: ['backoffice', 'Produk', 'produk'], inventori: ['backoffice', 'Inventori', 'urusstok'],
-  belian: ['backoffice', 'Belian', 'belian'], pembekal: ['backoffice', 'Pembekal', 'belian'],
+  belian: ['backoffice', 'Belian', 'belian'], pembekal: ['backoffice', 'Pembekal', 'pembekal'], belanja: ['backoffice', 'Perbelanjaan', 'belanja'],
   luput: ['backoffice', 'Tarikh luput', 'luput'], laporan: ['backoffice', 'Laporan', 'laporan'], pengguna: ['backoffice', 'Pengguna', 'pengguna'],
   audit: ['backoffice', 'Log audit', 'audit'], tetapan: ['backoffice', 'Tetapan', 'tetapan']
 };
 function pergi(l) {
-  if (!boleh(LAMAN[l][2])) return;
+  if (!boleh(LAMAN[l][2])) {
+    if (S.laman) return;
+    l = Object.keys(LAMAN).find(k => boleh(LAMAN[k][2]));
+    if (!l) return skrin({ badan: h`<h1>Tiada modul dibenarkan</h1><p class="sub">Profil anda aktif tetapi tiada sebarang kebenaran modul. Sila minta pentadbir menetapkan kebenaran.</p><button class="btn" data-a="keluar">Log keluar</button>` });
+  }
   S.laman = l; S.ruang = LAMAN[l][0]; S.q = ''; lukis(); $('.isi')?.scrollTo(0, 0);
 }
 function lukis() {
   if (!S.user) return lukisLogin();
   const lencana = { inventori: stokRendah().length, belian: semua('purchases').filter(menungguPO).length, luput: batchLuput(tetapan().luputHari).length };
   $('#root').innerHTML = h`<div class="app"><button class="btn menu-btn" data-a="menu">Menu</button>
-    <div class="sisi"><div class="jenama">eczanePOS</div>
-      ${boleh('backoffice') && h`<div class="ruang"><button data-a="ruang" data-id="jualan" aria-pressed="${S.ruang === 'kaunter'}">Kaunter</button><button data-a="ruang" data-id="dashboard" aria-pressed="${S.ruang === 'backoffice'}">Backoffice</button></div>`}
+    <div class="sisi">${logo}<div class="sub" style="color:#CFE0F5;padding:0 .6rem .8rem;margin-top:-.6rem">${tetapan().nama}</div>
+      <button class="segerak" id="segerak" data-a="panelSync" data-s="offline"><i class="titik"></i><span></span></button>
+      ${boleh('backoffice') && h`<div class="ruang"><button data-a="ruang" data-id="jualan" aria-pressed="${S.ruang === 'kaunter'}">Kaunter</button><button data-a="ruang" data-id="${bukaBO()}" aria-pressed="${S.ruang === 'backoffice'}">Backoffice</button></div>`}
       <nav aria-label="Menu utama">${Object.entries(LAMAN).filter(([, v]) => v[0] === S.ruang && boleh(v[2])).map(([k, v]) =>
         h`<button data-a="pergi" data-id="${k}" ${S.laman === k ? new Raw('aria-current="page"') : ''}>${v[1]}${lencana[k] ? h`<i>${lencana[k]}</i>` : ''}</button>`)}</nav>
-      <div class="akaun"><b>${S.user.name}</b><div class="sub">${PERANAN[S.user.role]}${S.user.pharmacist ? ', ahli farmasi' : ''}</div><button class="btn" data-a="keluar">Log keluar</button></div>
+      <div class="akaun"><b>${S.user.name}</b><div class="sub">${PERANAN[S.user.role]}${S.user.pharmacist && S.user.role !== 'pharmacist' ? ', ahli farmasi' : ''}</div><div class="sub" style="font-size:.8rem;word-break:break-all">${S.sesi.email}</div><button class="btn" data-a="keluar">Log keluar</button></div>
     </div><div id="laman"></div></div>`;
+  Sync.papar();
   lukisLaman();
 }
 function lukisLaman() {
@@ -523,29 +804,139 @@ function tagLuput(s) {
   return n < 0 ? h`<span class="tag ba">Sudah luput</span>` : n <= tetapan().luputHari ? h`<span class="tag am">Luput ${n} hari</span>` : '';
 }
 
-function lukisLogin() {
-  const us = semua('users').filter(u => u.active), demo = tetapan().demo;
-  $('#root').innerHTML = h`<div class="login"><aside><b>eczanePOS</b><div><h2>${tetapan().nama}</h2><p>Kaunter 1</p></div></aside><main>
-    <h1>Siapa yang bertugas?</h1><form id="login"><div class="siapa">${us.map((u, i) => h`<label><input type="radio" name="u" value="${u.id}" ${i ? '' : new Raw('checked')}><span class="grow"><b>${u.name}</b><br><span class="sub">${PERANAN[u.role]}${u.pharmacist ? ', ahli farmasi' : ''}</span></span>${demo && u.demoPin ? h`<span class="sub">PIN ${u.demoPin}</span>` : ''}</label>`)}</div>
-    <label class="f">PIN<input name="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="off" autofocus></label>
-    <p id="lr" role="alert" style="color:var(--bahaya);min-height:1.6rem"></p><button class="btn utama" style="width:100%">Log masuk</button></form>
-    ${demo && h`<p class="sub" style="margin-top:1rem">Ini data contoh. Jangan masukkan data pesakit sebenar.</p>`}</main></div>`;
-  $('#login').onsubmit = async e => {
-    e.preventDefault(); const f = Object.fromEntries(new FormData(e.target));
-    try {
-      const u = D.users.get(f.u); await semakPin(u, f.pin);
-      S.user = u; await DB.commit([audit('Log masuk', '')]);
-      pergi(u.role === 'staf' ? 'jualan' : 'dashboard');
-    } catch (x) { S.user = null; $('#lr').textContent = x.message; e.target.pin.value = ''; e.target.pin.focus(); }
+const logo = new Raw('<div class="logo"><span class="logo-ikon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 20 20"><path d="M7 1h6v6h6v6h-6v6H7v-6H1V7h6z" fill="#fff"/></svg></span><b>eczane<span>POS</span></b></div>');
+const bukaBO = () => Object.keys(LAMAN).find(k => LAMAN[k][0] === 'backoffice' && boleh(LAMAN[k][2]));
+const skrin = isi => { $('#root').innerHTML = h`<div class="masuk"><div class="kad-masuk ${isi.lebar ? 'lebar' : ''}">${logo}${isi.badan}</div><p class="kaki-masuk">eczanePOS · Sistem Pengurusan & POS Farmasi</p></div>`; };
+function lukisMuat(teks) { skrin({ badan: h`<p class="row"><span class="pusing gelap"></span>${teks}</p>` }); }
+function lukisLogin(mesej) {
+  skrin({ badan: h`<div><h1>Selamat kembali</h1><p class="sub">Log masuk untuk mengurus operasi farmasi.</p></div>
+    <form id="login" novalidate style="display:grid;gap:.9rem">
+      <label class="f">E-mel<input name="email" type="email" autocomplete="username" inputmode="email" required></label>
+      <label class="f">Kata laluan<span class="kl"><input name="pw" type="password" autocomplete="current-password" required><button type="button" class="lihat" aria-pressed="false" aria-label="Tunjuk kata laluan">Tunjuk</button></span></label>
+      <div class="row" style="justify-content:flex-end;margin-top:-.4rem"><button type="button" class="pautan" id="lupa">Lupa kata laluan?</button></div>
+      <p id="lr" role="alert" class="ralat-masuk" ${mesej ? '' : new Raw('hidden')}>${mesej}</p><p id="lok" role="status" class="ok-masuk" hidden></p>
+      <button class="btn utama penuh" id="bm" style="min-height:48px">Log masuk</button></form>
+    ${!navigator.onLine && h`<p class="nota">Peranti ini luar talian. Log masuk kali pertama memerlukan internet.</p>`}` });
+  const f = $('#login'), lr = $('#lr'), lok = $('#lok'), bm = $('#bm');
+  const ralat = m => { lr.textContent = m; lr.hidden = !m; lok.hidden = true; };
+  $('.lihat', f).onclick = e => { const t = f.pw.type === 'password'; f.pw.type = t ? 'text' : 'password'; e.target.textContent = t ? 'Sembunyi' : 'Tunjuk'; e.target.setAttribute('aria-pressed', t); e.target.setAttribute('aria-label', t ? 'Sembunyikan kata laluan' : 'Tunjuk kata laluan'); };
+  $('#lupa').onclick = async () => {
+    const email = f.email.value.trim();
+    if (!email) { ralat('Masukkan e-mel anda dahulu, kemudian tekan "Lupa kata laluan?".'); return f.email.focus(); }
+    try { await sendPasswordResetEmail(auth, email); }
+    catch (e) { if (e.code !== 'auth/user-not-found') { logRalat('lupa kata laluan', e); if (e.code === 'auth/invalid-email' || ralatRangkaian(e)) return ralat(mesejAuth(e)); } }
+    ralat(''); lok.textContent = 'Jika e-mel ini berdaftar, pautan untuk menetapkan semula kata laluan telah dihantar.'; lok.hidden = false;
   };
-  $('#login').pin.focus();
+  f.onsubmit = async e => {
+    e.preventDefault(); ralat('');
+    const email = f.email.value.trim(), pw = f.pw.value;
+    if (!email || !pw) return ralat('Masukkan e-mel dan kata laluan.');
+    bm.disabled = true; bm.innerHTML = '<span class="pusing"></span>Sedang log masuk…';
+    try { await signInWithEmailAndPassword(auth, email, pw); /* onAuthStateChanged akan meneruskan */ }
+    catch (x) { logRalat('log masuk', x); ralat(mesejAuth(x)); f.pw.value = ''; f.pw.focus(); bm.disabled = false; bm.textContent = 'Log masuk'; }
+  };
+  f.email.focus();
+}
+/* Skrin apabila login Firebase berjaya tetapi akses ke sistem disekat */
+const PAGAR = {
+  tiada: ['!', 'Profil pengguna belum disediakan', 'Akaun log masuk anda sah, tetapi profil dalam sistem belum disediakan. Sila hubungi pentadbir sistem dan berikan UID di bawah.'],
+  taklengkap: ['!', 'Profil pengguna tidak lengkap', 'Profil anda belum lengkap, jadi akses ke sistem disekat. Sila minta pentadbir sistem melengkapkan profil anda.'],
+  nyahaktif: ['×', 'Akaun tidak aktif', 'Akaun anda telah dinyahaktifkan. Sila hubungi pentadbir farmasi anda jika ini satu kesilapan.'],
+  tenant: ['×', 'Farmasi tidak sah', 'Profil anda dipautkan kepada farmasi (tenant) yang tidak wujud atau tidak boleh diakses. Sila hubungi pentadbir sistem.'],
+  gantung: ['×', 'Akaun farmasi digantung', 'Akses untuk farmasi ini sedang digantung. Sila hubungi pentadbir sistem.'],
+  ditolak: ['×', 'Akses ditolak', 'Pelayan menolak permintaan untuk membaca profil anda. Pentadbir perlu menyemak Firestore Security Rules.'],
+  rangkaian: ['!', 'Tidak dapat menghubungi pelayan', 'Profil anda tidak dapat disemak kerana tiada sambungan internet, dan peranti ini belum pernah log masuk sebelum ini. Semak sambungan dan cuba lagi.']
+};
+function lukisPagar(jenis, info = {}) {
+  const [ik, tajuk, teks] = PAGAR[jenis];
+  skrin({ lebar: true, badan: h`<div class="ikon-status ${ik === '×' ? 'ba' : ''}" aria-hidden="true">${ik}</div><div><h1>${tajuk}</h1><p class="sub" style="margin-top:.4rem">${teks}</p></div>
+    ${info.kurang && h`<div class="nota">Ruangan hilang atau tidak sah: <b>${info.kurang.join(', ')}</b></div>`}
+    ${(jenis === 'tiada' || jenis === 'taklengkap' || jenis === 'tenant') && h`<div><span class="sub">UID pengguna${info.email ? ` (${info.email})` : ''}</span><div class="row" style="margin-top:.3rem"><code class="kod" id="uidteks">${info.uid}</code><button class="btn kecil" id="salinuid" type="button">Salin</button></div></div>`}
+    ${jenis === 'tiada' && h`<details><summary>Panduan untuk pentadbir</summary><ol>
+      <li>Log masuk ke eczanePOS dengan akaun pentadbir farmasi.</li><li>Buka Backoffice → Pengguna → <b>Sediakan profil (UID)</b>.</li>
+      <li>Tampal UID di atas, pilih peranan, cawangan dan status <b>Aktif</b>, kemudian simpan.</li>
+      <li>Pentadbir pertama sesebuah farmasi disediakan melalui Firebase Console (rujuk SETUP.md).</li></ol></details>`}
+    ${info.kod && h`<details><summary>Butiran teknikal</summary><p class="sub">Kod: ${info.kod}</p></details>`}
+    <div class="row">${['rangkaian', 'ditolak'].includes(jenis) && h`<button class="btn utama" id="cubalagi" type="button">Cuba lagi</button>`}<button class="btn" id="keluarpagar" type="button">Log keluar</button></div>` });
+  $('#salinuid')?.addEventListener('click', () => navigator.clipboard?.writeText(info.uid).then(() => toast('UID disalin.')));
+  $('#cubalagi')?.addEventListener('click', () => auth.currentUser && mulaSesi(auth.currentUser));
+  $('#keluarpagar').onclick = () => signOut(auth);
+}
+/* Cache profil yang telah disahkan, untuk buka semula aplikasi semasa luar talian.
+   Ia tidak memberi akses kepada data pelayan: Firestore rules tetap menyemak setiap sync. */
+const CACHE_HARI = 7;
+const simpanCacheSesi = () => { try { localStorage.setItem('ecz_sesi_' + S.sesi.uid, JSON.stringify({ at: Date.now(), profil: S.sesi.profil, tenant: S.sesi.tenant })); } catch { } };
+function cacheSesi(u) {
+  try { const c = JSON.parse(localStorage.getItem('ecz_sesi_' + u)); return c && Date.now() - c.at < CACHE_HARI * 864e5 ? c : null; } catch { return null; }
+}
+let sesiNo = 0;
+async function mulaSesi(fu) {
+  const no = ++sesiNo; lukisMuat('Mengesahkan profil pengguna…');
+  const asas = { uid: fu.uid, email: fu.email };
+  let profil, tenant, luar = false;
+  try {
+    const sp = await getDoc(doc(fs, 'users', fu.uid));
+    if (!sp.exists()) { logRalat('profil tidak wujud', null, asas); return lukisPagar('tiada', asas); }
+    profil = { ...sp.data(), uid: fu.uid };
+  } catch (e) {
+    const c = cacheSesi(fu.uid);
+    if (ralatRangkaian(e) && c) { ({ profil, tenant } = c); luar = true; }
+    else { logRalat('baca profil', e, asas); return lukisPagar(e.code === 'permission-denied' ? 'ditolak' : 'rangkaian', { ...asas, kod: e.code }); }
+  }
+  if (no !== sesiNo) return;
+  const kurang = ['name', 'role', 'tenantId', 'status'].filter(k => !profil[k]);
+  if (profil.role && !PERANAN[profil.role]) kurang.push(`role ("${profil.role}" bukan peranan sah)`);
+  if (profil.email && fu.email && profil.email.toLowerCase() !== fu.email.toLowerCase()) logRalat('e-mel profil berbeza dengan Auth', null, { profil: profil.email, auth: fu.email });
+  if (kurang.length) { logRalat('profil tidak lengkap', null, { ...asas, kurang }); return lukisPagar('taklengkap', { ...asas, kurang }); }
+  if (profil.status !== 'active') return lukisPagar('nyahaktif', asas);
+  if (!luar) {
+    try {
+      const st = await getDoc(doc(fs, 'tenants', profil.tenantId));
+      if (!st.exists()) { logRalat('tenant tidak dijumpai', null, { ...asas, tenantId: profil.tenantId }); return lukisPagar('tenant', { ...asas, kod: 'tenant/' + profil.tenantId }); }
+      tenant = { ...st.data(), id: st.id };
+    } catch (e) {
+      logRalat('baca tenant', e, { ...asas, tenantId: profil.tenantId });
+      return lukisPagar(e.code === 'permission-denied' ? 'tenant' : 'rangkaian', { ...asas, kod: e.code });
+    }
+  }
+  if (tenant.status && tenant.status !== 'active') return lukisPagar('gantung', asas);
+  if (no !== sesiNo) return;
+  S.sesi = { uid: fu.uid, email: fu.email, tenantId: profil.tenantId, profil, tenant, luar };
+  if (!luar) simpanCacheSesi();
+  S.user = keUser(profil);
+  try { await DB.open(profil.tenantId); await DB.load(); }
+  catch (e) { logRalat('IndexedDB', e); return skrin({ badan: h`<h1>eczanePOS tidak dapat dibuka</h1><p class="sub">Storan browser tidak dapat dibuka. Tutup tetingkap private/incognito dan cuba semula dengan Chrome atau Edge.</p>` }); }
+  await DB.tempatan([['users', S.user]]);
+  try { const t = JSON.parse(sessionStorage.getItem('troli')); if (t?.items?.every(i => D.products.has(i.productId))) S.troli = t; } catch { }
+  await Sync.mulakan();
+  navigator.storage?.persist?.();
+  await DB.commit([audit('Log masuk', luar ? 'Luar talian (profil dari cache)' : '')]);
+  S.laman = ''; pergi(boleh('dashboard') ? 'dashboard' : 'jualan');
+  if (luar) toast('Anda luar talian. Data akan diselaraskan apabila internet kembali.');
 }
 async function logKeluar(sebab = '') {
-  const ops = [audit('Log keluar', sebab)];
-  if (S.troli.items.length) ops.push(rekodTahan('Ditahan semasa log keluar'));
-  await DB.commit(ops);
+  if (S.user && DB.db) {
+    const ops = [audit('Log keluar', sebab)];
+    if (S.troli.items.length) ops.push(rekodTahan('Ditahan semasa log keluar'));
+    await DB.commit(ops).catch(e => logRalat('log keluar', e));
+    /* Beri peluang outbox dihantar sebelum sesi ditamatkan */
+    for (let i = 0; i < 25 && navigator.onLine && (Sync.sedang || Sync.bilangan().tunggu); i++) { Sync.tolak(); await new Promise(r => setTimeout(r, 200)); }
+  }
   document.querySelectorAll('dialog').forEach(d => d.close());
-  S.troli = trolibaru(); simpanTroli(); S.user = null; lukis();
+  Sync.hentikan(); DB.close();
+  S.troli = trolibaru(); sessionStorage.removeItem('troli'); S.user = null; S.sesi = null;
+  await signOut(auth).catch(e => logRalat('signOut', e));
+}
+/* Muat semula paparan selepas data berubah (tab lain atau peranti lain) tanpa mengganggu dialog terbuka */
+let tSegar;
+function segarPaparan() {
+  clearTimeout(tSegar);
+  tSegar = setTimeout(() => {
+    if (!S.user || !$('#laman')) return; if ($('dialog[open]')) return;
+    if (document.activeElement?.matches('input,textarea,select') && S.laman !== 'jualan') return;
+    if (S.laman === 'jualan') { S.troli.items = S.troli.items.filter(i => D.products.has(i.productId)); lukisGrid(); lukisTroli(); return; }
+    lukis();
+  }, 300);
 }
 
 /* ============================================================
@@ -632,13 +1023,23 @@ const PAPAR = {
     const ringkas = (t, o, nama = x => x) => h`<section class="panel"><h2>${t}</h2>${Object.keys(o).length ? h`<table><tbody>${Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, v]) => h`<tr><td>${nama(k)}</td><td class="r">${rm(v)}</td></tr>`)}</tbody></table>` : h`<p class="sub">Tiada jualan dalam tempoh ini.</p>`}</section>`;
     return h`${kepala('Laporan', h`<label class="row">Dari <input type="date" data-julat="dari" value="${S.dari}" style="width:auto"></label><label class="row">hingga <input type="date" data-julat="hingga" value="${S.hingga}" style="width:auto"></label><button class="btn" data-a="csv">Muat turun CSV</button>`)}
       <div class="angka"><div><span class="sub">Jualan bersih</span><b>${rm(m.bersih)}</b></div><div><span class="sub">Refund</span><b>${rm(m.refund)}</b></div><div><span class="sub">Transaksi</span><b>${m.bil}</b></div>
-      ${kos && h`<div><span class="sub">Untung kasar</span><b>${rm(m.untung)}</b><span class="sub">Margin ${sen2(m.untung, m.bersih)}</span></div><div><span class="sub">Hutang pembekal</span><b>${rm(jumlah(semua('purchases').filter(p => !p.cancelledAt), hutangPO))}</b></div><div><span class="sub">Nilai stok semasa (kos)</span><b>${rm(jumlah(semua('batches'), b => b.qty * b.cost))}</b></div>`}</div>
+      ${kos && h`<div><span class="sub">Untung kasar</span><b>${rm(m.untung)}</b><span class="sub">Margin ${sen2(m.untung, m.bersih)}</span></div><div><span class="sub">Perbelanjaan</span><b>${rm(belanjaDalam(S.dari, S.hingga))}</b></div><div><span class="sub">Untung bersih</span><b>${rm(m.untung - belanjaDalam(S.dari, S.hingga))}</b><span class="sub">Untung kasar tolak perbelanjaan</span></div><div><span class="sub">Hutang pembekal</span><b>${rm(jumlah(semua('purchases').filter(p => !p.cancelledAt), hutangPO))}</b></div><div><span class="sub">Nilai stok semasa (kos)</span><b>${rm(jumlah(semua('batches'), b => b.qty * b.cost))}</b></div>`}</div>
       <div class="dua"><section class="panel"><h2>Produk paling laris</h2>${top.length ? h`<table><thead><tr><th>Produk</th><th class="r">Unit</th><th class="r">Jualan</th></tr></thead><tbody>${top.map(p => h`<tr><td>${p.name}</td><td class="r">${p.qty}</td><td class="r">${rm(p.net)}</td></tr>`)}</tbody></table>` : h`<p class="sub">Tiada jualan dalam tempoh ini.</p>`}</section>
       <div>${ringkas('Ikut kaedah bayaran', m.kaedah, k => KAEDAH[k])}${ringkas('Ikut staf', m.staf)}</div></div>`;
   },
   pengguna() {
-    return h`${kepala('Pengguna', h`<button class="btn utama" data-a="borangPengguna">Tambah pengguna</button>`)}
-      ${jadual(['Nama', 'Peranan', 'Ahli farmasi', 'Status', ''], semua('users').map(u => h`<tr><td><b>${u.name}</b></td><td>${PERANAN[u.role]}</td><td>${u.pharmacist ? h`<span class="tag ok">Berdaftar</span> ${u.regNo || ''}` : '-'}</td><td>${u.active ? 'Aktif' : h`<span class="tag">Tidak aktif</span>`}</td><td class="akt"><button class="btn kecil" data-a="borangPengguna" data-id="${u.id}">Edit</button></td></tr>`), '')}`;
+    const a = semua('users').filter(u => padan(S.q, u.name, u.email, PERANAN[u.role] || '', u.id)).sort((x, y) => x.name.localeCompare(y.name));
+    return h`${kepala('Pengguna', h`${kotakCari('Cari nama, e-mel atau UID')}<button class="btn" data-a="sediaUID">Sediakan profil (UID)</button><button class="btn utama" data-a="borangPengguna">Cipta akaun staf</button>`)}
+      <p class="nota info" style="margin-bottom:1rem">Profil disimpan di <b>users/{UID}</b> untuk farmasi <b>${S.sesi.tenant?.name || S.sesi.tenantId}</b>. Carian akaun Firebase Auth mengikut e-mel memerlukan Admin SDK (Cloud Functions); jika staf sudah ada akaun, minta mereka log masuk dan beri UID yang dipaparkan.</p>
+      ${jadual(['Nama', 'E-mel', 'Peranan', 'Cawangan', 'Status', ''], a.map(u => h`<tr><td><b>${u.name}</b>${u.id === S.user.id ? h` <span class="tag info">Anda</span>` : ''}<div class="sub" style="font-size:.78rem">${u.id}</div></td><td>${u.email || '-'}</td><td>${PERANAN[u.role] || h`<span class="tag ba">${u.role || 'tiada'}</span>`}${u.pharmacist && u.role !== 'pharmacist' ? ', ahli farmasi' : ''}</td><td>${u.branchId || '-'}</td><td>${u.active ? h`<span class="tag ok">Aktif</span>` : h`<span class="tag">${u.status === 'disabled' ? 'Tidak aktif' : u.status || 'Tiada status'}</span>`}</td><td class="akt"><button class="btn kecil" data-a="borangPengguna" data-id="${u.id}">Edit</button></td></tr>`), 'Tiada pengguna ditemui.')}`;
+  },
+  belanja() {
+    S.dari ||= tambahHari(-29); S.hingga ||= tkh();
+    const a = semua('expenses').filter(x => x.date >= S.dari && x.date <= S.hingga && padan(S.q, x.note, KATEGORI_BELANJA[x.category] || '', x.ref || '', x.by)).sort((x, y) => y.date.localeCompare(x.date) || y.at - x.at);
+    const ikut = {}; a.forEach(x => ikut[x.category] = (ikut[x.category] || 0) + x.amount);
+    return h`${kepala('Perbelanjaan', h`<label class="row">Dari <input type="date" data-julat="dari" value="${S.dari}" style="width:auto"></label><label class="row">hingga <input type="date" data-julat="hingga" value="${S.hingga}" style="width:auto"></label>${kotakCari('Cari butiran')}<button class="btn utama" data-a="borangBelanja">Tambah perbelanjaan</button>`)}
+      <div class="angka"><div><span class="sub">Jumlah dalam tempoh</span><b>${rm(jumlah(a, x => x.amount))}</b></div>${Object.entries(KATEGORI_BELANJA).filter(([k]) => ikut[k]).map(([k, t]) => h`<div><span class="sub">${t}</span><b>${rm(ikut[k])}</b></div>`)}</div>
+      ${jadual(['Tarikh', 'Kategori', 'Butiran', 'Kaedah', 'Oleh', '>Amaun', ''], a.map(x => h`<tr><td>${tunjukTkh(x.date)}</td><td>${KATEGORI_BELANJA[x.category]}</td><td>${x.note}${x.ref && h`<div class="sub">${x.ref}</div>`}</td><td>${KAEDAH_BELI[x.method] || '-'}</td><td>${x.by}</td><td class="r">${rm(x.amount)}</td><td class="akt">${boleh('belanja') && h`<button class="btn kecil" data-a="borangBelanja" data-id="${x.id}">Edit</button>`}</td></tr>`), 'Tiada perbelanjaan dalam tempoh ini.')}`;
   },
   audit() {
     const a = semua('audit').filter(x => padan(S.q, x.user, x.tindakan, x.butiran, x.pelulus)).sort((a, b) => b.at - a.at).slice(0, 300);
@@ -652,9 +1053,9 @@ const PAPAR = {
       <label class="f">Nota kaki resit<input name="kaki" value="${t.kaki}"></label>
       <div class="duo"><label class="f">Had diskaun staf (%)<input name="hadDiskaun" inputmode="numeric" value="${t.hadDiskaun}"></label><label class="f">Amaran luput (hari)<input name="luputHari" inputmode="numeric" value="${t.luputHari}"></label></div>
       <button class="btn utama" type="submit">Simpan tetapan</button></form>
-      <div><section class="panel"><h2>Backup</h2><p class="sub" style="margin:.3rem 0 .8rem">Data hanya disimpan dalam browser komputer ini. ${t.backupAkhir ? 'Backup terakhir: ' + tunjukMasa(t.backupAkhir) + '.' : 'Belum pernah dibackup.'} Fail backup tidak disulitkan, jadi simpan di tempat selamat.</p>
+      <div><section class="panel"><h2>Backup</h2><p class="sub" style="margin:.3rem 0 .8rem">Data disimpan di Cloud Firestore dan cache peranti ini. ${t.backupAkhir ? 'Backup terakhir: ' + tunjukMasa(t.backupAkhir) + '.' : 'Belum pernah dibackup.'} Fail backup tidak disulitkan, jadi simpan di tempat selamat. Backup dari versi luar talian lama boleh dipulihkan di sini untuk dimuat naik ke awan.</p>
       <div class="row"><button class="btn utama" data-a="backup">Muat turun backup</button><button class="btn" data-a="pulih">Pulihkan backup</button></div></section>
-      <section class="panel"><h2>Mula semula</h2><p class="sub" style="margin:.3rem 0 .8rem">Padam semua data ${t.demo ? 'contoh ' : ''}dan cipta akaun owner baharu.</p><button class="btn bahaya" data-a="reset">Padam semua data</button></section></div></div>`;
+      <section class="panel"><h2>Cache peranti</h2><p class="sub" style="margin:.3rem 0 .8rem">Kosongkan data tempatan peranti ini dan muat turun semula dari awan. Data di awan tidak dipadam.</p><button class="btn bahaya" data-a="reset">Kosongkan cache peranti</button></section></div></div>`;
   }
 };
 function jadualStok(urus) {
@@ -726,6 +1127,8 @@ async function semakanKlinikal() {
   return r;
 }
 let membayar = false;
+/* No. resit unik tanpa kaunter berpusat, supaya beberapa peranti (termasuk luar talian) tidak menjana nombor sama */
+const noResit = () => { const d = new Date(); return 'R' + String(d.getFullYear()).slice(2) + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '-' + uid().slice(0, 6).toUpperCase(); };
 async function bayar() {
   if (membayar || !S.troli.items.length) return;
   membayar = true;
@@ -742,7 +1145,7 @@ async function bayar() {
     const pilihan = [...new Set([tunai, ...[500, 1000, 2000, 5000, 10000].map(n => Math.ceil(tunai / n) * n)])].slice(0, 5);
     const sale = await modal({
       tajuk: 'Terima bayaran', hantar: 'Selesaikan jualan',
-      badan: h`<div class="besar" id="pt"></div><div class="kaedah">${Object.entries(KAEDAH).map(([v, t], i) => h`<label><input type="radio" name="kaedah" value="${v}" ${i ? '' : new Raw('checked')}>${t}</label>`)}</div>
+      badan: h`<div class="besar" id="pt"></div><div class="kaedah">${KAEDAH_BAYAR.map((v, i) => h`<label><input type="radio" name="kaedah" value="${v}" ${i ? '' : new Raw('checked')}>${KAEDAH[v]}</label>`)}</div>
         <div id="ptunai" style="display:grid;gap:.7rem"><label class="f">Tunai diterima (RM)<input name="terima" inputmode="decimal" autocomplete="off" value="${(tunai / 100).toFixed(2)}"></label><div class="row">${pilihan.map(n => h`<button type="button" class="btn kecil" data-n="${n}">${rm(n)}</button>`)}</div><div>Baki: <b id="pbaki"></b></div></div>
         <p id="plain" class="sub">Pastikan bayaran sudah diluluskan pada terminal atau aplikasi sebelum menyelesaikan jualan.</p>`,
       sedia(f) {
@@ -758,13 +1161,13 @@ async function bayar() {
         const tn = f.kaedah === 'tunai', total = tn ? tunai : k.total, terima = tn ? sen(f.terima, 'Tunai diterima') : total;
         if (terima < total) throw Error(`Tunai diterima kurang ${rm(total - terima)}.`);
         const syif = syifBuka(); if (!syif) throw Error('Syif sudah ditutup. Buka syif semula.');
-        const t = S.troli, c = D.customers.get(t.customerId), ops = [], no = 'R' + String(tetapan().resit).padStart(6, '0');
+        const t = S.troli, c = D.customers.get(t.customerId), ops = [], no = noResit();
         const items = t.items.map(i => { const p = D.products.get(i.productId); return { productId: p.id, name: p.name, strength: p.strength, cls: p.cls, price: p.price, qty: i.qty, allocs: agih(p.id, i.qty) }; });
         bersihBaris(items, k.subtotal, k.total).forEach((n, x) => items[x].net = n);
         for (const i of items) for (const a of i.allocs) { const b = salin(D.batches.get(a.batchId)); b.qty -= a.qty; ops.push(['batches', b], gerak(b, -a.qty, 'Jualan', no)); }
         const s = { id: uid(), no, at: Date.now(), shiftId: syif.id, userId: S.user.id, user: S.user.name, customerId: c?.id || null, customer: c?.name || '', items, subtotal: k.subtotal, discount: k.diskaun, rounding: total - k.total, total, method: f.kaedah, received: terima, change: terima - total, refunds: [], discountBy: pd?.name || '',
           clinical: klin.by ? { by: klin.by.name, byId: klin.by.id, nota: klin.nota, alahan: klin.alahan, rx: klin.rx } : null };
-        ops.push(['sales', s], ['settings', { ...tetapan(), resit: tetapan().resit + 1 }]);
+        ops.push(['sales', s]);
         if (pd) ops.push(audit('Diskaun melebihi had', `${no}, ${rm(k.diskaun)} (${k.peratus.toFixed(1)}%)`, pd));
         if (klin.by) ops.push(audit(klin.alahan.length ? 'Bekalan dengan konflik alahan' : 'Bekalan ubat terkawal', `${no}, ${c.name}. ${klin.nota}`, klin.by));
         await DB.commit(ops); return s;
@@ -802,7 +1205,7 @@ async function refund(s) {
   const p = await modal({
     tajuk: `Refund ${s.no}`, hantar: 'Teruskan refund',
     badan: h`${s.items.map((i, n) => { const b = i.qty - sudahRefund(s, n); return h`<label class="row"><span class="grow">${i.name} ${i.strength}<br><span class="sub">Boleh direfund: ${b}</span></span><input name="q${n}" inputmode="numeric" value="0" style="width:80px" ${b ? '' : new Raw('disabled')}></label>`; })}
-      <label class="f">Pulangkan wang melalui<select name="kaedah">${Object.entries(KAEDAH).map(([v, t]) => h`<option value="${v}" ${v === s.method ? new Raw('selected') : ''}>${t}</option>`)}</select></label>
+      <label class="f">Pulangkan wang melalui<select name="kaedah">${[...new Set([...KAEDAH_BAYAR, s.method])].map(v => h`<option value="${v}" ${v === s.method ? new Raw('selected') : ''}>${KAEDAH[v]}</option>`)}</select></label>
       <label class="f">Sebab refund<input name="sebab" required></label><label class="c"><input type="checkbox" name="restock">Masukkan semula ke stok untuk dijual</label><p class="sub">Biarkan kosong bagi ubat yang sudah keluar dari kawalan farmasi.</p>
       <div>Jumlah refund: <b id="ra">RM 0.00</b></div>`,
     sedia(f) { f.addEventListener('input', () => { try { $('#ra', f).textContent = rm(amaunRefund(s, baca(Object.fromEntries(new FormData(f))), f.kaedah.value)); } catch { $('#ra', f).textContent = '-'; } }); },
@@ -861,14 +1264,15 @@ function muatTurun(nama, isi, jenis) {
 }
 function semakBackup(j) {
   if (j?.app !== 'eczanePOS' || ![1, 2].includes(j.versi) || !j.data || typeof j.data !== 'object') throw Error('Fail ini bukan backup eczanePOS.');
-  for (const t of ['suppliers', 'purchases']) j.data[t] ??= [];
+  for (const t of ['suppliers', 'purchases', 'expenses', 'users']) j.data[t] ??= [];
   if (!JADUAL.every(t => Array.isArray(j.data?.[t]) && j.data[t].every(x => x && typeof x.id === 'string'))) throw Error('Fail backup rosak atau tidak lengkap.');
-  if (!j.data.users.some(u => u.role === 'owner' && u.active && u.hash) || !j.data.settings.some(s => s.id === 'kedai')) throw Error('Backup tiada akaun owner atau tetapan kedai.');
+  if (!j.data.settings.some(s => s.id === 'kedai')) throw Error('Backup tiada tetapan kedai.');
 }
 
 /* ---------- Belian & pembekal ---------- */
 const SEL = new Raw('selected');
-const KAEDAH_BELI = { pindahan: 'Pindahan bank', cek: 'Cek', tunai: 'Tunai' };
+const KAEDAH_BELI = { pindahan: 'Pindahan bank', cek: 'Cek', tunai: 'Tunai', kad: 'Kad', duitnow: 'DuitNow' };
+const belanjaDalam = (dari, hingga) => jumlah(semua('expenses').filter(x => x.date >= dari && x.date <= hingga), x => x.amount);
 const namaP = po => D.suppliers.get(po.supplierId)?.name || po.supplier;
 const diterima = (po, i) => jumlah(po.receipts, r => jumlah(r.lines.filter(l => l.idx === i), l => l.qty));
 const nilaiPO = po => jumlah(po.lines, l => l.qty * l.cost);
@@ -1052,7 +1456,7 @@ const A = {
   async diskaun() {
     const d = S.troli.diskaun;
     await modal({
-      tajuk: 'Diskaun bil', hantar: 'Guna diskaun', badan: h`<div class="duo"><label class="f">Nilai<input name="nilai" inputmode="decimal" value="${d ? (d.jenis === '%' ? d.nilai : (d.nilai / 100).toFixed(2)) : ''}" placeholder="0"></label><label class="f">Jenis<select name="jenis"><option value="%">Peratus (%)</option><option value="RM" ${d?.jenis === 'RM' ? new Raw('selected') : ''}>Ringgit (RM)</option></select></label></div><p class="sub">Diskaun melebihi ${tetapan().hadDiskaun}% perlu PIN manager semasa bayaran. Masukkan 0 untuk buang diskaun.</p>`,
+      tajuk: 'Diskaun bil', hantar: 'Guna diskaun', badan: h`<div class="duo"><label class="f">Nilai<input name="nilai" inputmode="decimal" value="${d ? (d.jenis === '%' ? d.nilai : (d.nilai / 100).toFixed(2)) : ''}" placeholder="0"></label><label class="f">Jenis<select name="jenis"><option value="%">Peratus (%)</option><option value="RM" ${d?.jenis === 'RM' ? new Raw('selected') : ''}>Ringgit (RM)</option></select></label></div><p class="sub">Diskaun melebihi ${tetapan().hadDiskaun}% perlu kelulusan penyelia semasa bayaran. Masukkan 0 untuk buang diskaun.</p>`,
       buat(f) {
         const v = sen(f.nilai || '0', 'Nilai diskaun');
         if (f.jenis === '%' && v > 10000) throw Error('Diskaun tidak boleh melebihi 100%.');
@@ -1171,7 +1575,7 @@ const A = {
     if (aksi) return PO_AKSI[aksi](id);
   },
   async borangPembekal(id) {
-    wajib('belian'); const s = D.suppliers.get(id);
+    if (!boleh('pembekal')) wajib('belian'); const s = D.suppliers.get(id);
     const r = await modal({
       tajuk: s ? 'Edit pembekal' : 'Pembekal baharu',
       badan: h`<label class="f">Nama syarikat<input name="name" value="${s?.name}" required></label><div class="duo"><label class="f">Orang dihubungi<input name="contact" value="${s?.contact}"></label><label class="f">Telefon<input name="phone" inputmode="tel" value="${s?.phone}"></label>
@@ -1198,19 +1602,88 @@ const A = {
     });
     muatTurun(`laporan-${S.dari}-${S.hingga}.csv`, '\ufeff' + b.map(r => r.map(sel).join(',')).join('\r\n'), 'text/csv');
   },
-  async borangPengguna(id) {
-    wajib('pengguna'); const u = D.users.get(id);
-    const r = await modal({ tajuk: u ? 'Edit pengguna' : 'Pengguna baharu', badan: h`<label class="f">Nama<input name="name" value="${u?.name}" required></label><label class="f">Peranan<select name="role">${Object.entries(PERANAN).map(([k, t]) => h`<option value="${k}" ${u?.role === k ? new Raw('selected') : ''}>${t}</option>`)}</select></label>
-      <label class="f">${u ? 'PIN baharu (biarkan kosong untuk kekalkan)' : 'PIN, 4 hingga 6 digit'}<input name="pin" type="password" inputmode="numeric" autocomplete="new-password" ${u ? '' : new Raw('required')}></label>
-      <label class="c"><input type="checkbox" name="pharmacist" ${u?.pharmacist ? new Raw('checked') : ''}>Ahli farmasi berdaftar</label><label class="f">No. pendaftaran ahli farmasi<input name="regNo" value="${u?.regNo}"></label><label class="c"><input type="checkbox" name="active" ${!u || u.active ? new Raw('checked') : ''}>Akaun aktif</label>`, async buat(f) {
-      const n = { ...(u || { id: uid() }), name: f.name.trim(), role: f.role, pharmacist: !!f.pharmacist, regNo: f.regNo.trim(), active: !!f.active };
-      if (n.pharmacist && !n.regNo) throw Error('Masukkan no. pendaftaran ahli farmasi.');
-      if (f.pin) { await setPin(n, f.pin); delete n.demoPin; }
-      if (![...semua('users').filter(x => x.id !== n.id), n].some(x => x.role === 'owner' && x.active)) throw Error('Sekurang-kurangnya satu akaun owner mesti aktif.');
-      await DB.commit([['users', n], audit(u ? 'Edit pengguna' : 'Tambah pengguna', `${n.name}, ${PERANAN[n.role]}${n.active ? '' : ', tidak aktif'}${f.pin && u ? ', PIN ditukar' : ''}`)]); return n;
-    } });
-    if (!r) return; toast('Pengguna disimpan.');
-    if (r.id === S.user.id) { S.user = r; if (!r.active) return logKeluar(); if (!boleh('pengguna')) return pergi('jualan'); } lukis();
+  /* mod: undefined = cipta akaun baharu, 'uid' = profil untuk akaun Auth sedia ada, id = edit */
+  async borangPengguna(id, el, mod) {
+    wajib('pengguna'); wajibTalian();
+    const u = id && D.users.get(id), diri = id === S.user.id, baru = !u;
+    const p = u ? (u.role ? u : { ...u, role: 'cashier' }) : { role: 'cashier', active: true, status: 'active', permissions: {} };
+    const opt = (o, v) => Object.entries(o).map(([k, t]) => h`<option value="${k}" ${k === v ? SEL : ''}>${t}</option>`);
+    const kunci = diri ? new Raw('disabled') : '';
+    const r = await modal({ tajuk: u ? `Edit pengguna: ${u.name}` : mod === 'uid' ? 'Sediakan profil untuk akaun sedia ada' : 'Cipta akaun staf baharu', lebar: true,
+      badan: h`${baru && mod === 'uid' && h`<label class="f">UID Firebase Auth<input name="uid" required autocomplete="off" placeholder="Disalin dari skrin 'Profil belum disediakan'"></label>`}
+        <div class="duo"><label class="f">Nama penuh<input name="name" value="${u?.name}" required></label>
+        <label class="f">E-mel log masuk<input name="email" type="email" value="${u?.email}" ${u ? new Raw('readonly') : ''} required></label>
+        ${baru && mod !== 'uid' && h`<label class="f">Kata laluan sementara (min. 8 aksara)<input name="pw" type="password" autocomplete="new-password" minlength="8" required></label>`}
+        <label class="f">Peranan<select name="role" ${kunci}>${opt(PERANAN, p.role)}</select></label>
+        <label class="f">Cawangan (branchId)<input name="branchId" value="${u?.branchId || 'utama'}"></label>
+        <label class="f">Status akaun<select name="status" ${kunci}>${opt({ active: 'Aktif', disabled: 'Tidak aktif' }, p.status || 'active')}</select></label>
+        <label class="f">No. pendaftaran ahli farmasi<input name="regNo" value="${u?.regNo}" placeholder="Wajib untuk peranan ahli farmasi"></label></div>
+        <fieldset class="terima" ${kunci}><legend>Kebenaran modul</legend><p class="sub">Kosongkan pilihan untuk menyekat modul. Pentadbir sentiasa mempunyai semua akses; Pengguna dan Tetapan hanya untuk pentadbir.</p>
+          <div class="perm" id="perm">${Object.entries(MODUL).filter(([m]) => m !== 'users' && m !== 'settings').map(([m, t]) => h`<label class="c"><input type="checkbox" name="perm_${m}" ${bolehModul(p, m) ? new Raw('checked') : ''}>${t}</label>`)}</div></fieldset>
+        ${diri && h`<p class="nota">Anda tidak boleh menukar peranan, status atau kebenaran akaun sendiri.</p>`}
+        ${u && !diri && h`<button type="button" class="pautan" data-reset>Hantar e-mel set semula kata laluan kepada pengguna ini</button>`}`,
+      sedia(f, d, papar) {
+        /* Tukar peranan: tetapkan semula kebenaran kepada nilai asal peranan itu */
+        f.role.addEventListener('change', () => Object.keys(MODUL).forEach(m => { if (f['perm_' + m]) f['perm_' + m].checked = bolehModul({ role: f.role.value }, m); }));
+        $('[data-reset]', d)?.addEventListener('click', () => sendPasswordResetEmail(auth, u.email).then(() => papar(''), e => { logRalat('reset kata laluan', e); papar(mesejAuth(e)); }).then(() => toast('E-mel set semula kata laluan dihantar.')));
+      },
+      async buat(f) {
+        wajibTalian();
+        const role = diri ? u.role : f.role, status = diri ? u.status : f.status, email = (u?.email || f.email).trim().toLowerCase();
+        if (role === 'pharmacist' && !f.regNo.trim()) throw Error('Masukkan no. pendaftaran ahli farmasi.');
+        const permissions = role === 'admin' ? Object.fromEntries(Object.keys(MODUL).map(m => [m, true]))
+          : diri ? u.permissions : { ...Object.fromEntries(Object.keys(MODUL).filter(m => m !== 'users' && m !== 'settings').map(m => [m, !!f['perm_' + m]])), users: false, settings: false };
+        let target = id;
+        if (baru && mod === 'uid') {
+          target = f.uid.trim();
+          if (!/^[A-Za-z0-9]{20,40}$/.test(target)) throw Error('UID tidak sah. Salin UID penuh dari skrin pengguna.');
+          if (D.users.has(target)) throw Error('UID ini sudah mempunyai profil dalam farmasi anda. Guna butang Edit.');
+          try { if ((await getDoc(doc(fs, 'users', target))).exists()) throw Error('UID ini sudah mempunyai profil.'); }
+          catch (e) { if (e.code === 'permission-denied') throw Error('UID ini sudah dipautkan kepada farmasi lain dan tidak boleh disediakan di sini.'); if (!e.code) throw e; }
+        } else if (baru) {
+          const a2 = auth2();
+          try { target = (await createUserWithEmailAndPassword(a2, email, f.pw)).user.uid; }
+          catch (e) { logRalat('cipta akaun', e); throw Error(mesejAuth(e)); } finally { signOut(a2).catch(() => { }); }
+        }
+        const data = diri ? { name: f.name.trim(), updatedAt: serverTimestamp() }
+          : { uid: target, email, name: f.name.trim(), role, tenantId: S.sesi.tenantId, branchId: f.branchId.trim(), status, pharmacist: role === 'pharmacist' || !!f.regNo.trim(), regNo: f.regNo.trim(), permissions, updatedAt: serverTimestamp(), updatedBy: S.sesi.uid };
+        try {
+          if (baru) await setDoc(doc(fs, 'users', target), { ...data, createdAt: serverTimestamp(), createdBy: S.sesi.uid, createdByName: S.user.name });
+          else await updateDoc(doc(fs, 'users', target), data);
+        } catch (e) {
+          logRalat('simpan profil', e, { uid: target });
+          throw Error(baru && mod !== 'uid' ? `Akaun log masuk dicipta (UID ${target}) tetapi profil gagal disimpan: ${mesejAuth(e)} Guna "Sediakan profil (UID)" untuk cuba lagi.` : mesejAuth(e));
+        }
+        await DB.commit([audit(baru ? 'Sediakan profil pengguna' : 'Edit pengguna', `${data.name} (${email}), ${PERANAN[role]}, ${status === 'active' ? 'aktif' : 'tidak aktif'}, UID ${target}`)]);
+        return target;
+      } });
+    if (r) { toast('Profil pengguna disimpan.'); lukisLaman(); }
+  },
+  sediaUID: () => A.borangPengguna(undefined, null, 'uid'),
+  async borangBelanja(id) {
+    wajib('belanja'); const x = D.expenses.get(id);
+    const ok = await modal({ tajuk: x ? 'Edit perbelanjaan' : 'Perbelanjaan baharu',
+      badan: h`<div class="duo"><label class="f">Tarikh<input type="date" name="date" value="${x?.date || tkh()}" max="${tkh()}" required></label><label class="f">Kategori<select name="category">${Object.entries(KATEGORI_BELANJA).map(([k, t]) => h`<option value="${k}" ${x?.category === k ? SEL : ''}>${t}</option>`)}</select></label>
+        <label class="f">Amaun (RM)<input name="amount" inputmode="decimal" value="${x && (x.amount / 100).toFixed(2)}" required></label><label class="f">Kaedah bayaran<select name="method">${Object.entries(KAEDAH_BELI).map(([k, t]) => h`<option value="${k}" ${x?.method === k ? SEL : ''}>${t}</option>`)}</select></label></div>
+        <label class="f">Butiran<input name="note" value="${x?.note}" required placeholder="Contoh: Bil elektrik November"></label><label class="f">No. rujukan / resit (pilihan)<input name="ref" value="${x?.ref}"></label>`,
+      async buat(f) {
+        if (!/^\d{4}-\d\d-\d\d$/.test(f.date) || f.date > tkh()) throw Error('Tarikh tidak sah.');
+        const n = sen(f.amount, 'Amaun'); if (!n) throw Error('Amaun mesti lebih daripada RM 0.00.');
+        const r = { ...(x || { id: uid(), at: Date.now(), by: S.user.name, byId: S.user.id }), date: f.date, category: f.category, amount: n, method: f.method, note: f.note.trim(), ref: f.ref.trim() };
+        await DB.commit([['expenses', r], audit(x ? 'Edit perbelanjaan' : 'Tambah perbelanjaan', `${KATEGORI_BELANJA[r.category]}, ${rm(n)}: ${r.note}${x && x.amount !== n ? ` (asal ${rm(x.amount)})` : ''}`)]); return true;
+      } });
+    if (ok) { toast('Perbelanjaan disimpan.'); lukisLaman(); }
+  },
+  async panelSync() {
+    const { tunggu, gagal } = Sync.bilangan(), g = Sync.antrian.filter(e => e.gagal);
+    const [, teks] = Sync.keadaan();
+    await modal({ tajuk: 'Status penyelarasan', hantar: navigator.onLine ? 'Selaras sekarang' : '', batal: 'Tutup', lebar: !!g.length,
+      badan: h`<p><b>${teks}</b></p><table><tbody><tr><td>Sambungan</td><td class="r">${navigator.onLine ? 'Dalam talian' : 'Luar talian'}</td></tr><tr><td>Rekod menunggu dihantar</td><td class="r">${tunggu}</td></tr><tr><td>Rekod ditolak pelayan</td><td class="r">${gagal}</td></tr><tr><td>Sync terakhir berjaya</td><td class="r">${Sync.akhir ? tunjukMasa(Sync.akhir) : '-'}</td></tr></tbody></table>
+        ${Sync.ralat && h`<p class="nota ba">${Sync.ralat}</p>`}
+        <p class="sub">Transaksi luar talian disimpan dalam peranti ini dan hanya dikira selesai selepas pelayan mengesahkannya. Jangan kosongkan data browser semasa masih ada rekod menunggu.</p>
+        ${g.length ? h`<h3>Rekod ditolak</h3><table><tbody>${g.slice(0, 50).map(e => h`<tr><td>${tunjukMasa(e.at)}</td><td>${e.t}/${e.id}</td><td>${e.gagal}</td></tr>`)}</tbody></table>${boleh('tetapan') && h`<button type="button" class="btn bahaya kecil" data-buanggagal>Buang rekod ditolak dari peranti ini</button>`}` : ''}`,
+      sedia(f, d) { $('[data-buanggagal]', d)?.addEventListener('click', async () => { if (await sahkan('Buang rekod ditolak?', 'Rekod ini tidak akan dihantar ke pelayan. Pastikan butirannya telah disemak.', 'Buang', true)) { await Sync.buangGagal(); d.close(); } }); },
+      buat() { Sync.tolak(); return true; } });
   },
   async backup() {
     wajib('tetapan'); await DB.commit([['settings', { ...tetapan(), backupAkhir: Date.now() }], audit('Backup', 'Fail backup dimuat turun')]);
@@ -1221,20 +1694,22 @@ const A = {
     i.onchange = async () => {
       try {
         let j; try { j = JSON.parse(await i.files[0].text()); } catch { throw Error('Fail ini tidak dapat dibaca sebagai backup.'); } semakBackup(j);
-        if (!await sahkan('Pulihkan backup?', `Semua data sekarang akan diganti dengan backup bertarikh ${tunjukMasa(j.at)} (${j.data.sales.length} transaksi). Anda perlu log masuk semula.`, 'Ganti data', true)) return;
-        await DB.commit([...JADUAL.flatMap(t => j.data[t].map(x => [t, x])), audit('Pulihkan backup', tunjukMasa(j.at))], true);
-        S.troli = trolibaru(); simpanTroli(); S.user = null; lukis(); toast('Backup dipulihkan.');
+        const n = SEGERAK.reduce((a, t) => a + j.data[t].length, 0);
+        if (!await sahkan('Pulihkan backup?', `${n} rekod dari backup bertarikh ${tunjukMasa(j.at)} (${j.data.sales.length} transaksi) akan dimuat naik ke farmasi ini dan menimpa rekod dengan ID yang sama. Rekod lain tidak dipadam. Akaun pengguna dalam backup tidak dipulihkan.`, 'Muat naik backup', true)) return;
+        await DB.commit([...SEGERAK.flatMap(t => j.data[t].map(x => [t, x])), audit('Pulihkan backup', `${tunjukMasa(j.at)}, ${n} rekod`)], true);
+        lukis(); toast('Backup dipulihkan. Sync sedang berjalan.');
       } catch (e) { toast(e.message, true); }
     }; i.click();
   },
   async reset() {
-    wajib('tetapan');
-    const ok = await modal({ tajuk: 'Padam semua data?', hantar: 'Padam dan mula semula', bahaya: true, badan: h`<p>Produk, stok, transaksi, pelanggan dan pengguna akan dipadam. Tindakan ini tidak boleh diundur tanpa fail backup.</p><label class="f">Nama farmasi<input name="kedai" required></label><label class="f">Nama owner<input name="nama" required></label><label class="f">PIN owner, 4 hingga 6 digit<input name="pin" type="password" inputmode="numeric" required></label><label class="f">Taip PADAM untuk sahkan<input name="sah" autocomplete="off" required></label>`, async buat(f) {
-      if (f.sah !== 'PADAM') throw Error('Taip PADAM dengan huruf besar.');
-      const u = { id: uid(), name: f.nama.trim(), role: 'owner', pharmacist: false, regNo: '', active: true }; await setPin(u, f.pin);
-      await DB.commit([['users', u], ['settings', { ...KEDAI, nama: f.kedai.trim(), alamat: '', telefon: '', ssm: '', demo: false }], audit('Mula semula', 'Semua data dipadam')], true); return true;
+    wajib('tetapan'); const { tunggu, gagal } = Sync.bilangan();
+    const ok = await modal({ tajuk: 'Kosongkan cache peranti?', hantar: 'Kosongkan cache', bahaya: true, badan: h`<p>Data tempatan untuk farmasi ini akan dipadam dari peranti ini dan dimuat turun semula dari awan selepas log masuk.</p>
+      ${tunggu + gagal ? h`<p class="nota ba"><b>${tunggu + gagal} rekod belum diselaraskan</b> dan akan hilang terus. Selaraskan dahulu jika boleh.</p>` : h`<p class="sub">Semua rekod telah diselaraskan.</p>`}<label class="f">Taip PADAM untuk sahkan<input name="sah" autocomplete="off" required></label>`, buat(f) {
+      if (f.sah !== 'PADAM') throw Error('Taip PADAM dengan huruf besar.'); return true;
     } });
-    if (ok) { S.troli = trolibaru(); simpanTroli(); S.user = null; lukis(); }
+    if (!ok) return;
+    const nama = DB.nama; await logKeluar('Kosongkan cache peranti');
+    indexedDB.deleteDatabase(nama); toast('Cache peranti dikosongkan.');
   }
 };
 async function larasStok(id, lupus) {
@@ -1285,89 +1760,21 @@ addEventListener('keydown', e => {
     if (p) { c.value = ''; lukisGrid(); tambahItem(p.id); } else { toast(a.length ? 'Lebih satu produk sepadan. Pilih dari senarai.' : `Tiada produk untuk "${q}".`, true); c.select(); }
   } else if (e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.matches('input,textarea,select')) c.focus();
 });
-/* Jika tab lain mengubah data, muat semula */
-DB.siaran.onmessage = async () => { await DB.load(); if (S.user) { const u = D.users.get(S.user.id); S.user = u?.active ? u : null; if ($('dialog[open]')) return; if (S.user && S.laman === 'jualan') { S.troli.items = S.troli.items.filter(i => D.products.has(i.productId)); lukisGrid(); lukisTroli(); return; } } lukis(); };
-
 /* ============================================================
-   10. DATA CONTOH
-   Nama generik; kelas racun, harga dan barcode hanyalah contoh.
+   10. TETAPAN ASAL
+   Tiada lagi data contoh automatik: dalam SaaS berbilang tenant, data
+   palsu tidak boleh dicipta dalam akaun farmasi sebenar.
    ============================================================ */
-const KEDAI = { id: 'kedai', nama: 'Farmasi Contoh', alamat: 'Alamat kedai anda', telefon: '03-0000 0000', ssm: '', kaki: 'Terima kasih. Simpan resit ini.', hadDiskaun: 5, luputHari: 90, resit: 1, backupAkhir: null, demo: true };
-async function benih() {
-  const ops = []; let x = 7; const rng = () => (x = x * 16807 % 2147483647) / 2147483647, acak = (a, b) => a + Math.floor(rng() * (b - a + 1));
-  const us = [['Aina', 'staf', '1111'], ['Mei Ling', 'staf', '4444', 'CONTOH-01'], ['Farid', 'manager', '2222'], ['Kavitha', 'owner', '3333']];
-  for (const [name, role, pin, regNo] of us) { const u = { id: uid(), name, role, pharmacist: !!regNo, regNo: regNo || '', active: true, demoPin: pin }; await setPin(u, pin); ops.push(['users', u]); }
-  const staf = ops.slice(0, 2).map(o => o[1]);
-  /* nama, kekuatan, kategori, kelas, bahan, alahan, harga, kos, unit, min, [[luput(hari), kuantiti]] */
-  const ps = [
-    ['Paracetamol', '500mg, 10 biji', 0, 'OTC', 'Paracetamol', '', 450, 260, 'papan', 20, [[75, 24], [410, 80]]],
-    ['Paracetamol sirap', '120mg/5ml, 100ml', 0, 'OTC', 'Paracetamol', '', 990, 610, 'botol', 6, [[210, 14]]],
-    ['Ibuprofen', '200mg, 10 biji', 0, 'C', 'Ibuprofen', 'NSAID', 850, 490, 'papan', 10, [[320, 32]]],
-    ['Diclofenac gel', '1%, 30g', 0, 'C', 'Diclofenac', 'NSAID', 1690, 1080, 'tiub', 5, [[48, 7]]],
-    ['Cetirizine', '10mg, 10 biji', 0, 'C', 'Cetirizine', '', 1200, 690, 'papan', 10, [[260, 28]]],
-    ['Loratadine', '10mg, 10 biji', 0, 'C', 'Loratadine', '', 1350, 780, 'papan', 10, [[185, 8]]],
-    ['Amoxicillin', '500mg, 10 kapsul', 0, 'B', 'Amoxicillin', 'Penicillin', 1400, 820, 'papan', 8, [[150, 26]]],
-    ['Amlodipine', '5mg, 30 biji', 0, 'B', 'Amlodipine', '', 2200, 1350, 'kotak', 6, [[290, 18]]],
-    ['Metformin', '500mg, 30 biji', 0, 'B', 'Metformin', '', 1650, 960, 'kotak', 6, [[340, 21]]],
-    ['Antasid suspensi', '200ml', 0, 'OTC', 'Aluminium hydroxide, Magnesium hydroxide', '', 1390, 860, 'botol', 6, [[-6, 4], [230, 11]]],
-    ['Garam rehidrasi oral', '10 paket', 0, 'OTC', 'Sodium chloride, Glucose', '', 1100, 640, 'kotak', 8, [[120, 19]]],
-    ['Losyen calamine', '100ml', 0, 'OTC', 'Calamine', '', 890, 520, 'botol', 5, [[300, 12]]],
-    ['Vitamin C', '1000mg, 30 biji', 1, 'OTC', 'Ascorbic acid', '', 3290, 2100, 'botol', 8, [[22, 5], [380, 22]]],
-    ['Multivitamin dewasa', '60 biji', 1, 'OTC', 'Multivitamin', '', 5990, 3950, 'botol', 5, [[270, 13]]],
-    ['Minyak ikan omega-3', '1000mg, 60 kapsul', 1, 'OTC', 'Fish oil', 'Ikan', 6490, 4200, 'botol', 5, [[200, 9]]],
-    ['Probiotik', '30 sachet', 1, 'OTC', 'Lactobacillus', '', 7900, 5300, 'kotak', 4, [[58, 3]]],
-    ['Kalsium + D3', '60 biji', 1, 'OTC', 'Calcium carbonate, Vitamin D3', '', 4590, 2990, 'botol', 5, [[330, 10]]],
-    ['Krim pelembap', '100g', 2, 'OTC', '', '', 2490, 1600, 'tiub', 6, [[350, 16]]],
-    ['Losyen matahari SPF50', '50ml', 2, 'OTC', '', '', 4290, 2800, 'tiub', 5, [[245, 11]]],
-    ['Ubat gigi sensitif', '100g', 2, 'OTC', '', '', 1590, 1020, 'tiub', 6, [[310, 20]]],
-    ['Topeng muka 3 lapis', '50 keping', 3, 'OTC', '', '', 1290, 700, 'kotak', 10, [[900, 45]]],
-    ['Termometer digital', '1 unit', 3, 'OTC', '', '', 1990, 1150, 'unit', 4, [[1500, 9]]],
-    ['Jarum lancet', '100 unit', 3, 'OTC', '', '', 2200, 1300, 'kotak', 4, [[700, 8]]],
-    ['Plaster luka', '100 keping', 3, 'OTC', '', 'Lateks', 990, 520, 'kotak', 8, [[600, 2]]]
-  ].map((p, i) => {
-    const r = { id: uid(), name: p[0], strength: p[1], category: KATEGORI[p[2]], cls: p[3], ingredients: pecah(p[4]), allergy: pecah(p[5]), price: p[6], cost: p[7], unit: p[8], min: p[9], barcode: '29000000' + String(i + 1).padStart(4, '0'), mal: '', active: true };
-    ops.push(['products', r]); r.b = p[10].map(([d, q], n) => { const b = { id: uid(), productId: r.id, no: `C${String(i + 1).padStart(2, '0')}${'AB'[n]}`, expiry: tambahHari(d), qty: q, cost: p[7] }; ops.push(['batches', b]); return b; });
-    return r;
-  });
-  const cs = [['Pelanggan Contoh A', '010-000 0001', 'Penicillin', ''], ['Pelanggan Contoh B', '010-000 0002', '', 'Ambil Amlodipine setiap bulan'], ['Pelanggan Contoh C', '010-000 0003', 'NSAID, Lateks', '']].map(([name, phone, a, note]) => { const c = { id: uid(), at: Date.now(), name, phone, allergies: pecah(a), note }; ops.push(['customers', c]); return c; });
-  /* Jualan contoh hanya ubat bebas supaya tiada kelulusan klinikal rekaan */
-  let no = 1; const otc = ps.filter(p => p.cls === 'OTC');
-  for (let d = 13; d >= 0; d--) {
-    const mula = new Date(); mula.setDate(mula.getDate() - d); mula.setHours(d ? 9 : 0, 0, 0, 0); const akhir = d ? mula.getTime() + 11 * 36e5 : Date.now();
-    const n = d ? acak(7, 15) : 5, sy = { id: uid(), openedAt: mula.getTime(), openedBy: staf[d % 2].name, float: 10000, cash: [] }, k = { jualan: 0, bil: n, refund: 0, kaedah: {}, tunai: 10000 };
-    for (let i = 0; i < n; i++) {
-      const u = staf[d % 2], pilih = [...new Set(Array.from({ length: acak(1, 3) }, () => otc[acak(0, otc.length - 1)]))];
-      const items = pilih.map(p => { const q = p.price < 1500 ? acak(1, 2) : 1, b = p.b.at(-1); return { productId: p.id, name: p.name, strength: p.strength, cls: p.cls, price: p.price, qty: q, net: p.price * q, allocs: [{ batchId: b.id, batchNo: b.no, expiry: b.expiry, qty: q, cost: b.cost }] }; });
-      const sub = jumlah(items, y => y.net), method = Object.keys(KAEDAH)[acak(0, 3)], total = method === 'tunai' ? bundar5(sub) : sub, c = rng() < .2 ? cs[1] : null;
-      ops.push(['sales', { id: uid(), no: 'R' + String(no++).padStart(6, '0'), at: Math.round(mula.getTime() + (akhir - mula.getTime()) * (i + 1) / (n + 1)), shiftId: sy.id, userId: u.id, user: u.name, customerId: c?.id || null, customer: c?.name || '', items, subtotal: sub, discount: 0, rounding: total - sub, total, method, received: total, change: 0, refunds: [], discountBy: '', clinical: null }]);
-      k.jualan += total; k.kaedah[method] = (k.kaedah[method] || 0) + total; if (method === 'tunai') k.tunai += total;
-    }
-    Object.assign(sy, { closedAt: akhir, closedBy: sy.openedBy, expected: k.tunai, counted: k.tunai - (d === 4 ? 200 : 0), ringkasan: k, nota: '' }); ops.push(['shifts', sy]);
-  }
-  const sp = [['Pengedar Contoh Sdn Bhd', 'Encik A', '03-1111 0000', 30], ['Syarikat Ubat Contoh', 'Puan B', '03-2222 0000', 60], ['Bekalan Kesihatan Contoh', 'Cik C', '03-3333 0000', 0]]
-    .map(([name, contact, phone, terms]) => { const s = { id: uid(), name, contact, phone, email: '', terms, note: '', active: true }; ops.push(['suppliers', s]); return s; });
-  const cari = n => ps.find(p => p.name === n), garis = (n, q) => { const p = cari(n); return { productId: p.id, name: p.name, strength: p.strength, unit: p.unit, qty: q, cost: p.cost }; };
-  const po = (no, s, hari, lines, x) => ops.push(['purchases', { id: uid(), no, at: Date.now() - hari * 864e5, by: 'Farid', supplierId: s.id, supplier: s.name, note: '', lines, sentAt: null, closedAt: null, cancelledAt: null, receipts: [], payments: [], ...x }]);
-  const l1 = [garis('Paracetamol', 80), garis('Cetirizine', 28)];
-  po('PO000001', sp[0], 20, l1, { sentAt: Date.now() - 20 * 864e5, receipts: [{ id: uid(), at: Date.now() - 18 * 864e5, invoice: 'INV-CONTOH-01', invDate: tambahHari(-18), by: 'Farid', lines: l1.map((l, i) => { const b = cari(l.name).b.at(-1); return { idx: i, qty: l.qty, cost: l.cost, batchNo: b.no, expiry: b.expiry, batchId: b.id }; }) }] });
-  po('PO000002', sp[1], 3, [garis('Loratadine', 12), garis('Probiotik', 5)], { sentAt: Date.now() - 3 * 864e5 });
-  po('PO000003', sp[2], 0, [garis('Plaster luka', 20)]);
-  ps.forEach(p => delete p.b);
-  await DB.commit([...ops, ['settings', { ...KEDAI, resit: no, po: 4 }]]);
-}
+const KEDAI = { id: 'kedai', nama: 'Farmasi', alamat: '', telefon: '', ssm: '', kaki: 'Terima kasih. Simpan resit ini.', hadDiskaun: 5, luputHari: 90, po: 1, backupAkhir: null, demo: false };
 
 /* ============================================================
    11. MULA
    ============================================================ */
-(async () => {
-  try {
-    if (!crypto.subtle) throw Error('Buka fail ini terus dari komputer atau melalui HTTPS. PIN tidak dapat disemak pada sambungan HTTP biasa.');
-    await DB.open(); await DB.load(); if (!D.users.size) await benih();
-    navigator.storage?.persist?.();
-    try { const t = JSON.parse(sessionStorage.getItem('troli')); if (t?.items?.every(i => D.products.has(i.productId))) S.troli = t; } catch { }
-    lukis();
-  } catch (e) { $('#root').innerHTML = h`<div class="kosong"><h1>eczanePOS tidak dapat dibuka</h1><p>${e.message}</p><p>Tutup tetingkap private/incognito dan cuba semula dengan Chrome atau Edge.</p></div>`; }
-})();
+lukisMuat('Memuatkan eczanePOS…');
+onAuthStateChanged(auth, fu => {
+  if (fu) return mulaSesi(fu).catch(e => { logRalat('mula sesi', e); lukisPagar('rangkaian', { uid: fu.uid, email: fu.email, kod: e.code || 'tidak diketahui' }); });
+  sesiNo++; Sync.hentikan(); DB.close(); S.user = null; S.sesi = null; lukisLogin();
+}, e => { logRalat('onAuthStateChanged', e); lukisLogin(mesejAuth(e)); });
 </script>
 </body>
 </html>
