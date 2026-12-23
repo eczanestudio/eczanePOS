@@ -108,6 +108,16 @@ label.c{display:flex;gap:.6rem;align-items:center;min-height:44px}
 .bayar{min-height:60px;font-size:1.2rem;width:100%;margin-top:.6rem}
 .tiga{display:grid;grid-template-columns:repeat(3,1fr);gap:.4rem;margin-top:.6rem}
 .tiga .btn{padding:.3rem;font-size:.92rem}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.baris{display:grid;gap:.2rem}
+.bhead,.brow{display:grid;grid-template-columns:minmax(0,1fr) 110px 140px auto;gap:.5rem;align-items:start}
+.bhead{font-size:.88rem;color:var(--dakwat-2);font-weight:600}
+.brow{padding:.4rem 0;border-bottom:1px dashed var(--garis)}
+.brow .sub{display:block;margin-top:.2rem}
+fieldset.terima{border:1px solid var(--garis);border-radius:8px;padding:.6rem .9rem .9rem;margin:0}
+fieldset.terima legend{font-weight:650;padding:0 .3rem}
+.empat{display:grid;grid-template-columns:repeat(4,1fr);gap:.6rem}
+dialog h3{font-size:1rem;margin-top:.3rem}
 .kosong{text-align:center;color:var(--dakwat-2);padding:2.5rem 1rem}
 
 /* Jadual */
@@ -170,6 +180,7 @@ dialog footer{display:flex;gap:.6rem;justify-content:flex-end;padding:.9rem 1.3r
   .katalog .grid{max-height:48vh;overflow:auto}.troli{border:0;border-top:1px solid var(--garis)}
   .login{grid-template-columns:1fr}.login aside{padding:1.5rem}.kepala input[type=search]{width:100%}
   .kaedah{grid-template-columns:1fr 1fr}
+  .empat{grid-template-columns:1fr 1fr}.bhead{display:none}.brow{grid-template-columns:1fr 1fr}.brow>label:first-child{grid-column:1/-1}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media print{@page{size:80mm auto;margin:0}body{background:#fff}body>*:not(#cetak){display:none!important}#cetak{display:block}}
@@ -222,15 +233,15 @@ const KATEGORI = ['Ubat', 'Suplemen', 'Penjagaan diri', 'Peralatan'];
    Untuk tukar kepada backend, ganti objek DB sahaja. commit() mesti
    kekal atomik: semua operasi berjaya, atau tiada satu pun.
    ============================================================ */
-const JADUAL = ['products', 'batches', 'sales', 'customers', 'users', 'shifts', 'movements', 'audit', 'held', 'settings'];
+const JADUAL = ['products', 'batches', 'sales', 'customers', 'users', 'shifts', 'movements', 'audit', 'held', 'settings', 'suppliers', 'purchases'];
 const D = Object.fromEntries(JADUAL.map(t => [t, new Map()]));
 const DB = {
   db: null,
   siaran: new BroadcastChannel('eczanepos'),
   open() {
     return new Promise((ok, no) => {
-      const r = indexedDB.open('eczanepos', 1);
-      r.onupgradeneeded = () => JADUAL.forEach(t => r.result.createObjectStore(t, { keyPath: 'id' }));
+      const r = indexedDB.open('eczanepos', 2);
+      r.onupgradeneeded = () => JADUAL.forEach(t => r.result.objectStoreNames.contains(t) || r.result.createObjectStore(t, { keyPath: 'id' }));
       r.onsuccess = () => { this.db = r.result; ok(); };
       r.onerror = () => no(r.error);
     });
@@ -265,12 +276,12 @@ const tetapan = () => D.settings.get('kedai');
 /* ============================================================
    3. PENGGUNA & AKSES
    ============================================================ */
-const S = { user: null, ruang: 'kaunter', laman: 'jualan', q: '', kat: 'Semua', troli: trolibaru(), luput: 90, dari: '', hingga: '' };
+const S = { user: null, ruang: 'kaunter', laman: 'jualan', q: '', kat: 'Semua', troli: trolibaru(), luput: 90, po: 'buka', dari: '', hingga: '' };
 function trolibaru() { return { items: [], customerId: null, diskaun: null, semakan: null }; }
 const AKSES = {
   staf: ['jualan', 'transaksi', 'syif', 'stok', 'pelanggan'],
-  manager: ['jualan', 'transaksi', 'syif', 'stok', 'pelanggan', 'backoffice', 'dashboard', 'produk', 'urusstok', 'luput', 'laporan', 'lulus'],
-  owner: ['jualan', 'transaksi', 'syif', 'stok', 'pelanggan', 'backoffice', 'dashboard', 'produk', 'urusstok', 'luput', 'laporan', 'lulus', 'kos', 'pengguna', 'audit', 'tetapan']
+  manager: ['jualan', 'transaksi', 'syif', 'stok', 'pelanggan', 'backoffice', 'dashboard', 'produk', 'urusstok', 'belian', 'luput', 'laporan', 'lulus'],
+  owner: ['jualan', 'transaksi', 'syif', 'stok', 'pelanggan', 'backoffice', 'dashboard', 'produk', 'urusstok', 'belian', 'luput', 'laporan', 'lulus', 'kos', 'pengguna', 'audit', 'tetapan']
 };
 const bolehU = (u, p) => !!u && u.active && (p === 'farmasi' ? u.pharmacist : AKSES[u.role].includes(p));
 const boleh = p => bolehU(S.user, p);
@@ -476,6 +487,7 @@ const LAMAN = {
   jualan: ['kaunter', 'Jualan', 'jualan'], transaksi: ['kaunter', 'Transaksi', 'transaksi'], syif: ['kaunter', 'Syif & tunai', 'syif'],
   stok: ['kaunter', 'Semak stok', 'stok'], pelanggan: ['kaunter', 'Pelanggan', 'pelanggan'],
   dashboard: ['backoffice', 'Dashboard', 'dashboard'], produk: ['backoffice', 'Produk', 'produk'], inventori: ['backoffice', 'Inventori', 'urusstok'],
+  belian: ['backoffice', 'Belian', 'belian'], pembekal: ['backoffice', 'Pembekal', 'belian'],
   luput: ['backoffice', 'Tarikh luput', 'luput'], laporan: ['backoffice', 'Laporan', 'laporan'], pengguna: ['backoffice', 'Pengguna', 'pengguna'],
   audit: ['backoffice', 'Log audit', 'audit'], tetapan: ['backoffice', 'Tetapan', 'tetapan']
 };
@@ -485,7 +497,7 @@ function pergi(l) {
 }
 function lukis() {
   if (!S.user) return lukisLogin();
-  const lencana = { inventori: stokRendah().length, luput: batchLuput(tetapan().luputHari).length };
+  const lencana = { inventori: stokRendah().length, belian: semua('purchases').filter(menungguPO).length, luput: batchLuput(tetapan().luputHari).length };
   $('#root').innerHTML = h`<div class="app"><button class="btn menu-btn" data-a="menu">Menu</button>
     <div class="sisi"><div class="jenama">eczanePOS</div>
       ${boleh('backoffice') && h`<div class="ruang"><button data-a="ruang" data-id="jualan" aria-pressed="${S.ruang === 'kaunter'}">Kaunter</button><button data-a="ruang" data-id="dashboard" aria-pressed="${S.ruang === 'backoffice'}">Backoffice</button></div>`}
@@ -589,6 +601,23 @@ const PAPAR = {
     return h`${kepala('Produk', h`${kotakCari('Cari produk atau barcode')}<button class="btn utama" data-a="borangProduk">Tambah produk</button>`)}
       ${jadual(['Produk', 'Barcode', 'Kategori', 'Kelas', boleh('kos') ? '>Kos' : null, '>Harga', ''].filter(Boolean), cariProduk(S.q).map(p => h`<tr><td><b>${p.name}</b> ${p.strength}<div class="sub">${p.ingredients.join(', ')}</div></td><td>${p.barcode || '-'}</td><td>${p.category}</td><td>${p.cls === 'OTC' ? KELAS.OTC : tagKelas(p)} ${!p.active && h`<span class="tag">Tidak aktif</span>`}</td>${boleh('kos') && h`<td class="r">${rm(p.cost)}</td>`}<td class="r">${rm(p.price)}</td><td class="akt"><button class="btn kecil" data-a="borangProduk" data-id="${p.id}">Edit</button></td></tr>`), 'Tiada produk ditemui.')}`;
   },
+  belian() {
+    const pil = [['buka', 'Aktif'], ['draf', 'Draf'], ['tunggu', 'Menunggu barang'], ['hutang', 'Belum dibayar'], ['semua', 'Semua']];
+    const tapis = { buka: po => !po.cancelledAt && (!po.sentAt || menungguPO(po) || hutangPO(po) > 0), draf: po => !po.cancelledAt && !po.sentAt, tunggu: menungguPO, hutang: po => hutangPO(po) > 0, semua: () => true }[S.po];
+    const a = semua('purchases').filter(tapis).filter(po => padan(S.q, po.no, namaP(po), po.receipts.map(r => r.invoice), po.lines.map(l => l.name))).sort((x, y) => y.at - x.at);
+    return h`${kepala('Belian', h`${kotakCari('Cari PO, pembekal, invois atau produk')}<button class="btn utama" data-a="poBaru">Pesanan baharu</button>`)}
+      <div class="pil">${pil.map(([k, t]) => h`<button data-a="poTapis" data-id="${k}" aria-pressed="${S.po === k}">${t}</button>`)}</div>
+      ${jadual(['PO', 'Tarikh', 'Pembekal', 'Status', 'Bayaran', '>Nilai pesanan', ''], a.map(po => { const [st, k] = statusPO(po); return h`<tr><td><b>${po.no}</b></td><td>${tunjukTkh(tkh(po.at))}</td><td>${namaP(po)}</td><td><span class="tag ${k}">${st}</span></td><td>${tagBayar(po) || '-'}</td><td class="r">${rm(nilaiPO(po))}</td><td class="akt"><button class="btn kecil" data-a="lihatPO" data-id="${po.id}">Buka</button></td></tr>`; }),
+        S.po === 'buka' ? 'Tiada pesanan aktif. Cipta pesanan baharu untuk produk yang stoknya rendah.' : 'Tiada pesanan ditemui.')}`;
+  },
+  pembekal() {
+    const a = semua('suppliers').filter(s => padan(S.q, s.name, s.contact, s.phone)).sort((x, y) => x.name.localeCompare(y.name));
+    return h`${kepala('Pembekal', h`${kotakCari('Cari pembekal')}<button class="btn utama" data-a="borangPembekal">Tambah pembekal</button>`)}
+      ${jadual(['Pembekal', 'Hubungi', 'Terma', '>Menunggu barang', '>Belum dibayar', ''], a.map(s => {
+        const ps = semua('purchases').filter(p => p.supplierId === s.id && !p.cancelledAt), lewat = ps.some(p => hutangPO(p) > 0 && tarikhBayar(p) < tkh());
+        return h`<tr><td><b>${s.name}</b> ${!s.active && h`<span class="tag">Tidak aktif</span>`}</td><td>${s.contact || '-'}<div class="sub">${s.phone} ${s.email}</div></td><td>${s.terms ? s.terms + ' hari' : 'Tunai'}</td><td class="r">${ps.filter(menungguPO).length}</td><td class="r">${lewat && h`<span class="tag ba">Lewat</span> `}${rm(jumlah(ps, hutangPO))}</td><td class="akt"><button class="btn kecil" data-a="pesananPembekal" data-id="${s.id}">Pesanan</button> <button class="btn kecil" data-a="borangPembekal" data-id="${s.id}">Edit</button></td></tr>`;
+      }), 'Belum ada pembekal. Tambah pembekal sebelum membuat pesanan.')}`;
+  },
   luput() {
     const pil = [[-1, 'Sudah luput'], [30, '30 hari'], [60, '60 hari'], [90, '90 hari'], [180, '180 hari'], [365, '12 bulan']];
     const a = batchLuput(S.luput);
@@ -603,7 +632,7 @@ const PAPAR = {
     const ringkas = (t, o, nama = x => x) => h`<section class="panel"><h2>${t}</h2>${Object.keys(o).length ? h`<table><tbody>${Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, v]) => h`<tr><td>${nama(k)}</td><td class="r">${rm(v)}</td></tr>`)}</tbody></table>` : h`<p class="sub">Tiada jualan dalam tempoh ini.</p>`}</section>`;
     return h`${kepala('Laporan', h`<label class="row">Dari <input type="date" data-julat="dari" value="${S.dari}" style="width:auto"></label><label class="row">hingga <input type="date" data-julat="hingga" value="${S.hingga}" style="width:auto"></label><button class="btn" data-a="csv">Muat turun CSV</button>`)}
       <div class="angka"><div><span class="sub">Jualan bersih</span><b>${rm(m.bersih)}</b></div><div><span class="sub">Refund</span><b>${rm(m.refund)}</b></div><div><span class="sub">Transaksi</span><b>${m.bil}</b></div>
-      ${kos && h`<div><span class="sub">Untung kasar</span><b>${rm(m.untung)}</b><span class="sub">Margin ${sen2(m.untung, m.bersih)}</span></div><div><span class="sub">Nilai stok semasa (kos)</span><b>${rm(jumlah(semua('batches'), b => b.qty * b.cost))}</b></div>`}</div>
+      ${kos && h`<div><span class="sub">Untung kasar</span><b>${rm(m.untung)}</b><span class="sub">Margin ${sen2(m.untung, m.bersih)}</span></div><div><span class="sub">Hutang pembekal</span><b>${rm(jumlah(semua('purchases').filter(p => !p.cancelledAt), hutangPO))}</b></div><div><span class="sub">Nilai stok semasa (kos)</span><b>${rm(jumlah(semua('batches'), b => b.qty * b.cost))}</b></div>`}</div>
       <div class="dua"><section class="panel"><h2>Produk paling laris</h2>${top.length ? h`<table><thead><tr><th>Produk</th><th class="r">Unit</th><th class="r">Jualan</th></tr></thead><tbody>${top.map(p => h`<tr><td>${p.name}</td><td class="r">${p.qty}</td><td class="r">${rm(p.net)}</td></tr>`)}</tbody></table>` : h`<p class="sub">Tiada jualan dalam tempoh ini.</p>`}</section>
       <div>${ringkas('Ikut kaedah bayaran', m.kaedah, k => KAEDAH[k])}${ringkas('Ikut staf', m.staf)}</div></div>`;
   },
@@ -831,11 +860,188 @@ function muatTurun(nama, isi, jenis) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([isi], { type: jenis })); a.download = nama; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 function semakBackup(j) {
-  if (j?.app !== 'eczanePOS' || j.versi !== 1) throw Error('Fail ini bukan backup eczanePOS.');
+  if (j?.app !== 'eczanePOS' || ![1, 2].includes(j.versi) || !j.data || typeof j.data !== 'object') throw Error('Fail ini bukan backup eczanePOS.');
+  for (const t of ['suppliers', 'purchases']) j.data[t] ??= [];
   if (!JADUAL.every(t => Array.isArray(j.data?.[t]) && j.data[t].every(x => x && typeof x.id === 'string'))) throw Error('Fail backup rosak atau tidak lengkap.');
   if (!j.data.users.some(u => u.role === 'owner' && u.active && u.hash) || !j.data.settings.some(s => s.id === 'kedai')) throw Error('Backup tiada akaun owner atau tetapan kedai.');
 }
 
+/* ---------- Belian & pembekal ---------- */
+const SEL = new Raw('selected');
+const KAEDAH_BELI = { pindahan: 'Pindahan bank', cek: 'Cek', tunai: 'Tunai' };
+const namaP = po => D.suppliers.get(po.supplierId)?.name || po.supplier;
+const diterima = (po, i) => jumlah(po.receipts, r => jumlah(r.lines.filter(l => l.idx === i), l => l.qty));
+const nilaiPO = po => jumlah(po.lines, l => l.qty * l.cost);
+const nilaiTerima = po => jumlah(po.receipts, r => jumlah(r.lines, l => l.qty * l.cost));
+const hutangPO = po => nilaiTerima(po) - jumlah(po.payments, p => p.amount);
+const tambahKe = (s, n) => { const d = new Date(s + 'T12:00'); d.setDate(d.getDate() + n); return tkh(d); };
+function statusPO(po) {
+  if (po.cancelledAt) return ['Dibatalkan', ''];
+  if (!po.sentAt) return ['Draf', ''];
+  if (po.lines.every((l, i) => diterima(po, i) >= l.qty)) return ['Diterima', 'ok'];
+  if (po.closedAt) return ['Ditutup', 'ok'];
+  return po.receipts.length ? ['Diterima separa', 'am'] : ['Menunggu barang', 'am'];
+}
+const menungguPO = po => ['Menunggu barang', 'Diterima separa'].includes(statusPO(po)[0]);
+/* Bayaran dikira melunaskan invois paling lama dahulu */
+function tarikhBayar(po) {
+  let dibayar = jumlah(po.payments, p => p.amount); const terma = D.suppliers.get(po.supplierId)?.terms || 0;
+  for (const r of [...po.receipts].sort((a, b) => a.invDate.localeCompare(b.invDate))) {
+    const v = jumlah(r.lines, l => l.qty * l.cost);
+    if (dibayar >= v) { dibayar -= v; continue; }
+    return tambahKe(r.invDate, terma);
+  }
+  return null;
+}
+function tagBayar(po) {
+  if (!nilaiTerima(po)) return '';
+  const hut = hutangPO(po); if (hut <= 0) return h`<span class="tag ok">Dibayar</span>`;
+  const t = tarikhBayar(po);
+  return t < tkh() ? h`<span class="tag ba">Lewat bayar sejak ${tunjukTkh(t)}</span>` : h`<span class="tag">Belum bayar, tempoh ${tunjukTkh(t)}</span>`;
+}
+const teksPO = po => [`Pesanan ${po.no}`, `Daripada: ${tetapan().nama}${tetapan().telefon ? ', ' + tetapan().telefon : ''}`, `Kepada: ${namaP(po)}`, `Tarikh: ${tunjukTkh(tkh(po.sentAt || Date.now()))}`, '',
+  ...po.lines.map((l, i) => `${i + 1}. ${l.name} ${l.strength}: ${l.qty} ${l.unit}`), ...(po.note ? ['', `Nota: ${po.note}`] : [])].join('\n');
+
+async function editorPO(po) {
+  wajib('belian');
+  const sup = semua('suppliers').filter(s => s.active || s.id === po?.supplierId).sort((a, b) => a.name.localeCompare(b.name));
+  if (!sup.length) { toast('Tambah pembekal dahulu sebelum membuat pesanan.', true); return pergi('pembekal'); }
+  const ps = semua('products').filter(p => p.active || po?.lines.some(l => l.productId === p.id)).sort((a, b) => a.name.localeCompare(b.name));
+  let rows = po ? po.lines.map(l => ({ productId: l.productId, qty: String(l.qty), cost: (l.cost / 100).toFixed(2) })) : [];
+  const baris = p => ({ productId: p.id, qty: String(Math.max(p.min * 2 - baki(p.id), 1)), cost: (p.cost / 100).toFixed(2) });
+  const id = await modal({
+    tajuk: po ? `Edit ${po.no}` : 'Pesanan baharu', lebar: true, hantar: 'Simpan draf',
+    badan: h`<div class="duo"><label class="f">Pembekal<select name="supplierId" required>${sup.map(s => h`<option value="${s.id}" ${s.id === po?.supplierId ? SEL : ''}>${s.name}</option>`)}</select></label><label class="f">Nota kepada pembekal<input name="note" value="${po?.note}"></label></div>
+      <div id="baris" class="baris"></div>
+      <div class="row"><button type="button" class="btn" data-tb>Tambah produk</button><button type="button" class="btn" data-rendah>Tambah semua stok rendah</button><span class="grow"></span><span>Anggaran: <b id="pj"></b></span></div>`,
+    sedia(f, d, papar) {
+      const baca = () => { rows = rows.map((_, i) => ({ productId: f['p' + i].value, qty: f['q' + i].value, cost: f['c' + i].value })); };
+      const kira = () => { $('#pj', d).textContent = rm(jumlah(rows.map((_, i) => i), i => (Number(f['q' + i].value) || 0) * Math.round((Number(f['c' + i].value) || 0) * 100))); };
+      const lukisB = () => {
+        $('#baris', d).innerHTML = rows.length ? h`<div class="bhead"><span>Produk</span><span>Kuantiti</span><span>Kos seunit (RM)</span><span></span></div>${rows.map((r, i) => { const p = D.products.get(r.productId); return h`<div class="brow"><label><span class="vh">Produk baris ${i + 1}</span><select name="p${i}">${ps.map(x => h`<option value="${x.id}" ${x.id === r.productId ? SEL : ''}>${x.name} ${x.strength}</option>`)}</select><span class="sub">Baki ${baki(p.id)} ${p.unit}, minimum ${p.min}</span></label><label><span class="vh">Kuantiti ${p.name}</span><input name="q${i}" inputmode="numeric" value="${r.qty}"></label><label><span class="vh">Kos seunit ${p.name}</span><input name="c${i}" inputmode="decimal" value="${r.cost}"></label><button type="button" class="btn kecil" data-buang="${i}">Buang</button></div>`; })}`
+          : h`<p class="kosong">Belum ada produk dalam pesanan ini.</p>`;
+        kira();
+      };
+      d.addEventListener('input', kira);
+      d.addEventListener('change', e => { const m = /^p(\d+)$/.exec(e.target.name); if (m) { baca(); rows[m[1]].cost = (D.products.get(rows[m[1]].productId).cost / 100).toFixed(2); lukisB(); f['p' + m[1]].focus(); } });
+      d.addEventListener('click', e => {
+        if (e.target.closest('[data-tb]')) { baca(); rows.push(baris(ps.find(x => !rows.some(r => r.productId === x.id)) || ps[0])); lukisB(); f['p' + (rows.length - 1)].focus(); }
+        if (e.target.closest('[data-rendah]')) {
+          baca(); const t = stokRendah().filter(p => !rows.some(r => r.productId === p.id));
+          if (!t.length) return papar('Tiada lagi produk stok rendah untuk ditambah.');
+          papar(''); rows.push(...t.map(baris)); lukisB();
+        }
+        const b = e.target.dataset.buang; if (b != null) { baca(); rows.splice(+b, 1); lukisB(); }
+      });
+      lukisB();
+    },
+    async buat(f) {
+      if (!rows.length) throw Error('Tambah sekurang-kurangnya satu produk.');
+      const lines = rows.map((_, i) => { const p = D.products.get(f['p' + i]); return { productId: p.id, name: p.name, strength: p.strength, unit: p.unit, qty: bulat(f['q' + i], `Kuantiti ${p.name}`, 1), cost: sen(f['c' + i], `Kos ${p.name}`) }; });
+      if (new Set(lines.map(l => l.productId)).size !== lines.length) throw Error('Produk yang sama dimasukkan lebih sekali. Gabungkan kuantitinya dalam satu baris.');
+      const s = D.suppliers.get(f.supplierId), lama = po && D.purchases.get(po.id);
+      if (lama && (lama.sentAt || lama.cancelledAt)) throw Error('Pesanan ini sudah dihantar atau dibatalkan dan tidak boleh diedit.');
+      const rec = lama ? { ...salin(lama), supplierId: s.id, supplier: s.name, note: f.note.trim(), lines }
+        : { id: uid(), no: 'PO' + String(tetapan().po || 1).padStart(6, '0'), at: Date.now(), by: S.user.name, supplierId: s.id, supplier: s.name, note: f.note.trim(), lines, sentAt: null, closedAt: null, cancelledAt: null, receipts: [], payments: [] };
+      const ops = [['purchases', rec], audit(lama ? 'Edit pesanan' : 'Cipta pesanan', `${rec.no}, ${s.name}, ${rm(nilaiPO(rec))}`)];
+      if (!lama) ops.push(['settings', { ...tetapan(), po: (tetapan().po || 1) + 1 }]);
+      await DB.commit(ops); return rec.id;
+    }
+  });
+  if (id) { toast('Draf pesanan disimpan.'); lukis(); return A.lihatPO(id); }
+}
+async function terimaPO(id) {
+  wajib('belian'); const po = D.purchases.get(id);
+  const idx = po.lines.map((_, i) => i).filter(i => diterima(po, i) < po.lines[i].qty);
+  const ok = await modal({
+    tajuk: `Terima barang: ${po.no}`, lebar: true, hantar: 'Terima barang',
+    badan: h`<div class="duo"><label class="f">No. invois atau DO<input name="invoice" required></label><label class="f">Tarikh invois<input type="date" name="invDate" max="${tkh()}" value="${tkh()}" required></label></div>
+      <p class="sub">Masukkan kuantiti sebenar yang sampai. Tukar kepada 0 bagi produk yang belum sampai.</p>
+      ${idx.map(i => { const l = po.lines[i], t = l.qty - diterima(po, i); return h`<fieldset class="terima"><legend>${l.name} ${l.strength} <span class="sub">belum diterima ${t} ${l.unit}</span></legend><div class="empat"><label class="f">Kuantiti<input name="q${i}" inputmode="numeric" value="${t}"></label><label class="f">No. batch<input name="b${i}"></label><label class="f">Tarikh luput<input type="date" name="e${i}" min="${tkh()}"></label><label class="f">Kos seunit (RM)<input name="c${i}" inputmode="decimal" value="${(l.cost / 100).toFixed(2)}"></label></div></fieldset>`; })}
+      <div>Nilai diterima: <b id="tj"></b></div>`,
+    sedia(f, d) { const k = () => { $('#tj', d).textContent = rm(jumlah(idx, i => (Number(f['q' + i].value) || 0) * Math.round((Number(f['c' + i].value) || 0) * 100))); }; d.addEventListener('input', k); k(); },
+    async buat(f) {
+      const p0 = salin(D.purchases.get(id)); if (!menungguPO(p0)) throw Error('Pesanan ini tidak lagi menunggu barang.');
+      const inv = f.invoice.trim(); if (f.invDate > tkh()) throw Error('Tarikh invois tidak boleh pada masa hadapan.');
+      const lines = [], ops = [], bm = {}, kos = {};
+      for (const i of idx) {
+        const l = p0.lines[i], q = bulat(f['q' + i], `Kuantiti ${l.name}`); if (!q) continue;
+        const t = l.qty - diterima(p0, i);
+        if (q > t) throw Error(`${l.name}: ${q} melebihi baki pesanan ${t}. Buat pesanan berasingan untuk lebihan.`);
+        const no = f['b' + i].trim(), ex = f['e' + i];
+        if (!no) throw Error(`Masukkan no. batch untuk ${l.name}.`);
+        if (!/^\d{4}-\d\d-\d\d$/.test(ex)) throw Error(`Masukkan tarikh luput untuk ${l.name}.`);
+        if (ex < tkh()) throw Error(`${l.name}: stok yang sudah luput tidak boleh diterima.`);
+        const cost = sen(f['c' + i], `Kos ${l.name}`);
+        const ada = Object.values(bm).find(b => b.productId === l.productId && b.no === no) || semua('batches').find(b => b.productId === l.productId && b.no === no);
+        if (ada && ada.expiry !== ex) throw Error(`${l.name}: batch ${no} sudah direkod dengan tarikh luput ${tunjukTkh(ada.expiry)}. Semak kotak semula.`);
+        let b = ada && (bm[ada.id] ??= salin(ada));
+        if (!b) { b = { id: uid(), productId: l.productId, no, expiry: ex, qty: 0, cost }; bm[b.id] = b; }
+        b.cost = Math.round((b.qty * b.cost + q * cost) / (b.qty + q)); b.qty += q; kos[l.productId] = cost;
+        ops.push(gerak(b, q, 'Terima stok', `${p0.no}, invois ${inv}`));
+        lines.push({ idx: i, qty: q, cost, batchNo: no, expiry: ex, batchId: b.id });
+      }
+      if (!lines.length) throw Error('Masukkan kuantiti sekurang-kurangnya satu produk.');
+      p0.receipts.push({ id: uid(), at: Date.now(), invoice: inv, invDate: f.invDate, lines, by: S.user.name });
+      ops.push(...Object.values(bm).map(b => ['batches', b]), ...Object.entries(kos).map(([pid, c]) => ['products', { ...D.products.get(pid), cost: c }]), ['purchases', p0],
+        audit('Terima barang', `${p0.no}, invois ${inv}, ${rm(jumlah(lines, l => l.qty * l.cost))}`));
+      await DB.commit(ops); return true;
+    }
+  });
+  if (ok) { toast('Barang diterima dan stok dikemas kini.'); lukis(); A.lihatPO(id); }
+}
+async function kemasPO(id, { tajuk, teks, hantar, bahaya, sebab, ubah, tindakan }) {
+  const ok = await modal({
+    tajuk, hantar, bahaya, badan: h`<p>${teks}</p>${sebab && h`<label class="f">Sebab<input name="sebab" required></label>`}`,
+    async buat(f) {
+      const po = salin(D.purchases.get(id)); ubah(po, f.sebab?.trim());
+      await DB.commit([['purchases', po], audit(tindakan, `${po.no}, ${namaP(po)}${f.sebab ? '. ' + f.sebab.trim() : ''}`)]); return true;
+    }
+  });
+  if (ok) { lukis(); return true; }
+}
+const PO_AKSI = {
+  edit: id => editorPO(D.purchases.get(id)),
+  terima: terimaPO,
+  async hantar(id) {
+    if (await kemasPO(id, { tajuk: 'Hantar pesanan?', teks: 'Selepas dihantar, pesanan tidak boleh diedit lagi. Salin teks pesanan untuk dihantar melalui e-mel atau WhatsApp.', hantar: 'Tandakan sudah dihantar', tindakan: 'Hantar pesanan', ubah: po => { if (po.sentAt || po.cancelledAt) throw Error('Pesanan ini sudah dihantar atau dibatalkan.'); po.sentAt = Date.now(); } })) PO_AKSI.teks(id);
+  },
+  async teks(id) {
+    const t = teksPO(D.purchases.get(id));
+    await modal({
+      tajuk: 'Teks pesanan', hantar: '', batal: 'Tutup', badan: h`<textarea rows="12" readonly aria-label="Teks pesanan">${t}</textarea><button type="button" class="btn utama" data-salin>Salin teks</button>`,
+      sedia(f, d) {
+        $('[data-salin]', d).onclick = async e => {
+          try { await navigator.clipboard.writeText(t); } catch { $('textarea', d).select(); document.execCommand('copy'); }
+          e.target.textContent = 'Teks disalin';
+        };
+      }
+    });
+  },
+  async batal(id) {
+    if (await kemasPO(id, { tajuk: 'Batalkan pesanan?', teks: 'Pesanan ini akan dibatalkan. Maklumkan pembekal jika pesanan sudah dihantar.', hantar: 'Batalkan pesanan', bahaya: true, sebab: true, tindakan: 'Batal pesanan', ubah: (po, s) => { if (po.receipts.length) throw Error('Pesanan yang sudah menerima barang tidak boleh dibatalkan. Guna Tutup baki pesanan.'); po.cancelledAt = Date.now(); po.cancelReason = s; } })) toast('Pesanan dibatalkan.');
+  },
+  async tutup(id) {
+    if (await kemasPO(id, { tajuk: 'Tutup baki pesanan?', teks: 'Produk yang belum diterima tidak akan ditunggu lagi. Barang yang sudah diterima dan hutangnya kekal.', hantar: 'Tutup baki pesanan', sebab: true, tindakan: 'Tutup pesanan', ubah: (po, s) => { if (!menungguPO(po)) throw Error('Pesanan ini tidak lagi menunggu barang.'); po.closedAt = Date.now(); po.closeReason = s; } })) A.lihatPO(id);
+  },
+  async bayar(id) {
+    wajib('kos'); const hut = hutangPO(D.purchases.get(id));
+    const ok = await modal({
+      tajuk: 'Rekod bayaran kepada pembekal', hantar: 'Rekod bayaran',
+      badan: h`<p>Baki belum dibayar: <b>${rm(hut)}</b></p><div class="duo"><label class="f">Amaun (RM)<input name="amaun" inputmode="decimal" value="${(hut / 100).toFixed(2)}" required></label><label class="f">Tarikh bayaran<input type="date" name="date" max="${tkh()}" value="${tkh()}" required></label>
+        <label class="f">Kaedah<select name="method">${Object.entries(KAEDAH_BELI).map(([k, t]) => h`<option value="${k}">${t}</option>`)}</select></label><label class="f">Rujukan bayaran<input name="ref" placeholder="No. transaksi atau cek"></label></div>`,
+      async buat(f) {
+        const po = salin(D.purchases.get(id)), n = sen(f.amaun), baki2 = hutangPO(po);
+        if (!n) throw Error('Amaun mesti lebih daripada RM 0.00.');
+        if (n > baki2) throw Error(`Amaun melebihi baki belum dibayar ${rm(baki2)}.`);
+        if (f.date > tkh()) throw Error('Tarikh bayaran tidak boleh pada masa hadapan.');
+        po.payments.push({ id: uid(), at: Date.now(), date: f.date, amount: n, method: f.method, ref: f.ref.trim(), by: S.user.name });
+        await DB.commit([['purchases', po], audit('Bayar pembekal', `${po.no}, ${namaP(po)}, ${rm(n)} (${KAEDAH_BELI[f.method]})`)]); return true;
+      }
+    });
+    if (ok) { toast('Bayaran direkodkan.'); lukis(); A.lihatPO(id); }
+  }
+};
 const A = {
   menu() { $('.app').classList.toggle('buka'); },
   pergi: id => pergi(id), ruang: id => pergi(id), keluar: () => logKeluar(),
@@ -943,6 +1149,42 @@ const A = {
       sedia(f, d) { d.addEventListener('click', e => { if (e.target.dataset.laras) { laras = e.target.dataset.laras; d.close(); } }); } });
     if (laras) await larasStok(laras, false);
   },
+  poBaru: () => editorPO(),
+  poTapis(id) { S.po = id; lukisLaman(); },
+  pesananPembekal(id) { pergi('belian'); S.po = 'semua'; S.q = D.suppliers.get(id).name; lukisLaman(); },
+  async lihatPO(id) {
+    wajib('belian');
+    const po = D.purchases.get(id), [st, k] = statusPO(po), hut = hutangPO(po), tunggu = menungguPO(po); let aksi;
+    const b = (x, t, c = '') => h`<button type="button" class="btn ${c}" data-po="${x}">${t}</button>`;
+    await modal({
+      tajuk: `${po.no}, ${namaP(po)}`, lebar: true, hantar: '', batal: 'Tutup',
+      badan: h`<div class="row"><span class="tag ${k}">${st}</span>${tagBayar(po)}<span class="sub grow">Dicipta ${tunjukMasa(po.at)} oleh ${po.by}${po.sentAt ? `, dihantar ${tunjukTkh(tkh(po.sentAt))}` : ''}</span></div>
+        ${po.note && h`<p>Nota: ${po.note}</p>`}${po.cancelReason && h`<p class="nota ba">Dibatalkan: ${po.cancelReason}</p>`}${po.closeReason && h`<p class="nota">Baki ditutup: ${po.closeReason}</p>`}
+        <table><thead><tr><th>Produk</th><th class="r">Dipesan</th><th class="r">Diterima</th><th class="r">Kos seunit</th><th class="r">Jumlah</th></tr></thead><tbody>${po.lines.map((l, i) => h`<tr><td>${l.name} ${l.strength}</td><td class="r">${l.qty} ${l.unit}</td><td class="r">${diterima(po, i)}</td><td class="r">${rm(l.cost)}</td><td class="r">${rm(l.qty * l.cost)}</td></tr>`)}<tr><td colspan="4"><b>Jumlah pesanan</b></td><td class="r"><b>${rm(nilaiPO(po))}</b></td></tr></tbody></table>
+        ${po.receipts.length ? h`<h3>Barang diterima</h3><table><tbody>${po.receipts.map(r => h`<tr><td>${tunjukTkh(r.invDate)}</td><td>Invois ${r.invoice}<div class="sub">${r.lines.map(l => `${po.lines[l.idx].name} x${l.qty}, batch ${l.batchNo}, luput ${tunjukTkh(l.expiry)}`).join('; ')}</div></td><td>${r.by}</td><td class="r">${rm(jumlah(r.lines, l => l.qty * l.cost))}</td></tr>`)}</tbody></table>` : ''}
+        ${nilaiTerima(po) ? h`<h3>Bayaran</h3><table><tbody>${po.payments.map(p => h`<tr><td>${tunjukTkh(p.date)}</td><td>${KAEDAH_BELI[p.method]} ${p.ref}</td><td>${p.by}</td><td class="r">${rm(p.amount)}</td></tr>`)}<tr><td colspan="3"><b>Baki belum dibayar</b></td><td class="r"><b>${rm(hut)}</b></td></tr></tbody></table>` : ''}
+        <div class="row">${!po.sentAt && !po.cancelledAt ? [b('hantar', 'Hantar kepada pembekal', 'utama'), b('edit', 'Edit pesanan')] : ''}${tunggu && b('terima', 'Terima barang', 'utama')}
+          ${!po.cancelledAt && b('teks', 'Salin teks pesanan')}${tunggu && po.receipts.length ? b('tutup', 'Tutup baki pesanan') : ''}${hut > 0 && boleh('kos') ? b('bayar', 'Rekod bayaran') : ''}
+          ${!po.cancelledAt && !po.receipts.length ? b('batal', 'Batalkan', 'bahaya') : ''}</div>`,
+      sedia(f, d) { d.addEventListener('click', e => { const x = e.target.closest('[data-po]')?.dataset.po; if (x) { aksi = x; d.close(); } }); }
+    });
+    if (aksi) return PO_AKSI[aksi](id);
+  },
+  async borangPembekal(id) {
+    wajib('belian'); const s = D.suppliers.get(id);
+    const r = await modal({
+      tajuk: s ? 'Edit pembekal' : 'Pembekal baharu',
+      badan: h`<label class="f">Nama syarikat<input name="name" value="${s?.name}" required></label><div class="duo"><label class="f">Orang dihubungi<input name="contact" value="${s?.contact}"></label><label class="f">Telefon<input name="phone" inputmode="tel" value="${s?.phone}"></label>
+        <label class="f">E-mel<input name="email" type="email" value="${s?.email}"></label><label class="f">Terma bayaran (hari, 0 untuk tunai)<input name="terms" inputmode="numeric" value="${s?.terms ?? 30}"></label></div>
+        <label class="f">Nota<textarea name="note" rows="2">${s?.note}</textarea></label><label class="c"><input type="checkbox" name="active" ${!s || s.active ? new Raw('checked') : ''}>Aktif</label>`,
+      async buat(f) {
+        const n = { ...(s || { id: uid() }), name: f.name.trim(), contact: f.contact.trim(), phone: f.phone.trim(), email: f.email.trim(), terms: bulat(f.terms, 'Terma bayaran'), note: f.note.trim(), active: !!f.active };
+        if (semua('suppliers').some(x => x.id !== n.id && x.name.toLowerCase() === n.name.toLowerCase())) throw Error('Nama pembekal ini sudah wujud.');
+        await DB.commit([['suppliers', n], audit(s ? 'Edit pembekal' : 'Tambah pembekal', n.name)]); return n.id;
+      }
+    });
+    if (r) { toast('Pembekal disimpan.'); lukisLaman(); }
+  },
   lupus: id => larasStok(id, true),
   keLuput(id) { S.luput = Number(id); pergi('luput'); },
   csv() {
@@ -972,7 +1214,7 @@ const A = {
   },
   async backup() {
     wajib('tetapan'); await DB.commit([['settings', { ...tetapan(), backupAkhir: Date.now() }], audit('Backup', 'Fail backup dimuat turun')]);
-    muatTurun(`eczanepos-backup-${tkh()}.json`, JSON.stringify({ app: 'eczanePOS', versi: 1, at: Date.now(), data: Object.fromEntries(JADUAL.map(t => [t, semua(t)])) }), 'application/json'); lukisLaman();
+    muatTurun(`eczanepos-backup-${tkh()}.json`, JSON.stringify({ app: 'eczanePOS', versi: 2, at: Date.now(), data: Object.fromEntries(JADUAL.map(t => [t, semua(t)])) }), 'application/json'); lukisLaman();
   },
   async pulih() {
     wajib('tetapan'); const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json';
@@ -1102,8 +1344,16 @@ async function benih() {
     }
     Object.assign(sy, { closedAt: akhir, closedBy: sy.openedBy, expected: k.tunai, counted: k.tunai - (d === 4 ? 200 : 0), ringkasan: k, nota: '' }); ops.push(['shifts', sy]);
   }
+  const sp = [['Pengedar Contoh Sdn Bhd', 'Encik A', '03-1111 0000', 30], ['Syarikat Ubat Contoh', 'Puan B', '03-2222 0000', 60], ['Bekalan Kesihatan Contoh', 'Cik C', '03-3333 0000', 0]]
+    .map(([name, contact, phone, terms]) => { const s = { id: uid(), name, contact, phone, email: '', terms, note: '', active: true }; ops.push(['suppliers', s]); return s; });
+  const cari = n => ps.find(p => p.name === n), garis = (n, q) => { const p = cari(n); return { productId: p.id, name: p.name, strength: p.strength, unit: p.unit, qty: q, cost: p.cost }; };
+  const po = (no, s, hari, lines, x) => ops.push(['purchases', { id: uid(), no, at: Date.now() - hari * 864e5, by: 'Farid', supplierId: s.id, supplier: s.name, note: '', lines, sentAt: null, closedAt: null, cancelledAt: null, receipts: [], payments: [], ...x }]);
+  const l1 = [garis('Paracetamol', 80), garis('Cetirizine', 28)];
+  po('PO000001', sp[0], 20, l1, { sentAt: Date.now() - 20 * 864e5, receipts: [{ id: uid(), at: Date.now() - 18 * 864e5, invoice: 'INV-CONTOH-01', invDate: tambahHari(-18), by: 'Farid', lines: l1.map((l, i) => { const b = cari(l.name).b.at(-1); return { idx: i, qty: l.qty, cost: l.cost, batchNo: b.no, expiry: b.expiry, batchId: b.id }; }) }] });
+  po('PO000002', sp[1], 3, [garis('Loratadine', 12), garis('Probiotik', 5)], { sentAt: Date.now() - 3 * 864e5 });
+  po('PO000003', sp[2], 0, [garis('Plaster luka', 20)]);
   ps.forEach(p => delete p.b);
-  await DB.commit([...ops, ['settings', { ...KEDAI, resit: no }]]);
+  await DB.commit([...ops, ['settings', { ...KEDAI, resit: no, po: 4 }]]);
 }
 
 /* ============================================================
