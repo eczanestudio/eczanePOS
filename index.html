@@ -216,6 +216,12 @@ td.akt{white-space:nowrap;text-align:right}
 @media(max-width:1180px){.papan{grid-template-columns:1fr 1fr}.hero{grid-column:1/-1;grid-row:auto}}
 @media(max-width:820px){.papan{grid-template-columns:1fr}}
 
+.empat-kpi{grid-template-columns:repeat(4,1fr)}
+.panel .row>input[type=search]{width:300px;flex:none}
+.lam.kecil{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:var(--teal-muda);color:var(--teal);flex:none}.lam.kecil svg{width:16px;height:16px}
+.avatar.kecil{width:28px;height:28px;font-size:.72rem}
+table.tx th{background:#f8f9fc;padding-block:.7rem}table.tx td{padding-block:.7rem}table.tx tbody tr:hover{background:#fafaff}
+@media(max-width:1180px){.empat-kpi{grid-template-columns:1fr 1fr}}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -664,10 +670,24 @@ const PAPAR = {
     lukisGrid(); lukisTroli(); $('#cari').focus();
   },
   transaksi() {
-    const a = semua('sales').filter(s => (boleh('lulus') || s.userId === S.user.id) && padan(S.q, s.no, s.user, s.customer || '', KAEDAH[s.method])).sort((a, b) => b.at - a.at);
-    return h`${kepala(boleh('lulus') ? 'Transaksi' : 'Transaksi saya', kotakCari('Cari no. resit atau pelanggan'))}
-      ${jadual(['Resit', 'Masa', 'Staf', 'Pelanggan', 'Bayaran', '>Jumlah', ''], a.slice(0, 200).map(s => h`<tr><td><b>${s.no}</b></td><td>${tunjukMasa(s.at)}</td><td>${s.user}</td><td>${s.customer || '-'}</td><td>${KAEDAH[s.method]} ${statusJualan(s) && h`<span class="tag am">${statusJualan(s)}</span>`}</td><td class="r">${rm(s.total)}</td><td class="akt"><button class="btn kecil" data-a="lihatJualan" data-id="${s.id}">Lihat</button></td></tr>`), 'Tiada transaksi ditemui.')}
-      ${a.length > 200 && h`<p class="sub" style="margin-top:.6rem">200 transaksi terkini dipaparkan. Guna carian untuk yang lebih lama.</p>`}`;
+    S.tk ||= 'semua';
+    const milik = semua('sales').filter(s => boleh('lulus') || s.userId === S.user.id);
+    const a = milik.filter(s => (S.tk === 'semua' || (S.tk === 'refund' ? statusJualan(s) : s.method === S.tk)) && padan(S.q, s.no, s.user, s.customer || '', KAEDAH[s.method])).sort((a, b) => b.at - a.at);
+    const hari = milik.filter(s => tkh(s.at) === tkh()), jum = jumlah(hari, s => s.total), ref = jumlah(milik.flatMap(s => s.refunds).filter(r => tkh(r.at) === tkh()), r => r.amount);
+    const WARNA = { tunai: ['#f1fbd6', '#4d6b00'], kad: ['#eeecff', '#5243c9'], duitnow: ['#dcf6f3', '#137a70'], ewallet: ['#fff1dc', '#a85a00'] };
+    const st = s => { const x = statusJualan(s); return x ? h`<span class="tag ${x === 'Refund separa' ? 'am' : 'ba'}">${x}</span>` : h`<span class="tag ok">Selesai</span>`; };
+    const kpi = (ik, bg, wr, t, v, b) => h`<div><span class="lam" style="background:${bg};color:${wr}">${ikon(ik)}</span><div><span class="sub">${t}</span><b>${v}</b><span class="sub">${b}</span></div></div>`;
+    const pil = [['semua', 'Semua'], ...Object.entries(KAEDAH), ['refund', 'Refund / batal']];
+    return h`${kepala(boleh('lulus') ? 'Sales & Transactions' : 'Transaksi saya', h`<button class="btn utama" data-a="pergi" data-id="jualan">Jualan baharu</button>`)}
+      <div class="kpi empat-kpi">${kpi('resit', '#eeecff', '#6c5ce7', 'Transaksi hari ini', hari.length, 'resit dikeluarkan')}${kpi('tunai', '#e3f8d2', '#3f8a17', 'Jualan hari ini', rm(jum), 'sebelum refund')}
+        ${kpi('laporan', '#dcf6f3', '#137a70', 'Purata bil', rm(hari.length ? jum / hari.length : 0), 'hari ini')}${kpi('amaran', '#fde7f0', '#d63384', 'Refund hari ini', rm(ref), 'dipulangkan')}</div>
+      <section class="panel" style="padding:0;overflow:hidden"><div class="row" style="padding:1rem 1.2rem;border-bottom:1px solid var(--garis)"><div class="pil" style="margin:0">${pil.map(([k, t]) => h`<button data-a="tkTapis" data-id="${k}" aria-pressed="${S.tk === k}">${t}</button>`)}</div><span class="grow"></span>${kotakCari('Cari no. resit, staf atau pelanggan')}</div>
+      ${a.length ? h`<table class="tx"><thead><tr><th>Resit</th><th>Masa</th><th>Staf</th><th>Pelanggan</th><th>Bayaran</th><th>Status</th><th class="r">Item</th><th class="r">Jumlah</th><th></th></tr></thead><tbody>${a.slice(0, 200).map(s => h`<tr>
+        <td><div class="row" style="flex-wrap:nowrap"><span class="lam kecil">${ikon('resit')}</span><b>${s.no}</b></div></td><td class="sub" style="white-space:nowrap">${tunjukMasa(s.at)}</td>
+        <td><div class="row" style="flex-wrap:nowrap;gap:.45rem"><span class="avatar kecil">${inisial(s.user)}</span>${s.user}</div></td><td>${s.customer || h`<span class="sub">Pelanggan biasa</span>`}</td>
+        <td><span class="tag" style="background:${WARNA[s.method][0]};color:${WARNA[s.method][1]}">${KAEDAH[s.method]}</span></td><td>${st(s)}</td>
+        <td class="r">${jumlah(s.items, i => i.qty)}</td><td class="r"><b>${rm(s.total)}</b></td><td class="akt"><button class="btn kecil" data-a="lihatJualan" data-id="${s.id}">Lihat</button></td></tr>`)}</tbody></table>` : h`<div class="kosong">Tiada transaksi ditemui.</div>`}
+      <div class="row sub" style="padding:.8rem 1.2rem;border-top:1px solid var(--garis)"><span class="grow">${Math.min(a.length, 200)} daripada ${a.length} transaksi dipaparkan</span>${a.length > 200 && h`<span>Guna carian untuk transaksi lebih lama.</span>`}</div></section>`;
   },
   syif() {
     const s = syifBuka(), lama = semua('shifts').filter(x => x.closedAt).sort((a, b) => b.closedAt - a.closedAt).slice(0, 40), m = boleh('lulus');
@@ -1175,6 +1195,7 @@ const PO_AKSI = {
 };
 const A = {
   menu() { $('.app').classList.toggle('buka'); },
+  tkTapis: id => { S.tk = id; lukisLaman(); },
   pergi: id => pergi(id), ruang: id => pergi(id), keluar: () => logKeluar(),
   kat(id) { S.kat = id; document.querySelectorAll('[data-a=kat]').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === id)); lukisGrid(); },
   tambah(id) { tambahItem(id); },
