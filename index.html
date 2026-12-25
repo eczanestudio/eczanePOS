@@ -65,7 +65,6 @@ label.c{display:flex;gap:.6rem;align-items:center;min-height:44px}
 .numpad button{height:72px;border-radius:20px;border:1px solid #ffffff1c;background:#ffffff0d;color:#fff;font-size:1.6rem;font-weight:650;cursor:pointer;transition:background .12s,transform .08s}
 .numpad button:hover{background:#ffffff1c}.numpad button:active{transform:scale(.95);background:#6c5ce7}
 .numpad [data-n=c],.numpad [data-n=x]{font-size:1.15rem;color:#b4b2d3;background:none;border-color:transparent}
-.demo-pin{font-size:.8rem;margin-top:1.4rem!important;color:#8b8aa8!important}
 @media(prefers-reduced-motion:reduce){.titik-pin.goyang{animation:none}}
 
 /* Rangka */
@@ -711,8 +710,7 @@ function lukisLogin() {
   let pin = '', sibuk = false;
   $('#root').innerHTML = h`<div class="masuk"><div class="masuk-isi"><div class="splash-logo kecil">${LOGO}</div><h1>eczanePOS</h1><p class="sub">${t.nama} · Masukkan PIN 4 digit</p>
     <div class="titik-pin" aria-hidden="true">${Array.from({ length: 4 }, () => h`<i></i>`)}</div><p id="lr" role="alert" aria-live="assertive"></p>
-    <div class="numpad" role="group" aria-label="Papan nombor PIN">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => h`<button type="button" data-n="${n}">${n}</button>`)}<button type="button" data-n="c" aria-label="Kosongkan">C</button><button type="button" data-n="0">0</button><button type="button" data-n="x" aria-label="Padam satu digit">⌫</button></div>
-    ${t.demo && h`<p class="sub demo-pin">Data contoh · PIN: ${us.filter(u => u.demoPin).map(u => `${u.name} ${u.demoPin}`).join(' · ')}</p>`}</div></div>`;
+    <div class="numpad" role="group" aria-label="Papan nombor PIN">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => h`<button type="button" data-n="${n}">${n}</button>`)}<button type="button" data-n="c" aria-label="Kosongkan">C</button><button type="button" data-n="0">0</button><button type="button" data-n="x" aria-label="Padam satu digit">⌫</button></div></div></div>`;
   const titik = [...document.querySelectorAll('.titik-pin i')], lr = $('#lr');
   const papar = () => titik.forEach((x, i) => x.classList.toggle('isi', i < pin.length));
   const salah = m => { lr.textContent = m; const t2 = $('.titik-pin'); t2.classList.remove('goyang'); void t2.offsetWidth; t2.classList.add('goyang'); pin = ''; papar(); };
