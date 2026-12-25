@@ -28,6 +28,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 
 .btn{min-height:44px;padding:.5rem 1rem;border:1px solid var(--garis);border-radius:10px;background:var(--kertas);cursor:pointer;font-weight:600}
 .btn:hover{border-color:var(--teal)}
+.btn svg{width:18px;height:18px}
 .btn:disabled{opacity:.5;cursor:not-allowed}
 .btn.utama{background:var(--teal);border-color:var(--teal);color:#fff}
 .btn.utama:hover{background:#5a4bd6}
@@ -171,7 +172,7 @@ td.akt{white-space:nowrap;text-align:right}
 .carta .garis{position:absolute;inset-inline:0;border-top:1px solid #e3eae9;font-size:.78rem;color:var(--dakwat-2)}
 .carta .garis span{position:absolute;bottom:1px}
 .bar{flex:1;position:relative;display:flex;align-items:flex-end;justify-content:center;border:0;background:none;padding:0}
-.bar>span{width:min(24px,64%);background:var(--teal);border-radius:4px 4px 0 0}
+.bar>span{width:min(22px,60%);background:linear-gradient(#8b7cff,#6c5ce7);border-radius:6px 6px 0 0}
 .bar:hover>span,.bar:focus>span{background:var(--botol)}
 .bar em{display:none;position:absolute;bottom:calc(100% - 26px);z-index:3;left:50%;transform:translateX(-50%);background:var(--dakwat);color:#fff;font-style:normal;font-size:.85rem;white-space:nowrap;padding:.35rem .6rem;border-radius:6px}
 .bar:hover em,.bar:focus em{display:block}
@@ -181,6 +182,39 @@ td.akt{white-space:nowrap;text-align:right}
 .pilbiji{display:grid;place-content:center;text-align:center;height:66px;border-radius:33px;border:1px solid #b7c5c4;background:#f7faf9;color:var(--dakwat-2);cursor:pointer;font-size:.85rem;box-shadow:inset 0 2px 3px #ffffff,inset 0 -3px 5px #6c5ce714;line-height:1.15}
 .pilbiji b{font-size:1.2rem;color:var(--dakwat)}
 .pilbiji.ada{background:#eeecff;border-color:#b9b1fb;color:#3b2fa8}.pilbiji.ada b{color:#3b2fa8}
+
+/* Dashboard baharu */
+.papan{display:grid;grid-template-columns:1.25fr 1fr 1fr;grid-template-rows:auto auto;gap:1rem;margin-bottom:1rem}
+.hero{grid-row:span 2;background:radial-gradient(110% 90% at 100% 0,#2c2770 0,var(--botol) 62%);color:#fff;border-radius:20px;padding:1.3rem 1.4rem;display:flex;flex-direction:column;gap:1rem}
+.hero h2{font-size:1.05rem}.hero .sub{color:#a9a7c9;font-size:.85rem}
+.titik{width:14px;height:14px;border-radius:50%;border:3px solid var(--lime);box-shadow:0 0 0 3px #c8f03c33}
+.lencana{font-size:.8rem;font-weight:700;padding:.2rem .6rem;border-radius:8px;background:var(--lime);color:var(--botol)}
+.lencana.ungu{background:var(--teal-muda);color:var(--teal)}
+.hero-isi{display:flex;gap:1.4rem;align-items:center;flex-wrap:wrap}
+.cincin{width:150px;height:150px;border-radius:50%;display:grid;place-items:center;flex:none}
+.cincin>div{width:112px;height:112px;border-radius:50%;background:var(--botol);display:grid;place-content:center;text-align:center}
+.cincin b{font-size:1.05rem}.cincin span{font-size:.75rem;color:#a9a7c9}
+.mega{font-size:2.3rem;font-weight:800;letter-spacing:-.03em;color:var(--lime);line-height:1.1}
+.kaedahs{list-style:none;padding:0;margin:.8rem 0 0;display:grid;gap:.45rem;font-size:.9rem;color:#d9d7ef}
+.kaedahs li{display:flex;align-items:center;gap:.5rem}.kaedahs li span{width:9px;height:9px;border-radius:50%}
+.kaedahs b{margin-left:auto;color:#fff;font-variant-numeric:tabular-nums}
+.mini{margin-top:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem}
+.mini>div{border:1px solid #ffffff1c;background:#ffffff08;border-radius:14px;padding:.8rem;display:grid;gap:.15rem}
+.mini svg{width:18px;height:18px;color:var(--lime)}.mini b{font-size:1.1rem}.mini span{font-size:.8rem;color:#a9a7c9}
+.kad{background:#fff;border:1px solid var(--garis);border-radius:20px;padding:1.1rem 1.2rem;display:flex;flex-direction:column;gap:.45rem;min-width:0}
+.kad .lam{display:grid;place-items:center;width:40px;height:40px;border-radius:12px}.kad .lam svg{width:20px;height:20px}
+.kad .nilai{font-size:1.85rem;font-weight:800;letter-spacing:-.02em}
+.kad .row.sub{font-size:.84rem;gap:.4rem}
+.naik{font-size:.78rem;font-weight:700;padding:.1rem .45rem;border-radius:6px;background:#e3f8d2;color:#2f6a12}
+.naik.turun{background:#fde7e4;color:var(--bahaya)}
+.spark{width:100%;height:56px;margin-top:auto}
+.batang{display:flex;gap:6px;align-items:flex-end;height:56px;margin-top:auto}.batang span{flex:1;border-radius:4px 4px 0 0}
+.laris{list-style:none;padding:0;margin:.9rem 0 0;display:grid;gap:.85rem}
+.laris li{display:flex;gap:.75rem;align-items:flex-start}
+.laris .no{display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--teal-muda);color:var(--teal);font-weight:750;font-size:.85rem;flex:none}
+.trek{height:6px;border-radius:3px;background:#eef0f6;margin:.35rem 0 .2rem}.trek span{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#8b7cff,#6c5ce7)}
+@media(max-width:1180px){.papan{grid-template-columns:1fr 1fr}.hero{grid-column:1/-1;grid-row:auto}}
+@media(max-width:820px){.papan{grid-template-columns:1fr}}
 
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
@@ -657,20 +691,41 @@ const PAPAR = {
       ${jadual(['Nama', 'Telefon', 'Alahan', 'Nota', ''], a.map(c => h`<tr><td><b>${c.name}</b></td><td>${c.phone || '-'}</td><td>${c.allergies.length ? c.allergies.map(x => h`<span class="tag ba">${x}</span> `) : 'Tiada direkod'}</td><td>${c.note || '-'}</td><td class="akt"><button class="btn kecil" data-a="sejarahPelanggan" data-id="${c.id}">Sejarah</button> <button class="btn kecil" data-a="borangPelanggan" data-id="${c.id}">Edit</button></td></tr>`), 'Tiada pelanggan ditemui. Tambah pelanggan untuk merekod alahan.')}`;
   },
   dashboard() {
-    const t = metrik(tkh(), tkh()), rendah = stokRendah(), had = tetapan().luputHari, dekat = batchLuput(had);
+    const t = metrik(tkh(), tkh()), rendah = stokRendah(), had = tetapan().luputHari, dekat = batchLuput(had), kos = boleh('kos');
     const h14 = Array.from({ length: 14 }, (_, i) => tambahHari(i - 13)), m = metrik(h14[0], h14[13]), nilai = h14.map(d => m.hari[d] || 0);
     const puncak = Math.max(...nilai, 1), mag = 10 ** Math.floor(Math.log10(puncak)), max = [1, 2, 2.5, 5, 10].map(x => x * mag).find(x => x >= puncak);
     const now = new Date(), bulan = Array.from({ length: 12 }, (_, i) => { const d = new Date(now.getFullYear(), now.getMonth() + i, 1); return { k: tkh(d).slice(0, 7), n: BULAN[d.getMonth()], y: d.getFullYear() }; });
     const sah = semua('batches').filter(b => b.qty > 0 && !luputkah(b)), dahLuput = batchLuput(-1).length;
-    return h`${kepala('Dashboard', h`<span class="sub">${tunjukTkh(tkh())}</span>`)}
+    const m7 = metrik(h14[7], h14[13]), p7 = metrik(h14[0], h14[6]);
+    const ubah = (a, b) => b ? h`<span class="naik ${a < b ? 'turun' : ''}">${a >= b ? '↗' : '↘'} ${Math.abs((a - b) / b * 100).toFixed(1)}%</span>` : h`<span class="naik">baru</span>`;
+    const garisan = (v, warna) => { const mx = Math.max(...v, 1), pt = v.map((x, i) => `${(i / (v.length - 1) * 300).toFixed(1)},${(56 - x / mx * 50).toFixed(1)}`).join(' ');
+      return new Raw(`<svg class="spark" viewBox="0 0 300 60" preserveAspectRatio="none" aria-hidden="true"><polygon points="0,60 ${pt} 300,60" fill="${warna}" opacity=".1"/><polyline points="${pt}" fill="none" stroke="${warna}" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`); };
+    const batang = (v, warna) => { const mx = Math.max(...v, 1); return h`<div class="batang" aria-hidden="true">${v.map((x, i) => h`<span style="height:${Math.max(6, x / mx * 100)}%;background:${warna};opacity:${i === v.length - 1 ? 1 : .45}"></span>`)}</div>`; };
+    const WARNA = { tunai: '#c8f03c', kad: '#8b7cff', duitnow: '#2ec4b6', ewallet: '#ff9f43' };
+    const kd = Object.entries(t.kaedah).filter(([, v]) => v > 0), jk = jumlah(kd, x => x[1]) || 1; let sud = 0;
+    const cincin = kd.length ? kd.map(([k, v]) => { const a0 = sud; sud += v / jk * 360; return `${WARNA[k]} ${a0}deg ${sud}deg`; }).join(',') : '#ffffff22 0 360deg';
+    const top = Object.values(m7.produk).sort((a, b) => b.net - a.net).slice(0, 5), topMax = top[0]?.net || 1;
+    const kad = (ik, bg, wr, tajuk, nilaiB, bawah, vis) => h`<section class="kad"><div class="row"><span class="lam" style="background:${bg};color:${wr}">${ikon(ik)}</span><span class="sub grow">${tajuk}</span></div><b class="nilai">${nilaiB}</b><div class="row sub">${bawah}</div>${vis}</section>`;
+    return h`${kepala('Dashboard', h`<span class="btn" style="display:inline-flex;align-items:center;gap:.5rem;cursor:default">${ikon('kalendar')}${tunjukTkh(tkh())}</span><button class="btn" data-a="pergi" data-id="laporan">Laporan</button><button class="btn utama" data-a="pergi" data-id="jualan">Jualan baharu</button>`)}
       ${dahLuput > 0 && h`<div class="nota ba row" style="margin-bottom:1rem"><span class="grow">${dahLuput} batch sudah luput dan disekat daripada jualan. Asingkan dari rak dan rekod pelupusan.</span><button class="btn kecil" data-a="keLuput" data-id="-1">Semak batch</button></div>`}
-      <div class="angka"><div><span class="sub">Jualan bersih hari ini</span><b>${rm(t.bersih)}</b></div><div><span class="sub">Transaksi</span><b>${t.bil}</b></div>
-      ${boleh('kos') && h`<div><span class="sub">Untung kasar</span><b>${rm(t.untung)}</b></div>`}<div><span class="sub">Stok rendah</span><b>${rendah.length}</b></div><div><span class="sub">Luput dalam ${had} hari</span><b>${dekat.length - dahLuput}</b></div></div>
-      <div class="dua"><div><section class="panel"><h2>Jualan bersih 14 hari</h2><div class="carta">${[1, .5].map(f => h`<div class="garis" style="top:${(1 - f) * 100}%"><span>${rm(max * f)}</span></div>`)}
+      <div class="papan">
+        <section class="hero"><div class="row"><span class="titik"></span><h2>Jualan hari ini</h2><span class="sub">${tunjukTkh(tkh())}</span><span class="grow"></span><span class="lencana">${t.bil} transaksi</span></div>
+          <div class="hero-isi"><div class="cincin" style="background:conic-gradient(${cincin})"><div><b>${t.bil ? rm(t.bersih / t.bil) : rm(0)}</b><span>purata bil</span></div></div>
+            <div class="grow"><b class="mega">${rm(t.bersih)}</b><div class="sub">jualan bersih${t.refund ? ` selepas refund ${rm(t.refund)}` : ''}</div>
+              <ul class="kaedahs">${Object.keys(KAEDAH).map(k => h`<li><span style="background:${WARNA[k]}"></span>${KAEDAH[k]}<b>${rm(t.kaedah[k] || 0)}</b></li>`)}</ul></div></div>
+          <div class="mini"><div>${ikon('resit')}<b>${t.bil}</b><span>Transaksi</span></div><div>${ikon('laporan')}<b>${kos ? rm(t.untung) : rm(t.refund)}</b><span>${kos ? 'Untung kasar' : 'Refund'}</span></div><div>${ikon('tunai')}<b>${syifBuka() ? 'Dibuka' : 'Ditutup'}</b><span>Syif</span></div></div></section>
+        ${kad('laporan', '#eeecff', '#6c5ce7', 'Jualan 7 hari', rm(m7.bersih), h`${ubah(m7.bersih, p7.bersih)} berbanding 7 hari sebelum`, garisan(nilai.slice(7), '#6c5ce7'))}
+        ${kos ? kad('tunai', '#e3f8d2', '#3f8a17', 'Untung kasar 7 hari', rm(m7.untung), h`${ubah(m7.untung, p7.untung)} margin ${m7.bersih ? (m7.untung / m7.bersih * 100).toFixed(1) : 0}%`, garisan(nilai.slice(7).map((v, i) => metrik(h14[7 + i], h14[7 + i]).untung), '#3fb950'))
+          : kad('resit', '#e3f8d2', '#3f8a17', 'Transaksi 7 hari', m7.bil, h`${ubah(m7.bil, p7.bil)} berbanding 7 hari sebelum`, batang(h14.slice(7).map(d => metrik(d, d).bil), '#3fb950'))}
+        ${kad('amaran', '#fde7f0', '#d63384', 'Stok rendah', rendah.length, h`produk di bawah paras minimum`, batang(rendah.slice(0, 10).map(p => Math.max(p.min - baki(p.id), 1)).concat(rendah.length ? [] : [0]), '#f06595'))}
+        ${kad('kalendar', '#fff1dc', '#d9822b', `Luput dalam ${had} hari`, dekat.length - dahLuput, h`${dahLuput ? h`<span class="naik turun">${dahLuput} sudah luput</span>` : ''} batch perlu dipantau`, batang(bulan.slice(0, 10).map(b => sah.filter(x => x.expiry.startsWith(b.k)).length), '#ffa94d'))}
+      </div>
+      <div class="dua"><section class="panel"><div class="row"><div class="grow"><h2>Jualan bersih 14 hari</h2><p class="sub">Jumlah harian selepas refund</p></div><span class="lencana ungu">${rm(m.bersih)}</span></div><div class="carta">${[1, .5].map(f => h`<div class="garis" style="top:${(1 - f) * 100}%"><span>${rm(max * f)}</span></div>`)}
         ${h14.map((d, i) => h`<button class="bar" aria-label="${tunjukTkh(d)}: ${rm(nilai[i])}"><span style="height:${Math.max(0, nilai[i] / max * 100)}%"></span><em>${tunjukTkh(d).slice(0, 5)}: ${rm(nilai[i])}</em></button>`)}</div>
         <div class="paksi">${h14.map((d, i) => h`<span>${i % 2 ? tunjukTkh(d).slice(0, 5) : ''}</span>`)}</div>
         <details style="margin-top:.6rem"><summary>Lihat sebagai jadual</summary><table><tbody>${h14.map((d, i) => h`<tr><td>${tunjukTkh(d)}</td><td class="r">${rm(nilai[i])}</td></tr>`)}</tbody></table></details></section>
-        <section class="panel"><h2>Perlu tambah stok</h2>${rendah.length ? h`<table><tbody>${rendah.slice(0, 8).map(p => h`<tr><td>${p.name} ${p.strength}</td><td class="r">${baki(p.id)} ${p.unit}</td><td class="r sub">min. ${p.min}</td></tr>`)}</tbody></table>` : h`<p class="sub">Semua produk melebihi paras minimum.</p>`}</section></div>
+        <section class="panel"><h2>Produk paling laris</h2><p class="sub">7 hari terakhir</p>${top.length ? h`<ul class="laris">${top.map((p, i) => h`<li><span class="no">${i + 1}</span><div class="grow"><div class="row"><b class="grow">${p.name}</b><span class="num">${rm(p.net)}</span></div><div class="trek"><span style="width:${p.net / topMax * 100}%"></span></div><span class="sub">${p.qty} unit</span></div></li>`)}</ul>` : h`<p class="sub" style="margin-top:.8rem">Tiada jualan dalam tempoh ini.</p>`}</section></div>
+      <div class="dua"><section class="panel"><div class="row"><h2 class="grow">Perlu tambah stok</h2>${boleh('belian') && h`<button class="btn kecil" data-a="poBaru">Pesanan baharu</button>`}</div>${rendah.length ? h`<table style="margin-top:.6rem"><thead><tr><th>Produk</th><th class="r">Baki</th><th class="r">Minimum</th></tr></thead><tbody>${rendah.slice(0, 8).map(p => { const n = baki(p.id); return h`<tr><td><b>${p.name}</b> <span class="sub">${p.strength}</span></td><td class="r"><span class="tag ${n ? 'am' : 'ba'}">${n} ${p.unit}</span></td><td class="r sub">${p.min}</td></tr>`; })}</tbody></table>` : h`<p class="sub">Semua produk melebihi paras minimum.</p>`}</section>
       <section class="panel"><h2>Papan luput 12 bulan</h2><p class="sub">Bilangan batch yang luput pada setiap bulan. Tekan untuk lihat.</p><div class="strip">${bulan.map((b, i) => { const n = sah.filter(x => x.expiry.startsWith(b.k)).length; const akhir = hariKe(tkh(new Date(now.getFullYear(), now.getMonth() + i + 1, 0))); return h`<button class="pilbiji ${n ? 'ada' : ''}" data-a="keLuput" data-id="${akhir}" aria-label="${b.n} ${b.y}: ${n} batch luput"><b>${n || '–'}</b>${b.n} ${String(b.y).slice(2)}</button>`; })}</div></section></div>`;
   },
   produk() {
