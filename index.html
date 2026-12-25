@@ -811,6 +811,9 @@ dialog:has(.tq-kepala) .badan{gap:.75rem}.tq-sebab{display:grid;grid-template-co
 .rs.rq .rq-status{display:grid;gap:1px;border:2px solid #000;padding:5px}.rs.rq .rq-status span{font-size:10.5px;font-weight:400}.rs.rq .rq-status.x{border-style:double;border-width:4px}
 .rs.rq .rq-tj{border:0;border-bottom:1.5px solid #000;margin:10px 0 4px;padding:0 0 2px;letter-spacing:.08em;font-size:11px}
 .rs.rq .l.bsr{font-size:13px;border:1.5px solid #000;padding:3px 4px;margin:3px 0}
+.py4-ring{display:flex;gap:6px;align-items:stretch;margin:0 0 10px}.py4-ring>div{flex:1;display:grid;padding:7px 10px;border-radius:8px;background:#f6f5fb}.py4-ring>i{align-self:center;font-style:normal;font-weight:700;color:#888}.py4-ring b{font-size:12.5px}.py4-akhir{background:#1d1b4b!important;color:#fff}.py4-akhir .a4x-lbl{color:#c8f03c}
+.py4-cr{color:#2f7d14}.py4-mr{color:#b3261e}
+.py4-umur{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:3px}.py4-umur>div{display:grid;padding:5px 7px;border-radius:6px;border-top:3px solid var(--w);background:#fafafe}.py4-umur span{font-size:9px;color:#666}.py4-umur b{font-size:11.5px}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -3728,14 +3731,22 @@ Object.assign(A, {
       const u = [0, 0, 0, 0]; invs.forEach(d => u[umurHutang(d)] += dokBaki(d));
       return { ev: sen, bawa, bal, u, dr: jumlah(sen, e => e.dr || 0), cr: jumlah(sen, e => e.cr || 0) };
     };
-    const html = (r, dari) => h`<div class="a4"><div class="a4-kepala"><div><b class="a4-nama">${t.nama}</b><div>${t.alamat}</div><div>Tel ${t.telefon}${t.ssm ? ` · ${t.ssm}` : ''}</div></div><div class="a4-jenis"><b>PENYATA AKAUN</b><table><tr><td>Tarikh</td><td>${tunjukTkh(tkh())}</td></tr><tr><td>Tempoh</td><td>${dari ? `${tunjukTkh(dari)} – ${tunjukTkh(tkh())}` : 'Semua'}</td></tr>${c.terma ? h`<tr><td>Terma</td><td>${c.terma} hari</td></tr>` : ''}</table></div></div>
-      <div class="a4-kepada"><span>Pelanggan</span><b>${c.company || c.name}</b>${c.company ? h`<div>u.p. ${c.name}</div>` : ''}${c.address ? h`<div class="a4-alamat">${c.address}</div>` : ''}<div>${[c.phone && 'Tel ' + c.phone, c.email].filter(Boolean).join(' · ')}</div></div>
-      <table class="a4-item"><thead><tr><th>Tarikh</th><th>Butiran</th><th class="r">Debit</th><th class="r">Kredit</th><th class="r">Baki</th></tr></thead><tbody>
-        ${dari ? h`<tr><td>${tunjukTkh(dari)}</td><td><i>Baki dibawa ke hadapan</i></td><td></td><td></td><td class="r">${rm(r.bawa)}</td></tr>` : ''}
-        ${r.ev.map(e => h`<tr><td>${tunjukTkh(e.t)}</td><td>${e.k} <span style="color:#666">· ${e.s}</span></td><td class="r">${e.dr ? rm(e.dr) : ''}</td><td class="r">${e.cr ? rm(e.cr) : ''}</td><td class="r">${rm(e.bal)}</td></tr>`)}
-        <tr class="a4-total"><td></td><td>Jumlah tempoh ini</td><td class="r">${rm(r.dr)}</td><td class="r">${rm(r.cr)}</td><td class="r">${rm(r.bal)}</td></tr></tbody></table>
-      <table class="a4-item a4-umur"><thead><tr>${NU.map(n => h`<th class="r">${n}</th>`)}<th class="r">Jumlah tertunggak</th></tr></thead><tbody><tr>${r.u.map(v => h`<td class="r">${rm(v)}</td>`)}<td class="r"><b>${rm(r.bal)}</b></td></tr></tbody></table>
-      <div class="a4-bawah"><div class="a4-nota">${t.bank ? h`<b>Maklumat bayaran</b><p>${t.bank}</p>` : ''}<p>Sila hubungi kami jika terdapat sebarang percanggahan dalam penyata ini.</p></div></div></div>`;
+    const html = (r, dari) => { const bk = invs.filter(d => dokBaki(d) > 0), lewat = bk.filter(d => hariKe(d.dueDate) < 0);
+      return h`<div class="a4 a4x inv py4">
+      <div class="a4x-band"><div class="a4x-brand"><span class="a4x-logo">${(t.nama || 'F').trim().charAt(0)}</span><div><b class="a4-nama">${t.nama}</b><div>${t.alamat}</div><div>Tel ${t.telefon}${t.ssm ? ` · ${t.ssm}` : ''}</div></div></div>
+        <div class="a4x-jenis"><span>PENYATA AKAUN</span><b>${tunjukTkh(tkh())}</b><em>${dari ? `${tunjukTkh(dari)} – ${tunjukTkh(tkh())}` : 'Semua transaksi'}</em></div></div>
+      <div class="a4x-info"><div class="a4x-kad"><span class="a4x-lbl">Pelanggan</span><b class="a4x-cust">${c.company || c.name}</b>${c.company ? h`<div>u.p. ${c.name}</div>` : ''}${c.address ? h`<div class="a4-alamat">${c.address}</div>` : ''}${[c.phone && 'Tel ' + c.phone, c.email].filter(Boolean).length ? h`<div>${[c.phone && 'Tel ' + c.phone, c.email].filter(Boolean).join(' · ')}</div>` : ''}</div>
+        <div class="a4x-kad a4x-meta"><div><span class="a4x-lbl">Terma</span><b>${c.terma ? c.terma + ' hari' : 'Tunai'}</b></div><div><span class="a4x-lbl">Had kredit</span><b>${c.hadKredit ? rm(c.hadKredit) : '—'}</b></div><div><span class="a4x-lbl">Belum selesai</span><b>${bk.length}</b></div><div><span class="a4x-lbl">Lewat tempoh</span><b class="${lewat.length ? 'py4-mr' : ''}">${lewat.length}</b></div></div>
+        <div class="a4x-kad a4x-amaun"><span class="a4x-lbl">Jumlah tertunggak</span><b>${rm(r.bal)}</b><span class="a4x-kecil">${lewat.length ? `${rm(jumlah(lewat, dokBaki))} telah lewat tempoh` : r.bal ? 'tiada yang lewat tempoh' : 'akaun selesai'}</span></div></div>
+      <div class="py4-ring"><div><span class="a4x-lbl">Baki dibawa</span><b>${rm(r.bawa)}</b></div><i>+</i><div><span class="a4x-lbl">Invois</span><b>${rm(r.dr)}</b></div><i>−</i><div><span class="a4x-lbl">Bayaran diterima</span><b>${rm(r.cr)}</b></div><i>=</i><div class="py4-akhir"><span class="a4x-lbl">Baki akhir</span><b>${rm(r.bal)}</b></div></div>
+      <table class="a4-item a4x-item"><thead><tr><th>Tarikh</th><th>Butiran</th><th class="r">Debit</th><th class="r">Kredit</th><th class="r">Baki</th></tr></thead><tbody>
+        ${dari ? h`<tr><td>${tunjukTkh(dari)}</td><td><i>Baki dibawa ke hadapan</i></td><td></td><td></td><td class="r"><b>${rm(r.bawa)}</b></td></tr>` : ''}
+        ${r.ev.map(e => h`<tr><td>${tunjukTkh(e.t)}</td><td><b>${e.k}</b><div class="a4x-kecil">${e.s}</div></td><td class="r">${e.dr ? rm(e.dr) : ''}</td><td class="r py4-cr">${e.cr ? '-' + rm(e.cr) : ''}</td><td class="r"><b>${rm(e.bal)}</b></td></tr>`)}
+        ${r.ev.length ? '' : h`<tr><td colspan="5" style="text-align:center;color:#888">Tiada transaksi dalam tempoh ini</td></tr>`}</tbody></table>
+      <div class="a4x-bawah"><div class="a4x-nota"><div><span class="a4x-lbl">Umur hutang</span><div class="py4-umur">${NU.map((n, i) => h`<div style="--w:${WU[i]}"><span>${n}</span><b>${rm(r.u[i])}</b></div>`)}</div></div>
+          ${t.bank ? h`<div class="a4x-bank"><span class="a4x-lbl">Maklumat bayaran</span><p>${t.bank}</p><p class="a4x-kecil">Sila nyatakan nombor invois sebagai rujukan bayaran.</p></div>` : ''}</div>
+        <div class="a4x-jum"><div class="l"><span>Jumlah invois</span><span>${rm(r.dr)}</span></div><div class="l"><span>Jumlah bayaran</span><span>-${rm(r.cr)}</span></div>${dari ? h`<div class="l"><span>Baki dibawa</span><span>${rm(r.bawa)}</span></div>` : ''}<div class="l a4x-tot"><span>Tertunggak</span><span>${rm(r.bal)}</span></div><div class="a4x-kata">${wangKata(r.bal)}</div></div></div>
+      <div class="a4x-kaki"><span>Terima kasih atas urusan anda.</span><span>Sila hubungi kami jika terdapat sebarang percanggahan dalam penyata ini.</span></div></div>`; };
     const r0 = jana(''), buka = invs.filter(d => dokBaki(d) > 0).sort((a, b) => a.dueDate.localeCompare(b.dueDate)), jt = r0.bal || 1, guna = c.hadKredit ? Math.min(100, r0.bal / c.hadKredit * 100) : 0;
     const wa = `Salam ${c.name},\n\nPenyata akaun ${c.company || c.name} daripada ${t.nama} (${tunjukTkh(tkh())}).\nJumlah tertunggak: ${rm(r0.bal)}\n\n` + buka.map(d => `${d.no} · ${rm(dokBaki(d))} · ${hariKe(d.dueDate) < 0 ? `lewat ${-hariKe(d.dueDate)} hari` : `tamat ${tunjukTkh(d.dueDate)}`}`).join('\n') + (t.bank ? `\n\nBayaran ke: ${t.bank}` : '') + '\n\nTerima kasih.';
     let dari = '';
