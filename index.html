@@ -509,6 +509,11 @@ dialog:has(.el-banding) .badan{display:flex;flex-direction:column}dialog:has(.el
 .el-banding{display:grid;grid-template-columns:1fr auto 1fr;gap:.8rem;align-items:center;padding:.9rem 1rem;border-radius:14px;background:var(--latar)}.el-banding>div,.el-banding .f{display:grid;gap:.3rem;margin:0;justify-items:start}.el-banding b{font-size:1.2rem}.el-banding .sub{font-size:.75rem}.el-banding input{width:100%}
 .sb-b3{gap:.4rem}
 @media(max-width:340px){.el-banding{grid-template-columns:1fr}}.el-banding .ls-anak{flex:none}@media(max-width:600px){.el-banding{gap:.5rem;padding:.8rem}.el-banding b{font-size:1rem}}
+.sm-semak{display:grid;gap:.45rem;padding:.8rem 1rem;border:1.5px solid var(--garis);border-radius:14px}.sm-semak>.sub{font-size:.76rem;margin:0}
+.sm-baris{display:grid;grid-template-columns:minmax(0,1fr) 104px;gap:.5rem;align-items:center}.sm-baris .sub{display:block;font-size:.72rem}.sm-baris .terima-kotak{padding:.15rem .5rem}.sm-baris .terima-kotak input{font-size:.95rem;min-width:0;width:100%}
+.sm-st{grid-column:1/-1;justify-self:end;margin-top:-.2rem}.sm-st:empty{display:none}.sm-st .tag{white-space:nowrap;font-size:.72rem}.sm-kad{display:flex;justify-content:space-between;gap:.4rem;flex-wrap:wrap;align-items:center;font-size:.82rem;padding:.4rem .6rem;border-radius:10px;background:var(--latar)}
+.pe-ring b.oren{color:#d9822b}
+
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -818,6 +823,11 @@ const labelDenom = n => n >= 100 ? `RM ${n / 100}` : `${n} sen`;
 const widgetDenom = () => h`<div class="dn"><div class="dn-kump"><span class="sub">Wang kertas</span><div class="bs-nota">${DENOM.nota.map(n => h`<label><span>${labelDenom(n)}</span><input type="number" min="0" inputmode="numeric" data-nota="${n}" placeholder="0" aria-label="Bilangan ${labelDenom(n)}"><small data-sub="${n}"></small></label>`)}</div></div>
   <div class="dn-kump"><span class="sub">Syiling</span><div class="bs-nota empat">${DENOM.syiling.map(n => h`<label><span>${labelDenom(n)}</span><input type="number" min="0" inputmode="numeric" data-nota="${n}" placeholder="0" aria-label="Bilangan ${labelDenom(n)}"><small data-sub="${n}"></small></label>`)}</div></div></div>`;
 function jumlahDenom(f) { let t = 0; f.querySelectorAll('[data-nota]').forEach(x => { const v = (+x.value || 0) * +x.dataset.nota; t += v; const sb = f.querySelector(`[data-sub="${x.dataset.nota}"]`); if (sb) sb.textContent = v ? rm(v) : ''; }); return t; }
+const SEMAK = [['duitnow', 'DuitNow QR', 'Semak app bank yang menerima', k => k.kaedah.duitnow || 0], ['debit', 'Kad debit', 'Resit settlement terminal', null], ['kredit', 'Kad kredit', 'Resit settlement terminal', null], ['ewallet', 'E-wallet', 'Semak app merchant', k => k.kaedah.ewallet || 0]];
+const semakHasil = r => { const m = r.semakan, k = r.ringkasan, o = [];
+  if (m.duitnow !== undefined) o.push(['DuitNow QR', m.duitnow, k.kaedah.duitnow || 0]);
+  if (m.debit !== undefined || m.kredit !== undefined) o.push([`Kad (debit ${rm(m.debit || 0)} + kredit ${rm(m.kredit || 0)})`, (m.debit || 0) + (m.kredit || 0), k.kaedah.kad || 0]);
+  if (m.ewallet !== undefined) o.push(['E-wallet', m.ewallet, k.kaedah.ewallet || 0]); return o; };
 function kiraSyif(sy) {
   const r = { jualan: 0, bil: 0, refund: 0, kaedah: {}, tunai: sy.float };
   for (const s of semua('sales')) {
@@ -2107,7 +2117,11 @@ const A = {
     const r = await modal({ tajuk: 'Tutup syif', hantar: 'Tutup syif', lebar: true,
       badan: h`<div class="ts-grid"><aside class="ts-kiri"><div class="bs-kepala"><span class="lam">${ikon('jam')}</span><div><b>Syif ${sy.openedBy}</b><span class="sub">Dibuka ${tunjukMasa(sy.openedAt)} · ${jam}</span></div></div>
           <div class="empat-mini"><div><span class="sub">Bil</span><b>${k0.bil}</b></div><div><span class="sub">Jualan</span><b>${rm(k0.jualan)}</b></div><div><span class="sub">Refund</span><b>${rm(k0.refund)}</b></div><div><span class="sub">Tunai permulaan</span><b>${rm(sy.float)}</b></div></div>
-          <div class="bs-lepas">${Object.entries(KAEDAH).map(([kk, t]) => h`<div class="row"><span>${t}</span><b>${rm(k0.kaedah[kk] || 0)}</b></div>`)}${masuk ? h`<div class="row sub"><span>Tunai masuk</span><span>+${rm(masuk)}</span></div>` : ''}${keluar ? h`<div class="row sub"><span>Tunai keluar</span><span>-${rm(keluar)}</span></div>` : ''}</div>
+          <div class="bs-lepas"><div class="row"><span>Tunai</span><b>${rm(k0.kaedah.tunai || 0)}</b></div>${masuk ? h`<div class="row sub"><span>Tunai masuk</span><span>+${rm(masuk)}</span></div>` : ''}${keluar ? h`<div class="row sub"><span>Tunai keluar</span><span>-${rm(keluar)}</span></div>` : ''}</div>
+          <div class="sm-semak"><b>Semak bayaran bukan tunai</b><p class="sub">Masukkan jumlah daripada sumber sebenar untuk pengesahan. Kosongkan jika belum disemak.</p>
+            ${SEMAK.map(([kk, t, sumber, sis]) => h`<div class="sm-baris" data-sm="${kk}"><div><b>${t}</b><span class="sub">${sumber}</span>${sis === null ? '' : h`<span class="sub">Sistem: <b>${rm(sis(k0))}</b></span>`}</div>
+              <span class="terima-kotak"><i>RM</i><input name="sm_${kk}" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-label="${t} sebenar"></span><span class="sm-st"></span></div>`)}
+            <div class="sm-kad" id="smKad"></div></div>
           <p class="sub">Tunai dijangka tidak dipaparkan supaya kiraan dibuat secara bebas. Beza dipaparkan selepas syif ditutup.</p></aside>
         <div class="ts-kanan"><b>Kira tunai dalam laci</b>${widgetDenom()}
           <label class="f">Jumlah tunai dikira<span class="terima-kotak"><i>RM</i><input name="kira" inputmode="decimal" required autocomplete="off" placeholder="0.00"></span></label>
@@ -2115,19 +2129,29 @@ const A = {
       sedia(f, d) {
         const btn = $('footer .btn.utama', d);
         const kemas = () => { let v; try { v = sen(f.kira.value); } catch { v = NaN; } btn.textContent = isNaN(v) ? 'Masukkan tunai dikira' : `Tutup syif · ${rm(v)}`; btn.disabled = isNaN(v); };
-        f.addEventListener('input', e => { if (e.target.dataset.nota) f.kira.value = (jumlahDenom(f) / 100).toFixed(2); kemas(); });
+        const semak = () => { const v = kk => { const x = f['sm_' + kk].value.trim(); if (!x) return null; try { return sen(x); } catch { return NaN; } };
+          for (const [kk, , , sis] of SEMAK) { const el = $(`[data-sm="${kk}"] .sm-st`, f), x = v(kk); if (sis === null) { el.innerHTML = ''; continue; } const b = x - sis(k0);
+            el.innerHTML = x === null ? '' : isNaN(x) ? h`<span class="tag ba">Tidak sah</span>` : b === 0 ? h`<span class="tag ok">Sepadan</span>` : h`<span class="tag ba">${b > 0 ? '+' : '−'}${rm(Math.abs(b))}</span>`; }
+          const db = v('debit'), kr = v('kredit'), K = $('#smKad', f), sis = k0.kaedah.kad || 0;
+          if (db === null && kr === null) { K.innerHTML = h`<span class="sub">Kad dalam sistem: <b>${rm(sis)}</b> (debit + kredit)</span>`; return; }
+          const j = (db || 0) + (kr || 0), b = j - sis;
+          K.innerHTML = isNaN(j) ? '' : h`<span>Debit + kredit <b>${rm(j)}</b> · sistem <b>${rm(sis)}</b></span>${b === 0 ? h`<span class="tag ok">Sepadan</span>` : h`<span class="tag ba">Beza ${b > 0 ? '+' : '−'}${rm(Math.abs(b))}</span>`}`; };
+        f.addEventListener('input', e => { if (e.target.dataset.nota) f.kira.value = (jumlahDenom(f) / 100).toFixed(2); kemas(); semak(); }); semak();
         kemas(); f.querySelector('[data-nota]').focus();
       },
       async buat(f) {
         const s = salin(syifBuka()), k = kiraSyif(s);
+        const semakan = {}; for (const [kk] of SEMAK) { const x = f['sm_' + kk].trim(); if (x) semakan[kk] = sen(x, SEMAK.find(z => z[0] === kk)[1]); }
+        if (Object.keys(semakan).length) s.semakan = semakan;
         Object.assign(s, { closedAt: Date.now(), closedBy: S.user.name, counted: sen(f.kira, 'Tunai dikira'), expected: k.tunai, ringkasan: k, nota: f.nota.trim() });
-        await DB.commit([['shifts', s], audit('Tutup syif', `Dijangka ${rm(s.expected)}, dikira ${rm(s.counted)}, beza ${rm(s.counted - s.expected)}. ${s.nota}`)]); return s;
+        await DB.commit([['shifts', s], audit('Tutup syif', `Dijangka ${rm(s.expected)}, dikira ${rm(s.counted)}, beza ${rm(s.counted - s.expected)}.${s.semakan ? ' Semakan: ' + Object.entries(s.semakan).map(([kk, v]) => `${SEMAK.find(z => z[0] === kk)[1]} ${rm(v)}`).join(', ') + '.' : ''} ${s.nota}`)]); return s;
       } });
     if (!r) return; lukisLaman(); const b = r.counted - r.expected, jenis = b === 0 ? 'ok' : b < 0 ? 'kurang' : 'lebih';
     await modal({ tajuk: 'Syif ditutup', hantar: 'Selesai', batal: null,
       badan: h`<div class="ts-hasil ${jenis}"><span class="ok">${ikon(b === 0 ? 'semak' : 'amaran')}</span><b>${b === 0 ? 'Tunai seimbang' : b < 0 ? 'Tunai kurang' : 'Tunai lebih'}</b><div class="baki-besar">${b === 0 ? rm(0) : `${b < 0 ? '−' : '+'}${rm(Math.abs(b))}`}</div><span class="sub">${b === 0 ? 'Kiraan sepadan dengan jumlah dijangka.' : 'Beza direkod dalam Audit Log dan laporan syif.'}</span></div>
         <dl class="berjaya-butir"><div><dt>Tunai dijangka</dt><dd>${rm(r.expected)}</dd></div><div><dt>Tunai dikira</dt><dd>${rm(r.counted)}</dd></div><div><dt>Bil</dt><dd>${r.ringkasan.bil}</dd></div><div><dt>Jualan</dt><dd>${rm(r.ringkasan.jualan)}</dd></div>
-        ${Object.entries(r.ringkasan.kaedah).map(([kk, v]) => h`<div><dt>Bersih ${KAEDAH[kk]}</dt><dd>${rm(v)}</dd></div>`)}</dl>`,
+        ${Object.entries(r.ringkasan.kaedah).map(([kk, v]) => h`<div><dt>Bersih ${KAEDAH[kk]}</dt><dd>${rm(v)}</dd></div>`)}
+        ${r.semakan ? semakHasil(r).map(([t, a, b]) => h`<div><dt>${t} (semakan)</dt><dd>${rm(a)} ${a === b ? h`<span class="tag ok">Sepadan</span>` : h`<span class="tag ba">${a > b ? '+' : '−'}${rm(Math.abs(a - b))}</span>`}</dd></div>`) : ''}</dl>`,
       sedia(f, d) { d.classList.add('dlg-berjaya'); $('header', d).style.display = 'none'; } });
   },
   async borangPelanggan(id) { if (await borangPelanggan(id)) { toast('Pelanggan disimpan.'); lukisLaman(); } },
@@ -2355,29 +2379,41 @@ const A = {
   },
   async borangPembekal(id) {
     wajib('belian'); const s = D.suppliers.get(id);
+    const ps = s ? semua('purchases').filter(p => p.supplierId === s.id) : [], hu = jumlah(ps, hutangPO), tg = ps.filter(menungguPO).length, akhir = ps.reduce((m, p) => Math.max(m, p.at || 0), 0);
+    const LABEL = { name: 'Nama', contact: 'Orang dihubungi', phone: 'Telefon', email: 'E-mel', terms: 'Terma bayaran', note: 'Nota', active: 'Status' };
     const r = await modal({
       tajuk: s ? 'Edit pembekal' : 'Pembekal baharu', hantar: s ? 'Simpan perubahan' : 'Tambah pembekal',
       badan: h`<div class="pb-kepala"><span class="avatar" id="spA">${s ? inisial(s.name) : ikon('lori')}</span><div><b id="spN">${s?.name || 'Pembekal baharu'}</b><span class="sub" id="spT"></span></div></div>
+        ${s ? h`<div class="pe-ring"><div><span class="sub">Pesanan</span><b>${ps.length}</b></div><div><span class="sub">Menunggu</span><b class="${tg ? 'oren' : ''}">${tg}</b></div><div><span class="sub">Belum dibayar</span><b class="${hu ? 'merah' : ''}">${rm(hu)}</b></div><div><span class="sub">Pesanan terakhir</span><b>${akhir ? tunjukTkh(tkh(akhir)) : '-'}</b></div></div>` : ''}
         <label class="f">Nama syarikat<input name="name" value="${s?.name}" required placeholder="Contoh: Farmasi Borong Sdn Bhd" autocomplete="organization"></label><div class="nota" id="spDup" hidden></div>
         <div class="duo pb-duo"><label class="f">Orang dihubungi<input name="contact" value="${s?.contact}" placeholder="Nama wakil jualan"></label>
           <label class="f">Telefon<span class="pb-tel"><i>${ikon('telefon')}</i><input name="phone" inputmode="tel" value="${s?.phone}" placeholder="012-345 6789"></span></label></div>
         <label class="f">E-mel<input name="email" type="email" value="${s?.email}" placeholder="pesanan@pembekal.com"></label>
         <div><b>Terma bayaran</b><div class="rf-cip sp-terma">${[[0, 'Tunai / COD'], [7, '7 hari'], [14, '14 hari'], [30, '30 hari'], [60, '60 hari'], [90, '90 hari']].map(([v, t]) => h`<button type="button" class="btn kecil" data-terma="${v}">${t}</button>`)}<label class="sp-lain"><input name="terms" inputmode="numeric" value="${s?.terms ?? 30}" aria-label="Terma bayaran (hari)"><span class="sub">hari</span></label></div></div>
         <label class="f">Nota<textarea name="note" rows="2" placeholder="Contoh: minimum pesanan RM 300, hantar Selasa & Khamis">${s?.note}</textarea></label>
-        <label class="rf-togol"><input type="checkbox" name="active" ${!s || s.active ? new Raw('checked') : ''}><span><b>Pembekal aktif</b><span class="sub">Pembekal tidak aktif tidak dipaparkan semasa membuat PO baharu.</span></span></label>`,
-      sedia(f) {
+        <label class="rf-togol"><input type="checkbox" name="active" ${!s || s.active ? new Raw('checked') : ''}><span><b>Pembekal aktif</b><span class="sub">Pembekal tidak aktif tidak dipaparkan semasa membuat PO baharu.</span></span></label>
+        ${s ? h`<div class="nota" id="spAkt" hidden></div><div class="pe-ubah" id="spU" hidden></div>` : ''}`,
+      sedia(f, d) {
         const kemas = () => { const n = f.name.value.trim(), t = Number(f.terms.value);
           $('#spN', f).textContent = n || 'Pembekal baharu'; $('#spA', f).innerHTML = n ? h`${inisial(n)}` : ikon('lori');
           $('#spT', f).textContent = [f.contact.value.trim(), f.phone.value.trim(), Number.isInteger(t) ? (t ? `Terma ${t} hari` : 'Tunai / COD') : ''].filter(Boolean).join(' · ') || 'Isi maklumat di bawah';
           const dup = n && semua('suppliers').find(x => x.id !== s?.id && x.name.toLowerCase() === n.toLowerCase()); $('#spDup', f).hidden = !dup; if (dup) $('#spDup', f).textContent = `Pembekal "${dup.name}" sudah wujud.`;
-          f.querySelectorAll('[data-terma]').forEach(x => x.classList.toggle('pilih', +x.dataset.terma === t)); };
-        f.addEventListener('input', kemas); f.addEventListener('click', e => { const t = e.target.closest('[data-terma]'); if (t) { f.terms.value = t.dataset.terma; kemas(); } });
+          f.querySelectorAll('[data-terma]').forEach(x => x.classList.toggle('pilih', +x.dataset.terma === t));
+          if (!s) return; const baru = { name: n, contact: f.contact.value.trim(), phone: f.phone.value.trim(), email: f.email.value.trim(), terms: t, note: f.note.value.trim(), active: f.active.checked };
+          const lama = { name: s.name, contact: s.contact || '', phone: s.phone || '', email: s.email || '', terms: s.terms || 0, note: s.note || '', active: !!s.active };
+          const beza = Object.keys(baru).filter(k => baru[k] !== lama[k]), tunjuk = (k, v) => k === 'active' ? (v ? 'Aktif' : 'Tidak aktif') : k === 'terms' ? (v ? `${v} hari` : 'Tunai / COD') : v || '(kosong)';
+          f.querySelectorAll('[name]').forEach(x => (x.closest('.f') || x.closest('.rf-togol'))?.classList.toggle('pe-diubah', beza.includes(x.name)));
+          const U = $('#spU', f); U.hidden = !beza.length; U.innerHTML = h`<b>${beza.length} perubahan</b>${beza.map(k => h`<div><span class="sub">${LABEL[k]}</span> ${tunjuk(k, lama[k])} → <b>${tunjuk(k, baru[k])}</b></div>`)}`;
+          const A2 = $('#spAkt', f), m = !baru.active && lama.active && (tg || hu) ? `Pembekal ini masih ada ${tg} pesanan menunggu dan ${rm(hu)} belum dibayar. Pesanan sedia ada tidak terjejas.` : baru.terms !== lama.terms && hu ? 'Terma baharu hanya digunakan untuk pesanan baharu.' : '';
+          A2.hidden = !m; A2.textContent = m;
+          const btn = $('footer .btn.utama', d); btn.disabled = !beza.length; btn.textContent = beza.length ? `Simpan ${beza.length} perubahan` : 'Tiada perubahan'; };
+        f.addEventListener('input', kemas); f.addEventListener('change', kemas); f.addEventListener('click', e => { const t = e.target.closest('[data-terma]'); if (t) { f.terms.value = t.dataset.terma; kemas(); } });
         kemas(); f.name.focus();
       },
       async buat(f) {
         const n = { ...(s || { id: uid() }), name: f.name.trim(), contact: f.contact.trim(), phone: f.phone.trim(), email: f.email.trim(), terms: bulat(f.terms, 'Terma bayaran'), note: f.note.trim(), active: !!f.active };
         if (semua('suppliers').some(x => x.id !== n.id && x.name.toLowerCase() === n.name.toLowerCase())) throw Error('Nama pembekal ini sudah wujud.');
-        await DB.commit([['suppliers', n], audit(s ? 'Edit pembekal' : 'Tambah pembekal', n.name)]); return n.id;
+        await DB.commit([['suppliers', n], audit(s ? 'Edit pembekal' : 'Tambah pembekal', s ? `${n.name}: ${Object.keys(LABEL).filter(k => String(n[k] ?? '') !== String(s[k] ?? '')).map(k => LABEL[k]).join(', ')}` : n.name)]); return n.id;
       }
     });
     if (r) { toast('Pembekal disimpan.'); lukisLaman(); }
