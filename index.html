@@ -527,6 +527,10 @@ dialog:has(.el-banding) .badan{display:flex;flex-direction:column}dialog:has(.el
 @media(max-width:1440px){.ls-jadual th:nth-child(5),.ls-jadual td:nth-child(5),.ls-jadual th:nth-child(3),.ls-jadual td:nth-child(3){display:none}}
 @media(max-width:820px){.ls-jadual thead{display:none}.ls-jadual tbody tr{display:grid;grid-template-columns:1fr auto;gap:.15rem .6rem;padding:.75rem 1rem;border-bottom:1px solid var(--garis)}.ls-jadual td{padding:0!important;border:0!important}
 .ls-jadual td:nth-child(2),.ls-jadual td:nth-child(6){display:none}.ls-jadual td:nth-child(4){grid-row:1;grid-column:2}.ls-jadual td:nth-child(7){grid-row:2;grid-column:1}.ls-jadual td:nth-child(8){grid-row:2;grid-column:2}.ls-jadual td:nth-child(1){grid-row:1;grid-column:1}}
+.tg-jenis label:has(input[value=keluar]:checked){background:#fff5f4;border-color:#f5a8a3}.tg-jenis label:has(input[value=masuk]:checked){background:#f1fbe9;border-color:#9fd67a}
+footer .btn.tg-btn-k:not(:disabled){background:var(--bahaya);border-color:var(--bahaya);color:#fff}footer .btn.tg-btn-m:not(:disabled){background:#2f8a3a;border-color:#2f8a3a;color:#fff}
+.tg-kepala .sb-angka b{font-size:1.25rem}.tg-kepala .grow b{white-space:nowrap}@media(max-width:600px){.tg-pantas{grid-template-columns:repeat(3,1fr)!important;display:grid}.tg-kepala{flex-wrap:wrap}}
+.tg-lulus{display:flex;align-items:center;gap:.4rem;margin:0;font-size:.8rem}.tg-lulus svg{width:16px;height:16px}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -2135,18 +2139,25 @@ const A = {
   async tunaiGerak() {
     const sy = syifBuka(); if (!sy) return toast('Buka syif dahulu.', true);
     const SEBAB = { keluar: ['Beli barang kecil', 'Bayar penghantaran', 'Simpan ke bank', 'Bayar pembekal'], masuk: ['Tambah duit kecil', 'Tukar duit kecil', 'Pulangan wang pendahuluan'] };
+    const lihat = boleh('lulus'), laci = kiraSyif(sy).tunai;
     const ok = await modal({ tajuk: 'Tunai masuk atau keluar', hantar: 'Rekod tunai',
-      badan: h`<div class="tg-jenis"><label><input type="radio" name="jenis" value="keluar" checked><span class="tg-ik tg-k">−</span><b>Keluar dari laci</b><span class="sub">Bayaran atau simpanan</span></label><label><input type="radio" name="jenis" value="masuk"><span class="tg-ik tg-m">+</span><b>Masuk ke laci</b><span class="sub">Tambah duit kecil</span></label></div>
+      badan: h`${lihat ? h`<div class="sb-kepala ls-kepala tg-kepala"><div class="grow"><b>Tunai dalam laci</b><span class="sub">Syif ${sy.openedBy} · dibuka ${tunjukMasa(sy.openedAt).split(' ').pop()}</span></div><div class="sb-angka"><div><span class="sub">Sekarang</span><b>${rm(laci)}</b></div><div><span class="sub">Selepas</span><b id="tgA">${rm(laci)}</b></div></div></div>` : ''}
+        <div class="tg-jenis"><label><input type="radio" name="jenis" value="keluar" checked><span class="tg-ik tg-k">−</span><b>Keluar dari laci</b><span class="sub">Bayaran atau simpanan</span></label><label><input type="radio" name="jenis" value="masuk"><span class="tg-ik tg-m">+</span><b>Masuk ke laci</b><span class="sub">Tambah duit kecil</span></label></div>
         <label class="f">Amaun<span class="terima-kotak"><i>RM</i><input name="amaun" inputmode="decimal" required autocomplete="off" placeholder="0.00"></span></label>
         <div class="pantas tg-pantas">${[500, 1000, 2000, 5000, 10000].map(n => h`<button type="button" class="btn" data-n="${n}">${rm(n)}</button>`)}</div>
+        <div class="nota lp-amaran" id="tgW" hidden></div>
         <div><b>Sebab</b><div class="rf-cip" id="tgSb"></div><input name="sebab" required placeholder="Pilih di atas atau tulis sebab" aria-label="Sebab"></div>
+        <label class="f">No. resit / rujukan <span class="sub">(pilihan)</span><input name="ruj" placeholder="Contoh: resit kedai, slip deposit bank" autocomplete="off"></label>
+        ${boleh('lulus') ? '' : h`<p class="sub tg-lulus">${ikon('perisai')} Perlu kelulusan PIN manager selepas tekan rekod.</p>`}
         ${sy.cash.length ? h`<div class="tg-sej"><span class="sub">Pergerakan dalam syif ini</span>${sy.cash.slice(-4).reverse().map(c => h`<div class="row"><span class="grow">${c.reason} <span class="sub">· ${c.by}, ${new Date(c.at).toTimeString().slice(0, 5)}</span></span><b class="${c.amount < 0 ? 'merah' : 'hijau'}">${c.amount < 0 ? '−' : '+'}${rm(Math.abs(c.amount))}</b></div>`)}</div>` : ''}`,
       sedia(f, d) {
         const btn = $('footer .btn.utama', d);
         const kemas = () => {
           const j = f.jenis.value; $('#tgSb', f).innerHTML = SEBAB[j].map(x => h`<button type="button" class="btn kecil ${f.sebab.value === x ? 'pilih' : ''}" data-sebab="${x}">${x}</button>`).join('');
           let v; try { v = sen(f.amaun.value); } catch { v = 0; }
-          btn.textContent = v ? `Rekod ${j} · ${rm(v)}` : 'Rekod tunai'; btn.classList.toggle('bahaya', j === 'keluar' && !!v);
+          const lebih = j === 'keluar' && v > laci, W = $('#tgW', f); W.hidden = !lebih; if (lebih) W.textContent = lihat ? `Amaun melebihi tunai dalam laci (${rm(laci)}).` : 'Amaun melebihi tunai dijangka dalam laci.';
+          if (lihat) { const A2 = $('#tgA', f); A2.textContent = rm(laci + (j === 'keluar' ? -v : v)); A2.style.color = j === 'keluar' && v ? '#ff8a80' : ''; }
+          d.dataset.jenis = j; btn.disabled = !v || lebih || !f.sebab.value.trim(); btn.textContent = !v ? 'Masukkan amaun' : !f.sebab.value.trim() ? 'Pilih sebab' : `${j === 'keluar' ? 'Keluarkan' : 'Masukkan'} ${rm(v)}`; btn.classList.toggle('tg-btn-k', j === 'keluar'); btn.classList.toggle('tg-btn-m', j === 'masuk');
           f.querySelectorAll('.tg-pantas [data-n]').forEach(x => x.classList.toggle('pilih', +x.dataset.n === v));
         };
         f.addEventListener('change', kemas); f.addEventListener('input', kemas);
@@ -2156,8 +2167,9 @@ const A = {
       async buat(f) {
       const n = sen(f.amaun); if (!n) throw Error('Amaun mesti lebih daripada RM 0.00.');
       const p = await kelulusan('lulus', 'Kelulusan tunai', `Tunai ${f.jenis} ${rm(n)}: ${f.sebab}`); if (!p) throw Error('Pergerakan tunai belum diluluskan.');
-      const s = salin(syifBuka()); s.cash.push({ at: Date.now(), amount: f.jenis === 'keluar' ? -n : n, reason: f.sebab.trim(), by: S.user.name });
-      await DB.commit([['shifts', s], audit('Tunai ' + f.jenis, `${rm(n)}. ${f.sebab}`, p)]); return true;
+      const s = salin(syifBuka()); if (f.jenis === 'keluar' && n > kiraSyif(s).tunai) throw Error('Amaun melebihi tunai dalam laci.');
+      const ref = f.ruj.trim(); s.cash.push({ at: Date.now(), amount: f.jenis === 'keluar' ? -n : n, reason: f.sebab.trim() + (ref ? ` (${ref})` : ''), by: S.user.name, ...(p.name !== S.user.name ? { lulus: p.name } : {}) });
+      await DB.commit([['shifts', s], audit('Tunai ' + f.jenis, `${rm(n)}. ${f.sebab}${ref ? ` (${ref})` : ''}`, p)]); return true;
     } }); if (ok) { toast('Tunai direkodkan.'); lukisLaman(); }
   },
   async tutupSyif() {
