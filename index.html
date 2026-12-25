@@ -531,6 +531,10 @@ dialog:has(.el-banding) .badan{display:flex;flex-direction:column}dialog:has(.el
 footer .btn.tg-btn-k:not(:disabled){background:var(--bahaya);border-color:var(--bahaya);color:#fff}footer .btn.tg-btn-m:not(:disabled){background:#2f8a3a;border-color:#2f8a3a;color:#fff}
 .tg-kepala .sb-angka b{font-size:1.25rem}.tg-kepala .grow b{white-space:nowrap}@media(max-width:600px){.tg-pantas{grid-template-columns:repeat(3,1fr)!important;display:grid}.tg-kepala{flex-wrap:wrap}}
 .tg-lulus{display:flex;align-items:center;gap:.4rem;margin:0;font-size:.8rem}.tg-lulus svg{width:16px;height:16px}
+.bs-jum2{text-align:right;display:grid}.bs-jum2 .sub{color:#b4b2d3;font-size:.72rem}.bs-jum2 b{font-size:1.35rem;color:var(--lime)}
+.bs-lepas2{display:flex;gap:.7rem;align-items:center;padding:.7rem .9rem;border-radius:14px;background:var(--latar)}.bs-lepas2 .sub{display:block;font-size:.74rem}.bs-lepas2 .r{display:grid;justify-items:end;gap:.15rem}.bs-lepas2 .lam{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#eeecff;color:var(--utama)}
+.bs-mod{margin-top:.4rem}.bs-p{display:grid;gap:.6rem}.bs-p[hidden]{display:none}
+.bs-semak{display:grid;gap:.35rem;padding:.7rem .9rem;border:1.5px dashed var(--garis);border-radius:14px}.bs-semak label{display:flex;gap:.5rem;align-items:center;font-size:.88rem;cursor:pointer}.bs-semak input{width:17px;height:17px;accent-color:var(--utama)}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -2113,25 +2117,31 @@ const A = {
   async bukaSyif() {
     if (syifBuka()) return true;
     const lepas = semua('shifts').filter(x => x.closedAt).sort((a, b) => b.closedAt - a.closedAt)[0], awal = lepas?.float ?? 10000;
+    const bz = lepas ? lepas.counted - lepas.expected : 0, SEMAK = ['Laci dikira dan disusun', 'Terminal kad & QR berfungsi', 'Gulungan kertas resit mencukupi'];
     const ok = await modal({ tajuk: 'Buka syif', hantar: 'Buka syif',
-      badan: h`<div class="bs-kepala"><span class="lam">${ikon('jam')}</span><div><b>${S.user.name}</b><span class="sub">${PERANAN[S.user.role]} · ${tunjukMasa(Date.now())}</span></div></div>
-        ${lepas ? h`<div class="bs-lepas"><span class="sub">Syif lepas ditutup oleh ${lepas.closedBy}, ${tunjukMasa(lepas.closedAt)}</span><div class="row"><span>Tunai dikira</span><b>${rm(lepas.counted)}</b></div>${lepas.counted !== lepas.expected ? h`<div class="row sub"><span>Beza berbanding dijangka</span><span class="${lepas.counted < lepas.expected ? 'merah' : ''}">${rm(lepas.counted - lepas.expected)}</span></div>` : ''}</div>` : ''}
-        <label class="f">Tunai permulaan dalam laci<span class="terima-kotak"><i>RM</i><input name="float" inputmode="decimal" value="${(awal / 100).toFixed(2)}" required autocomplete="off"></span></label>
-        <div class="pantas bs-pantas">${[...new Set([5000, 10000, 20000, 30000, awal])].sort((a, b) => a - b).map(n => h`<button type="button" class="btn" data-n="${n}">${rm(n)}</button>`)}</div>
-        <details class="bs-kira"><summary>Kira mengikut nota dan syiling</summary>${widgetDenom()}<div class="row bs-jum"><span>Jumlah dikira</span><b id="bsJ">RM 0.00</b></div></details>
-        <p class="sub">Kira tunai dalam laci sebelum mula. Jumlah ini menjadi asas semakan semasa syif ditutup.</p>`,
-      sedia(f) {
-        const pilih = () => { let v; try { v = sen(f.float.value); } catch { v = NaN; } f.querySelectorAll('.bs-pantas [data-n]').forEach(x => x.classList.toggle('pilih', +x.dataset.n === v)); };
+      badan: h`<div class="bs-kepala"><span class="lam">${ikon('jam')}</span><div class="grow"><b>Syif ${S.user.name}</b><span class="sub">${PERANAN[S.user.role]} · ${tunjukMasa(Date.now())}</span></div><div class="bs-jum2"><span class="sub">Tunai permulaan</span><b id="bsT">${rm(awal)}</b></div></div>
+        ${lepas ? h`<div class="bs-lepas2"><span class="lam kecil">${ikon('resit')}</span><div class="grow"><b>Syif lepas · ${lepas.closedBy}</b><span class="sub">Ditutup ${tunjukMasa(lepas.closedAt)} · permulaan ${rm(lepas.float)}</span></div>
+          <div class="r"><span class="sub">Tunai dikira</span><b>${rm(lepas.counted)}</b>${bz ? h`<span class="tag ${bz < 0 ? 'ba' : 'am'}">${bz > 0 ? '+' : ''}${rm(bz)}</span>` : h`<span class="tag ok">Tepat</span>`}</div></div>` : ''}
+        <div><b>Tunai permulaan dalam laci</b><div class="dk-tog bs-mod" role="radiogroup" aria-label="Cara masukkan"><label><input type="radio" name="mod" value="jumlah" checked>Masukkan jumlah</label><label><input type="radio" name="mod" value="kira">Kira nota & syiling</label></div></div>
+        <div class="bs-p bs-jumlah"><span class="terima-kotak"><i>RM</i><input name="float" inputmode="decimal" value="${(awal / 100).toFixed(2)}" required autocomplete="off" aria-label="Tunai permulaan"></span>
+          <div class="pantas bs-pantas">${[...new Set([5000, 10000, 20000, 30000, awal])].sort((a, b) => a - b).map(n => h`<button type="button" class="btn" data-n="${n}">${rm(n)}${n === lepas?.float ? h`<span class="sub" style="display:block;font-size:.66rem">syif lepas</span>` : ''}</button>`)}</div></div>
+        <div class="bs-p bs-kira2" hidden>${widgetDenom()}</div>
+        <div class="nota" id="bsW" hidden></div>
+        <div class="bs-semak"><div><b>Senarai semak</b> <span class="sub">(pilihan)</span></div>${SEMAK.map(x => h`<label><input type="checkbox" name="cek" value="${x}">${x}</label>`)}</div>`,
+      sedia(f, d) {
+        const btn = $('footer .btn.utama', d);
+        const pilih = () => { let v; try { v = sen(f.float.value); } catch { v = NaN; } f.querySelectorAll('.bs-pantas [data-n]').forEach(x => x.classList.toggle('pilih', +x.dataset.n === v));
+          $('#bsT', f).textContent = isNaN(v) ? '—' : rm(v); btn.disabled = isNaN(v); btn.textContent = isNaN(v) ? 'Masukkan tunai permulaan' : `Buka syif · ${rm(v)}`;
+          const W = $('#bsW', f), m = isNaN(v) ? '' : v === 0 ? 'Tunai permulaan RM 0.00: pastikan laci memang kosong.' : lepas && v !== lepas.float ? `Berbeza daripada tunai permulaan syif lepas (${rm(lepas.float)}).` : ''; W.hidden = !m; W.textContent = m; };
         f.addEventListener('click', e => { const n = e.target.closest('[data-n]')?.dataset.n; if (n) { f.float.value = (n / 100).toFixed(2); pilih(); } });
-        f.addEventListener('input', e => {
-          if (e.target.dataset.nota) { const t = jumlahDenom(f); $('#bsJ', f).textContent = rm(t); f.float.value = (t / 100).toFixed(2); }
-          pilih();
-        });
+        f.addEventListener('change', e => { if (e.target.name === 'mod') { const k = e.target.value === 'kira'; $('.bs-jumlah', f).hidden = k; $('.bs-kira2', f).hidden = !k; if (k) { f.float.value = (jumlahDenom(f) / 100).toFixed(2); pilih(); f.querySelector('[data-nota]').focus(); } else f.float.select(); } });
+        f.addEventListener('input', e => { if (e.target.dataset.nota) f.float.value = (jumlahDenom(f) / 100).toFixed(2); pilih(); });
         pilih(); f.float.select();
       },
       async buat(f) {
       const s = { id: uid(), openedAt: Date.now(), openedBy: S.user.name, float: sen(f.float, 'Tunai permulaan'), cash: [], closedAt: null };
-      await DB.commit([['shifts', s], audit('Buka syif', `Tunai permulaan ${rm(s.float)}`)]); return true;
+      const cek = [...document.querySelectorAll('dialog[open] [name=cek]:checked')].map(x => x.value); if (cek.length) s.semakBuka = cek;
+      await DB.commit([['shifts', s], audit('Buka syif', `Tunai permulaan ${rm(s.float)}${cek.length ? `. Semakan: ${cek.join(', ')}` : ''}`)]); return true;
     } });
     if (ok) { toast('Syif dibuka.'); S.laman === 'jualan' ? lukisTroli() : lukisLaman(); }
     return ok;
