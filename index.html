@@ -844,12 +844,23 @@ const PAPAR = {
         S.po === 'buka' ? 'Tiada pesanan aktif. Cipta pesanan baharu untuk produk yang stoknya rendah.' : 'Tiada pesanan ditemui.')}`;
   },
   pembekal() {
-    const a = semua('suppliers').filter(s => padan(S.q, s.name, s.contact, s.phone)).sort((x, y) => x.name.localeCompare(y.name));
-    return h`${kepala('Pembekal', h`${kotakCari('Cari pembekal')}<button class="btn utama" data-a="borangPembekal">Tambah pembekal</button>`)}
-      ${jadual(['Pembekal', 'Hubungi', 'Terma', '>Menunggu barang', '>Belum dibayar', ''], a.map(s => {
-        const ps = semua('purchases').filter(p => p.supplierId === s.id && !p.cancelledAt), lewat = ps.some(p => hutangPO(p) > 0 && tarikhBayar(p) < tkh());
-        return h`<tr><td><b>${s.name}</b> ${!s.active && h`<span class="tag">Tidak aktif</span>`}</td><td>${s.contact || '-'}<div class="sub">${s.phone} ${s.email}</div></td><td>${s.terms ? s.terms + ' hari' : 'Tunai'}</td><td class="r">${ps.filter(menungguPO).length}</td><td class="r">${lewat && h`<span class="tag ba">Lewat</span> `}${rm(jumlah(ps, hutangPO))}</td><td class="akt"><button class="btn kecil" data-a="pesananPembekal" data-id="${s.id}">Pesanan</button> <button class="btn kecil" data-a="borangPembekal" data-id="${s.id}">Edit</button></td></tr>`;
-      }), 'Belum ada pembekal. Tambah pembekal sebelum membuat pesanan.')}`;
+    const semuaS = semua('suppliers'), po = semua('purchases').filter(p => !p.cancelledAt);
+    const a = semuaS.filter(s => padan(S.q, s.name, s.contact, s.phone, s.email)).sort((x, y) => x.name.localeCompare(y.name));
+    const hutang = jumlah(po, hutangPO), lewat = po.filter(p => hutangPO(p) > 0 && tarikhBayar(p) < tkh()), tunggu = po.filter(menungguPO).length;
+    const kpi = (ik, bg, wr, t, v, bw) => h`<div><span class="lam" style="background:${bg};color:${wr}">${ikon(ik)}</span><div><span class="sub">${t}</span><b>${v}</b><span class="sub">${bw}</span></div></div>`;
+    const AV = ['#c8f03c', '#b9b1fb', '#8fe3d8', '#ffc78a', '#ffb3cf'];
+    return h`${kepala('Suppliers', h`<button class="btn" data-a="pergi" data-id="belian">Purchase Orders</button><button class="btn utama" data-a="borangPembekal">Tambah pembekal</button>`)}
+      <div class="kpi empat-kpi">${kpi('lori', '#eeecff', '#6c5ce7', 'Pembekal aktif', semuaS.filter(s => s.active).length, `${semuaS.filter(s => !s.active).length} tidak aktif`)}${kpi('po', '#dcf6f3', '#137a70', 'Menunggu barang', tunggu, 'pesanan belum lengkap')}
+        ${kpi('tunai', '#fff1dc', '#d9822b', 'Belum dibayar', rm(hutang), 'jumlah hutang pembekal')}${kpi('amaran', '#fde7e4', '#b3261e', 'Bayaran lewat', lewat.length, lewat.length ? rm(jumlah(lewat, hutangPO)) + ' tertunggak' : 'tiada tunggakan')}</div>
+      <section class="panel" style="padding:0;overflow:hidden"><div class="row" style="padding:1rem 1.2rem;border-bottom:1px solid var(--garis)"><div class="grow"><h2>Senarai pembekal</h2><p class="sub">${a.length} pembekal</p></div>${kotakCari('Cari pembekal, hubungan atau telefon')}</div>
+      ${a.length ? h`<table class="tx"><thead><tr><th>Pembekal</th><th>Hubungi</th><th>Terma</th><th class="r">Pesanan</th><th class="r">Menunggu</th><th class="r">Belum dibayar</th><th></th></tr></thead><tbody>${a.map(s => {
+        const ps = po.filter(p => p.supplierId === s.id), lw = ps.some(p => hutangPO(p) > 0 && tarikhBayar(p) < tkh()), hu = jumlah(ps, hutangPO), tg = ps.filter(menungguPO).length;
+        return h`<tr><td><div class="row" style="flex-wrap:nowrap;gap:.6rem"><span class="avatar" style="width:36px;height:36px;font-size:.8rem;border-radius:10px;background:${AV[[...s.name].reduce((n, c) => n + c.charCodeAt(0), 0) % AV.length]}">${inisial(s.name)}</span><div><b>${s.name}</b> ${!s.active && h`<span class="tag">Tidak aktif</span>`}</div></div></td>
+          <td>${s.contact || '-'}<div class="sub">${[s.phone, s.email].filter(Boolean).join(' · ')}</div></td><td><span class="tag ${s.terms ? '' : 'ok'}">${s.terms ? s.terms + ' hari' : 'Tunai'}</span></td>
+          <td class="r">${ps.length}</td><td class="r">${tg ? h`<span class="tag am">${tg}</span>` : h`<span class="sub">0</span>`}</td>
+          <td class="r">${lw && h`<span class="tag ba">Lewat</span> `}<b>${rm(hu)}</b></td>
+          <td class="akt"><button class="btn kecil" data-a="pesananPembekal" data-id="${s.id}">Pesanan</button> <button class="btn kecil" data-a="borangPembekal" data-id="${s.id}">Edit</button></td></tr>`;
+      })}</tbody></table>` : h`<div class="kosong">Belum ada pembekal. Tambah pembekal sebelum membuat pesanan.</div>`}</section>`;
   },
   luput() {
     const pil = [[-1, 'Sudah luput'], [30, '30 hari'], [60, '60 hari'], [90, '90 hari'], [180, '180 hari'], [365, '12 bulan']];
