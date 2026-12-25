@@ -2278,7 +2278,33 @@ const A = {
   },
   async terima(id) {
     wajib('urusstok'); const p = D.products.get(id);
-    const ok = await modal({ tajuk: `Terima stok: ${p.name} ${p.strength}`, hantar: 'Terima stok', badan: h`<div class="duo"><label class="f">No. batch<input name="no" required></label><label class="f">Tarikh luput<input type="date" name="expiry" min="${tkh()}" required></label><label class="f">Kuantiti (${p.unit})<input name="qty" inputmode="numeric" required></label><label class="f">Kos seunit (RM)<input name="cost" inputmode="decimal" placeholder="Ikut kos semasa"></label></div><label class="f">Pembekal / no. invois<input name="ref"></label>`, async buat(f) {
+    const bs = batchOf(id), had = tetapan().luputHari, sup = semua('suppliers').filter(x => x.active);
+    const ok = await modal({ tajuk: 'Terima stok', hantar: 'Terima stok',
+      badan: h`<div class="sb-kepala ls-kepala"><div class="grow"><b>${p.name}</b><span class="sub">${p.strength}${p.lokasi ? ` · ${p.lokasi}` : ''}</span></div><div class="sb-angka"><div><span class="sub">Baki semasa</span><b>${baki(id)}</b><span class="sub">${p.unit}</span></div><div><span class="sub">Selepas</span><b id="tsA">${baki(id)}</b><span class="sub">${p.unit}</span></div></div></div>
+        <div><b>Kuantiti diterima</b><div class="ls-step"><button type="button" class="btn" data-d="-1" aria-label="Kurang">−</button><input name="qty" inputmode="numeric" required value="${Math.max(p.min * 2 - baki(id), 1)}" aria-label="Kuantiti (${p.unit})"><button type="button" class="btn" data-d="1" aria-label="Tambah">+</button></div></div>
+        <div class="duo"><label class="f">No. batch<input name="no" required placeholder="Contoh: A2301" autocomplete="off" list="tsB"><datalist id="tsB">${bs.map(x => h`<option value="${x.no}">luput ${tunjukTkh(x.expiry)}</option>`)}</datalist></label>
+          <label class="f">Tarikh luput<input type="date" name="expiry" min="${tkh()}" required><span id="tsE"></span></label></div>
+        <div class="nota" id="tsW" hidden></div>
+        <div class="duo"><label class="f">Kos seunit<span class="terima-kotak"><i>RM</i><input name="cost" inputmode="decimal" placeholder="${(p.cost / 100).toFixed(2)}"></span><span class="sub">Kosongkan untuk guna kos semasa ${rm(p.cost)}</span></label>
+          <label class="f">Pembekal / no. invois<input name="ref" placeholder="Contoh: Farmasi Borong, INV-2041" list="tsS"><datalist id="tsS">${sup.map(x => h`<option value="${x.name}">`)}</datalist></label></div>
+        <div class="ls-hasil naik" id="tsH"></div>`,
+      sedia(f, d) {
+        const btn = $('footer .btn.utama', d);
+        const kemas = () => { const q = Number(f.qty.value), sah = Number.isInteger(q) && q >= 1, no = f.no.value.trim(), ex = f.expiry.value, c = f.cost.value.trim() ? Math.round(Number(f.cost.value) * 100) : p.cost;
+          const ada = no && bs.find(x => x.no === no), W = $('#tsW', f);
+          if (ada && !ex) f.expiry.value = ada.expiry;
+          const e2 = f.expiry.value, n = e2 ? hariKe(e2) : null;
+          $('#tsE', f).innerHTML = e2 ? h`<span class="tag ${n < 0 ? 'ba' : n <= had ? 'am' : 'ok'}">${n < 0 ? 'Sudah luput' : `${n} hari lagi`}</span>` : '';
+          const m = ada && e2 && ada.expiry !== e2 ? [`Batch ${no} sudah direkod dengan tarikh luput ${tunjukTkh(ada.expiry)}. Semak kotak semula atau guna no. batch lain.`, true] : ada ? [`Batch ${no} sudah ada (${ada.qty} ${p.unit}). Kuantiti akan ditambah ke batch ini.`, false] : n !== null && n < 0 ? ['Stok yang sudah luput tidak boleh diterima.', true] : n !== null && n <= 180 ? [`Stok ini luput dalam ${n} hari. Pastikan boleh dijual sebelum luput.`, false] : p.cost && !isNaN(c) && Math.abs(c - p.cost) / p.cost > 0.5 ? [`Kos seunit ${rm(c)} jauh berbeza daripada kos semasa ${rm(p.cost)}. Semak invois.`, false] : null;
+          W.hidden = !m; if (m) { W.textContent = m[0]; W.classList.toggle('lp-amaran', m[1]); }
+          $('#tsA', f).textContent = baki(id) + (sah ? q : 0);
+          $('#tsH', f).innerHTML = sah ? h`<div><span class="sub">Kuantiti</span><b>+${q} ${p.unit}</b></div><div><span class="sub">Kos seunit</span><b>${rm(isNaN(c) ? 0 : c)}</b></div><div class="ls-beza"><span class="sub">Jumlah kos</span><b>${rm(isNaN(c) ? 0 : q * c)}</b>${!isNaN(c) && c !== p.cost ? h`<span class="sub">kos produk dikemas kini (${rm(p.cost)} → ${rm(c)})</span>` : ''}</div>` : h`<span>Kuantiti tidak sah</span>`;
+          const blok = !sah || !no || !e2 || (m && m[1]); btn.disabled = blok; btn.textContent = blok ? (!no || !e2 ? 'Isi batch & tarikh luput' : 'Semak maklumat') : `Terima ${q} ${p.unit}`; };
+        f.addEventListener('input', kemas); f.addEventListener('change', kemas);
+        f.addEventListener('click', e => { const t = e.target.closest('[data-d]'); if (t) { f.qty.value = Math.max(1, (Number(f.qty.value) || 0) + +t.dataset.d); kemas(); } });
+        kemas(); f.qty.select();
+      },
+ async buat(f) {
       const q = bulat(f.qty, 'Kuantiti', 1), cost = f.cost.trim() ? sen(f.cost, 'Kos') : p.cost, no = f.no.trim();
       if (!/^\d{4}-\d\d-\d\d$/.test(f.expiry) || f.expiry < tkh()) throw Error('Stok yang sudah luput tidak boleh diterima.');
       const ada = semua('batches').find(b => b.productId === id && b.no === no);
