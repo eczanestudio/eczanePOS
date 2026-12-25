@@ -342,6 +342,18 @@ dialog footer .btn.utama:disabled{opacity:.5;cursor:not-allowed}
 .resit-bahaya{display:grid;gap:.4rem;padding-top:.8rem;border-top:1px solid var(--garis)}.resit-bahaya .sub{font-size:.78rem}
 .dlg-resit .berjaya-aksi .btn{min-height:44px}
 @media(max-width:820px){.resit-grid{grid-template-columns:1fr}.resit-sisi{order:-1}.resit-kertas{max-height:none;padding:.8rem}.resit-kertas .resit{width:100%;max-width:72mm}}
+.rf-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:1.2rem;align-items:start}
+.rf-kiri,.rf-kanan{display:grid;gap:.8rem}
+.rf-item{display:grid;gap:.5rem;max-height:340px;overflow:auto}
+.rf-baris{display:flex;gap:.8rem;align-items:center;padding:.7rem .8rem;border:1.5px solid var(--garis);border-radius:14px;transition:border-color .15s,background .15s}
+.rf-baris.pilih{border-color:var(--teal);background:var(--teal-muda)}.rf-baris.habis{opacity:.5}.rf-baris .sub{font-size:.8rem}
+.rf-cip{display:flex;flex-wrap:wrap;gap:.35rem;margin:.5rem 0}.rf-cip .btn.pilih{background:var(--teal-muda);border-color:var(--teal);color:var(--teal)}
+.rf-kaedah{grid-template-columns:repeat(2,1fr)!important}
+.rf-kaedah label{display:flex!important;gap:.5rem;justify-content:center;min-height:52px!important;border:1.5px solid var(--garis)!important;border-radius:12px!important;font-size:.86rem!important;background:#fff}
+.rf-kaedah label svg{width:20px;height:20px}.rf-kaedah label:has(:checked){background:var(--teal)!important;color:#fff}
+.rf-togol{display:flex;gap:.7rem;align-items:flex-start;padding:.8rem;border:1.5px solid var(--garis);border-radius:14px;cursor:pointer}
+.rf-togol:has(:checked){border-color:#3f8a17;background:#f1fbe9}.rf-togol input{margin-top:.2rem;width:18px;height:18px;accent-color:#3f8a17}.rf-togol .sub{display:block;font-size:.78rem;margin-top:.15rem}
+@media(max-width:820px){.rf-grid{grid-template-columns:1fr}.rf-item{max-height:none}}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -1380,13 +1392,34 @@ const paparResit = (s, baru) => {
 async function refund(s) {
   if (!syifBuka()) return toast('Buka syif dahulu sebelum membuat refund.', true);
   const baca = f => s.items.map((i, n) => bulat(f['q' + n] ?? 0, 'Kuantiti'));
+  const IKB = { tunai: 'bTunai', kad: 'bKad', duitnow: 'bQr', ewallet: 'bDompet' }, SEBAB = ['Tersalah beli', 'Produk rosak', 'Kesan sampingan', 'Hampir luput', 'Doktor tukar ubat'];
   const p = await modal({
-    tajuk: `Refund ${s.no}`, hantar: 'Teruskan refund',
-    badan: h`${s.items.map((i, n) => { const b = i.qty - sudahRefund(s, n); return h`<label class="row"><span class="grow">${i.name} ${i.strength}<br><span class="sub">Boleh direfund: ${b}</span></span><input name="q${n}" inputmode="numeric" value="0" style="width:80px" ${b ? '' : new Raw('disabled')}></label>`; })}
-      <label class="f">Pulangkan wang melalui<select name="kaedah">${Object.entries(KAEDAH).map(([v, t]) => h`<option value="${v}" ${v === s.method ? new Raw('selected') : ''}>${t}</option>`)}</select></label>
-      <label class="f">Sebab refund<input name="sebab" required></label><label class="c"><input type="checkbox" name="restock">Masukkan semula ke stok untuk dijual</label><p class="sub">Biarkan kosong bagi ubat yang sudah keluar dari kawalan farmasi.</p>
-      <div>Jumlah refund: <b id="ra">RM 0.00</b></div>`,
-    sedia(f) { f.addEventListener('input', () => { try { $('#ra', f).textContent = rm(amaunRefund(s, baca(Object.fromEntries(new FormData(f))), f.kaedah.value)); } catch { $('#ra', f).textContent = '-'; } }); },
+    tajuk: `Refund ${s.no}`, hantar: 'Teruskan refund', lebar: true,
+    badan: h`<div class="rf-grid"><div class="rf-kiri"><div class="row" style="justify-content:space-between"><b>Pilih item</b><button type="button" class="btn kecil" data-semua>Pilih semua</button></div>
+        <div class="rf-item">${s.items.map((i, n) => { const b = i.qty - sudahRefund(s, n); return h`<div class="rf-baris ${b ? '' : 'habis'}"><div class="grow"><b>${i.name}</b> <span class="sub">${i.strength}</span><div class="sub">${rm(i.price)} seunit · ${b ? `boleh refund ${b} daripada ${i.qty}` : 'sudah direfund sepenuhnya'}</div></div>
+          <div class="qty"><button type="button" data-q="${n}" data-d="-1" aria-label="Kurangkan ${i.name}" ${b ? '' : new Raw('disabled')}>−</button><input name="q${n}" inputmode="numeric" value="0" data-maks="${b}" aria-label="Kuantiti refund ${i.name}" ${b ? '' : new Raw('disabled')}><button type="button" data-q="${n}" data-d="1" aria-label="Tambah ${i.name}" ${b ? '' : new Raw('disabled')}>+</button></div></div>`; })}</div>
+        <div><b>Sebab refund</b><div class="rf-cip">${SEBAB.map(x => h`<button type="button" class="btn kecil" data-sebab="${x}">${x}</button>`)}</div><input name="sebab" required placeholder="Pilih di atas atau tulis sebab" aria-label="Sebab refund"></div></div>
+      <aside class="rf-kanan"><b>Pulangkan wang melalui</b><div class="kaedah rf-kaedah">${Object.entries(KAEDAH).map(([v, t]) => h`<label><input type="radio" name="kaedah" value="${v}" ${v === s.method ? new Raw('checked') : ''}>${ikon(IKB[v])}<span>${t}</span></label>`)}</div>
+        <label class="rf-togol"><input type="checkbox" name="restock"><span class="grow"><b>Masukkan semula ke stok</b><span class="sub">Hanya jika produk belum dibuka dan masih boleh dijual. Biarkan kosong bagi ubat yang sudah keluar dari kawalan farmasi.</span></span></label>
+        <div class="bayar-jumlah"><span>Jumlah refund</span><b class="num" id="ra">RM 0.00</b><span id="rn">Tiada item dipilih</span></div></aside></div>`,
+    sedia(f, d) {
+      const btn = $('footer .btn.utama', d), ins = [...f.querySelectorAll('[name^=q]')];
+      const kemas = () => {
+        let a = null; try { a = amaunRefund(s, baca(Object.fromEntries(new FormData(f))), f.kaedah.value); } catch { }
+        const unit = ins.reduce((t, x) => t + (+x.value || 0), 0);
+        ins.forEach(x => x.closest('.rf-baris').classList.toggle('pilih', +x.value > 0));
+        $('#ra', f).textContent = a == null ? '-' : rm(a); $('#rn', f).textContent = unit ? `${unit} unit dipilih` : 'Tiada item dipilih';
+        btn.disabled = !unit || a == null; btn.textContent = unit && a != null ? `Refund ${rm(a)}` : 'Pilih item untuk refund';
+      };
+      f.addEventListener('input', kemas); f.addEventListener('change', kemas);
+      f.addEventListener('click', e => {
+        const q = e.target.closest('[data-q]'), sb = e.target.closest('[data-sebab]');
+        if (q) { const x = f['q' + q.dataset.q]; x.value = Math.max(0, Math.min(+x.dataset.maks, (+x.value || 0) + +q.dataset.d)); kemas(); }
+        if (sb) { f.sebab.value = sb.dataset.sebab; f.querySelectorAll('[data-sebab]').forEach(x => x.classList.toggle('pilih', x === sb)); }
+        if (e.target.closest('[data-semua]')) { ins.forEach(x => { if (!x.disabled) x.value = x.dataset.maks; }); kemas(); }
+      });
+      kemas();
+    },
     async buat(f) {
       const qtys = baca(f);
       if (!qtys.some(Boolean)) throw Error('Masukkan kuantiti yang hendak direfund.');
