@@ -685,6 +685,10 @@ dialog:has(.tq-kepala) .badan{gap:.75rem}.tq-sebab{display:grid;grid-template-co
 .th-cara{grid-template-columns:repeat(4,1fr)}.th-cara label.off{opacity:.45;cursor:not-allowed}.th-cara .sub{overflow-wrap:anywhere}#thTeks textarea{font-size:.85rem;line-height:1.4}
 .th-tempoh{display:flex;flex-wrap:wrap;gap:.3rem .8rem;align-items:center;padding:.55rem .75rem;border-radius:10px;background:var(--latar);font-size:.85rem}
 @media(max-width:600px){.th-cara{grid-template-columns:1fr 1fr}}
+.pi-kepala{background:radial-gradient(90% 120% at 100% 0,#5a1f2a 0,#2a1220 70%)}.pi-kepala.ok{background:radial-gradient(90% 120% at 100% 0,#2c2770 0,var(--botol) 70%)}.pi-kepala .r b{text-decoration:none;color:#ffb3b0}.pi-kepala.ok .r b{color:#c8f03c}.pi-kepala .grow>.sub:last-child{margin-top:.15rem}
+.pi-cara{grid-template-columns:repeat(3,1fr)}dialog:has(.pi-kepala) .dk-tog{grid-template-columns:repeat(3,1fr);display:grid}#piNada{font-size:.75rem;margin-top:.2rem}dialog:has(.pi-kepala) textarea{font-size:.84rem;line-height:1.4}
+.pi-sej{font-size:.84rem;border:1px solid var(--garis);border-radius:10px;padding:.5rem .75rem}.pi-sej summary{cursor:pointer;font-weight:600}.pi-sej .row{justify-content:space-between;padding:.25rem 0;border-top:1px solid var(--garis)}
+@media(max-width:600px){.pi-cara{grid-template-columns:1fr 1fr 1fr}.pi-cara .sub{display:none}}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -3144,7 +3148,7 @@ Object.assign(A, {
           const aras = bk <= 0 ? 3 : st === 'lewat' ? 2 : 1, LK = ['Dikeluarkan', byr ? 'Bayaran separa' : 'Menunggu bayaran', st === 'lewat' ? 'Lewat' : 'Tarikh akhir', 'Lunas'];
           const ingat = `Salam ${d.cust.name}, peringatan mesra: invois ${d.no} (${tunjukTkh(d.date)}) berbaki ${rm(bk)}${hk < 0 ? `, telah melepasi tarikh akhir ${tunjukTkh(d.dueDate)} sebanyak ${-hk} hari` : `, perlu dibayar sebelum ${tunjukTkh(d.dueDate)}`}.${tetapan().bank ? `\n\nBayaran ke: ${tetapan().bank}` : ''}\n\nTerima kasih. - ${tetapan().nama}`;
           return h`<div class="vq-langkah ${st === 'lewat' ? 'gagal' : ''}">${LK.map((t, n) => h`<span class="${n < aras || aras === 3 ? 'siap' : n === aras ? 'kini' : ''}"><i>${n < aras || aras === 3 ? '✓' : n + 1}</i>${t}</span>`)}</div>
-            ${bk > 0 ? h`<div class="vq-tip ${st === 'lewat' ? 'ba' : hk <= 7 ? 'am' : ''}">${ikon(st === 'lewat' ? 'amaran' : 'kalendar')}<span class="grow">${st === 'lewat' ? h`<b>Lewat ${-hk} hari.</b> Baki ${rm(bk)} sepatutnya dibayar pada ${tunjukTkh(d.dueDate)}.` : hk === 0 ? h`<b>Tarikh akhir hari ini.</b> Baki ${rm(bk)}.` : h`Baki ${rm(bk)} perlu dibayar dalam <b>${hk} hari</b> (${tunjukTkh(d.dueDate)}).`}</span>${tel ? h`<a class="btn kecil" target="_blank" rel="noopener" href="https://wa.me/${tel}?text=${encodeURIComponent(ingat)}">${ikon('mesej')}Peringatan</a>` : ''}</div>`
+            ${bk > 0 ? h`<div class="vq-tip ${st === 'lewat' ? 'ba' : hk <= 7 ? 'am' : ''}">${ikon(st === 'lewat' ? 'amaran' : 'kalendar')}<span class="grow">${st === 'lewat' ? h`<b>Lewat ${-hk} hari.</b> Baki ${rm(bk)} sepatutnya dibayar pada ${tunjukTkh(d.dueDate)}.` : hk === 0 ? h`<b>Tarikh akhir hari ini.</b> Baki ${rm(bk)}.` : h`Baki ${rm(bk)} perlu dibayar dalam <b>${hk} hari</b> (${tunjukTkh(d.dueDate)}).`}</span><button type="button" class="btn kecil" data-dk="ingat">${ikon('mesej')}Peringatan${(d.reminders || []).length ? ` (${d.reminders.length})` : ''}</button></div>`
               : h`<div class="vq-tip ok">${ikon('semak')}<span class="grow"><b>Lunas.</b> Dibayar penuh dalam ${Math.max(0, Math.floor((d.payments.at(-1).at - new Date(d.date + 'T00:00')) / 864e5))} hari melalui ${d.payments.length} bayaran.</span></div>`}
             <div class="vq-cek">${c ? h`<span class="${lain > 0 ? 'am' : 'ok'}">${lain > 0 ? `Invois lain tertunggak ${rm(lain)}` : 'Tiada tunggakan lain'}</span>${c.hadKredit ? h`<span class="${tg > c.hadKredit ? 'ba' : 'ok'}">Kredit ${rm(tg)} / ${rm(c.hadKredit)}</span>` : ''}` : ''}${q?.custPo ? h`<span>PO pelanggan ${q.custPo}</span>` : ''}<span>Umur invois ${umur} hari</span>${d.note ? h`<span>Nota: ${d.note.slice(0, 40)}</span>` : ''}</div>`; })() : ''}
         ${inv ? '' : (() => { const LK = [['draf', 'Draf'], ['dihantar', 'Dihantar'], ['putus', st === 'ditolak' ? 'Ditolak' : st === 'luput' ? 'Luput' : 'Diterima'], ['ditukar', 'Invois']], aras = { draf: 0, dihantar: 1, luput: 2, ditolak: 2, diterima: 2, ditukar: 3 }[st] ?? 0;
@@ -3219,6 +3223,7 @@ Object.assign(A, {
         if (k === 'bayar') return A.bayarInvois(d.id);
         if (k === 'batal') return A.batalInvois(d.id);
         if (k === 'pos') return A.dokKePos(d.id);
+        if (k === 'ingat') return A.peringatanInv(d.id);
       }); } });
   },
   async dokKePos(id) {
@@ -3311,6 +3316,35 @@ Object.assign(A, {
           : h`<li class="${e.jenis}"><i>${ikon(e.jenis === 'mula' ? 'po' : 'kalendar')}</i><div class="grow"><b>${e.t}</b><span class="sub">${e.jenis === 'mula' ? tunjukTkh(d.date) + ' · ' : ''}${e.s}</span></div><span class="sb-baki"><span class="sub">baki</span>${rm(e.baki)}</span></li>`)}</ol>
         ${bk && st !== 'batal' ? h`<button type="button" class="btn utama sb-bayar" data-sbbayar>Terima bayaran · baki ${rm(bk)}</button>` : ''}`,
       sedia(f, dl) { dl.addEventListener('click', e => { const rb = e.target.closest('[data-resitb]'); if (rb) A.resitBayaran(id, d.payments[+rb.dataset.resitb].id); if (e.target.closest('[data-sbbayar]')) { dl.close(); setTimeout(() => A.bayarInvois(id)); } }); } });
+  },
+  async peringatanInv(id) {
+    const d = D.docs.get(id), c = D.customers.get(d.customerId), t = tetapan(), bk = dokBaki(d), hk = hariKe(d.dueDate), rem = d.reminders || [], akhir = rem.at(-1);
+    const tel = (c?.phone || d.cust.phone || '').replace(/\D/g, '').replace(/^0/, '60'), em = c?.email || d.cust.email || '';
+    const lain = c ? semua('docs').filter(x => x.jenis === 'inv' && x.customerId === c.id && x.id !== d.id && x.status !== 'batal' && dokBaki(x) > 0) : [];
+    const nada = hk >= 0 ? 'mesra' : rem.length >= 2 || hk < -30 ? 'akhir' : 'tegas';
+    const NADA = { mesra: ['Mesra', 'Sebelum / baru lewat'], tegas: ['Tegas', 'Lewat, susulan kedua'], akhir: ['Notis akhir', 'Lewat lama / berulang'] };
+    const mesej = (n, semua_) => { const senarai = semua_ ? [d, ...lain] : [d], jum = jumlah(senarai, dokBaki);
+      const baris = senarai.map(x => `• ${x.no} (${tunjukTkh(x.date)}) baki ${rm(dokBaki(x))}${hariKe(x.dueDate) < 0 ? `, lewat ${-hariKe(x.dueDate)} hari` : `, akhir ${tunjukTkh(x.dueDate)}`}`).join('\n');
+      const buka = { mesra: `Salam ${d.cust.name},\n\nIni peringatan mesra daripada ${t.nama} berkenaan bayaran berikut:`, tegas: `Salam ${d.cust.name},\n\nKami dapati bayaran berikut masih belum diterima walaupun telah melepasi tarikh akhir:`, akhir: `Kepada ${d.cust.company || d.cust.name},\n\nNOTIS AKHIR: Bayaran berikut masih tertunggak. Mohon jelaskan dalam masa 7 hari untuk mengelakkan akaun kredit digantung:` }[n];
+      return `${buka}\n\n${baris}\n\nJumlah perlu dibayar: ${rm(jum)}${t.bank ? `\nBayaran ke: ${t.bank}` : ''}\n\nAbaikan mesej ini jika bayaran telah dibuat. Terima kasih.\n- ${t.nama}${t.telefon ? ` (${t.telefon})` : ''}`; };
+    const r = await modal({ tajuk: `Peringatan ${d.no}`, hantar: 'Hantar',
+      badan: h`<div class="bv-kepala pi-kepala ${hk >= 0 ? 'ok' : ''}"><div class="grow"><span class="sub">${d.no} · ${hk < 0 ? `lewat ${-hk} hari` : hk === 0 ? 'akhir hari ini' : `akhir dalam ${hk} hari`}</span><b>${d.cust.company || d.cust.name}</b><span class="sub">${akhir ? `Peringatan ke-${rem.length} dihantar ${Math.floor((Date.now() - akhir.at) / 864e5) || 'hari ini'}${Math.floor((Date.now() - akhir.at) / 864e5) ? ' hari lalu' : ''} melalui ${akhir.via}` : 'Belum pernah diberi peringatan'}</span></div><div class="r"><span class="sub">Baki</span><b>${rm(bk)}</b></div></div>
+        <div class="f"><span>Nada mesej</span><div class="dk-tog" role="radiogroup">${Object.entries(NADA).map(([k, [x]]) => h`<label><input type="radio" name="nada" value="${k}" ${k === nada ? new Raw('checked') : ''}>${x}</label>`)}</div><span class="sub" id="piNada"></span></div>
+        ${lain.length ? h`<label class="pe-cek"><input type="checkbox" name="semua"><span>Sertakan <b>${lain.length} invois lain</b> yang tertunggak (${rm(jumlah(lain, dokBaki))})</span></label>` : ''}
+        <label class="f">Mesej<textarea name="teks" rows="9"></textarea></label>
+        <div class="f"><span>Hantar melalui</span><div class="ta-lanjut th-cara pi-cara">${[['wa', 'WhatsApp', tel ? d.cust.phone || c?.phone : 'tiada no.', 'mesej', !tel], ['emel', 'Emel', em || 'tiada emel', 'resit', !em], ['salin', 'Salin teks', 'tampal sendiri', 'laporan', false]].map(([v, x, sb, ik, off]) => h`<label class="${off ? 'off' : ''}"><input type="radio" name="cara" value="${v}" ${off ? new Raw('disabled') : ''} ${v === (tel ? 'wa' : em ? 'emel' : 'salin') ? new Raw('checked') : ''}>${ikon(ik)}<span><b>${x}</b><span class="sub">${sb}</span></span></label>`)}</div></div>
+        ${rem.length ? h`<details class="pi-sej"><summary>Sejarah peringatan (${rem.length})</summary>${[...rem].reverse().map(x => h`<div class="row"><span>${tunjukMasa(x.at)} · ${NADA[x.nada]?.[0] || x.nada}</span><span class="sub">${x.via} · ${x.by}</span></div>`)}</details>` : ''}`,
+      sedia(f, dl) { const btn = $('footer .btn.utama', dl); let ubah = false; f.teks.addEventListener('input', () => ubah = true);
+        const kemas = e => { const n = f.nada.value; $('#piNada', dl).textContent = NADA[n][1]; if (!ubah || e?.target.name === 'nada' || e?.target.name === 'semua') { f.teks.value = mesej(n, f.semua?.checked); ubah = false; } btn.textContent = { wa: 'Buka WhatsApp', emel: 'Buka emel', salin: 'Salin & rekod' }[f.querySelector('[name=cara]:checked').value]; };
+        dl.addEventListener('change', kemas); kemas(); },
+      buat: f => f });
+    if (!r) return;
+    if (r.cara === 'wa') window.open(`https://wa.me/${tel}?text=${encodeURIComponent(r.teks)}`, '_blank');
+    if (r.cara === 'emel') location.href = `mailto:${em}?subject=${encodeURIComponent(`Peringatan bayaran ${d.no} · ${t.nama}`)}&body=${encodeURIComponent(r.teks)}`;
+    if (r.cara === 'salin') await navigator.clipboard?.writeText(r.teks).catch(() => {});
+    const VIA = { wa: 'WhatsApp', emel: 'Emel', salin: 'Teks disalin' }, rek = { at: Date.now(), nada: r.nada, via: VIA[r.cara], by: S.user.name };
+    const ops = [d, ...(r.semua ? lain : [])].map(x => ['docs', { ...x, reminders: [...(x.reminders || []), rek] }]);
+    await DB.commit([...ops, audit('Peringatan invois', `${d.no}${r.semua ? ` +${lain.length}` : ''} · ${NADA[r.nada][0]} · ${VIA[r.cara]}`)]); lukisLaman(); toast(`Peringatan ${NADA[r.nada][0].toLowerCase()} direkodkan.`);
   },
   async batalInvois(id) {
     const d = D.docs.get(id); if (dokBayar(d)) return toast('Invois yang sudah ada bayaran tidak boleh dibatalkan.', true);
