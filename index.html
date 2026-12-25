@@ -261,6 +261,8 @@ table.tx th{background:#f8f9fc;padding-block:.7rem}table.tx td{padding-block:.7r
 .garismasa{list-style:none;margin:0;padding:.3rem 1.2rem}
 .garismasa li{display:flex;gap:.8rem;align-items:flex-start;padding:.7rem 0;border-bottom:1px dashed var(--garis);position:relative}
 .garismasa li:last-child{border-bottom:0}
+.kotak.semak{cursor:default;min-height:0;gap:.5rem}.kotak.semak:hover{transform:none}
+.kpibtn[aria-pressed=true]{border-color:var(--teal);box-shadow:0 0 0 3px #6c5ce722}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -754,7 +756,28 @@ const PAPAR = {
       ${m && h`<section class="panel" style="padding:0;overflow:hidden"><div class="row" style="padding:1rem 1.2rem;border-bottom:1px solid var(--garis)"><div class="grow"><h2>Syif terdahulu</h2><p class="sub">${lama.length} syif terakhir · ${beza} ada perbezaan tunai</p></div><span class="tag ${bersih < 0 ? 'ba' : bersih > 0 ? 'am' : 'ok'}">Beza bersih ${rm(bersih)}</span></div>
         ${lama.length ? h`<table class="tx"><thead><tr><th>Ditutup</th><th>Oleh</th><th class="r">Jualan</th><th class="r">Refund</th><th class="r">Tunai dijangka</th><th class="r">Tunai dikira</th><th class="r">Beza</th></tr></thead><tbody>${lama.map(x => h`<tr><td style="white-space:nowrap">${tunjukMasa(x.closedAt)}</td><td><div class="row" style="flex-wrap:nowrap;gap:.45rem"><span class="avatar kecil">${inisial(x.closedBy)}</span>${x.closedBy}</div></td><td class="r"><b>${rm(x.ringkasan.jualan)}</b></td><td class="r sub">${rm(x.ringkasan.refund)}</td><td class="r">${rm(x.expected)}</td><td class="r">${rm(x.counted)}</td><td class="r">${x.counted === x.expected ? h`<span class="tag ok">Tepat</span>` : h`<span class="tag ${x.counted < x.expected ? 'ba' : 'am'}">${rm(x.counted - x.expected)}</span>`}</td></tr>`)}</tbody></table>` : h`<div class="kosong">Belum ada syif yang ditutup.</div>`}</section>`}`;
   },
-  stok() { return jadualStok(false); },
+  stok() {
+    S.sc ||= 'semua';
+    const had = tetapan().luputHari, semuaP = semua('products').filter(p => p.active);
+    const info = p => { const n = baki(p.id), b = bolehJual(p.id)[0]; return { n, b, rendah: n > 0 && n <= p.min, habis: !n, dekat: b && hariKe(b.expiry) <= had }; };
+    const I = new Map(semuaP.map(p => [p.id, info(p)]));
+    const tapis = { semua: () => true, ada: i => i.n > 0, rendah: i => i.rendah, habis: i => i.habis, dekat: i => i.dekat };
+    const a = cariProduk(S.q).filter(p => p.active && tapis[S.sc](I.get(p.id)));
+    const kira = k => semuaP.filter(p => tapis[k](I.get(p.id))).length;
+    const kpi = (ik, bg, wr, t, k, bw) => h`<button class="kpibtn" data-a="scTapis" data-id="${k}" aria-pressed="${S.sc === k}"><span class="lam" style="background:${bg};color:${wr}">${ikon(ik)}</span><div><span class="sub">${t}</span><b>${kira(k)}</b><span class="sub">${bw}</span></div></button>`;
+    return h`${kepala('Stock Check', h`<button class="btn utama" data-a="pergi" data-id="jualan">Ke Point of Sale</button>`)}
+      <div class="kpi empat-kpi">${kpi('kotak', '#e3f8d2', '#3f8a17', 'Ada stok', 'ada', 'boleh dijual')}${kpi('amaran', '#fff1dc', '#d9822b', 'Stok rendah', 'rendah', 'bawah paras minimum')}
+        ${kpi('troli', '#fde7e4', '#b3261e', 'Habis', 'habis', 'tiada stok boleh dijual')}${kpi('kalendar', '#fde7f0', '#d63384', `Luput ≤ ${had} hari`, 'dekat', 'jual batch ini dahulu')}</div>
+      <section class="panel" style="padding:0;overflow:hidden"><div class="row" style="padding:1rem 1.2rem;border-bottom:1px solid var(--garis)"><div class="pil" style="margin:0">${[['semua', 'Semua'], ['ada', 'Ada stok'], ['rendah', 'Rendah'], ['habis', 'Habis'], ['dekat', 'Luput dekat']].map(([k, t]) => h`<button data-a="scTapis" data-id="${k}" aria-pressed="${S.sc === k}">${t}</button>`)}</div><span class="grow"></span>${kotakCari('Cari produk, bahan aktif atau barcode')}</div>
+      ${a.length ? h`<div class="grid" style="padding:1rem 1.2rem">${a.map(p => { const i = I.get(p.id), w = i.habis ? '#e5484d' : i.rendah ? '#ffa94d' : '#3fb950'; return h`<div class="kotak semak">
+        <div class="row" style="flex-wrap:nowrap;align-items:flex-start"><div class="grow"><strong>${p.name}</strong><div class="sub">${p.strength}</div></div><span class="tag ${i.habis ? 'ba' : i.rendah ? 'am' : 'ok'}">${i.habis ? 'Habis' : i.rendah ? 'Rendah' : 'Ada'}</span></div>
+        <div class="row" style="gap:.3rem">${tagKelas(p)} ${i.b && tagLuput(i.b.expiry)}</div>
+        <div class="bawah" style="flex-direction:column;align-items:stretch;gap:.35rem"><div class="row" style="justify-content:space-between"><span class="harga">${i.n} <span class="sub" style="font-size:.85rem;font-weight:400">${p.unit}</span></span><span class="sub">min. ${p.min}</span></div>
+          <div class="trek" style="margin:0"><span style="width:${Math.min(100, Math.max(i.n ? 4 : 0, i.n / (p.min * 3 || 1) * 100))}%;background:${w}"></span></div>
+          <div class="row sub" style="justify-content:space-between"><span>${i.b ? 'Luput ' + tunjukTkh(i.b.expiry) : 'Tiada batch'}</span><span><b style="color:var(--dakwat)">${rm(p.price)}</b></span></div>
+          <button class="btn kecil" data-a="batch" data-id="${p.id}">Lihat batch</button></div></div>`; })}</div>` : h`<div class="kosong">Tiada produk ditemui.</div>`}
+      <div class="row sub" style="padding:.8rem 1.2rem;border-top:1px solid var(--garis)">${a.length} produk dipaparkan</div></section>`;
+  },
   kategori() {
     const a = semua('products');
     return h`${kepala('Categories')}${jadual(['Kategori', '>Produk aktif', '>Tidak aktif'], KATEGORI.map(k => h`<tr><td><b>${k}</b></td><td class="r">${a.filter(p => p.category === k && p.active).length}</td><td class="r">${a.filter(p => p.category === k && !p.active).length}</td></tr>`), '')}`;
@@ -1392,6 +1415,7 @@ const PO_AKSI = {
 };
 const A = {
   menu() { $('.app').classList.toggle('buka'); },
+  scTapis: id => { S.sc = id; lukisLaman(); },
   akTapis: id => { S.ak = id; lukisLaman(); },
   julatPantas: id => { S.dari = tambahHari(-Number(id)); S.hingga = tkh(); lukisLaman(); },
   smTab: id => { S.sm = id; lukisLaman(); }, smJenis: id => { S.sj = id; lukisLaman(); },
