@@ -652,6 +652,7 @@ dialog:has(.kp-kepala) .badan{display:flex;flex-direction:column;gap:.8rem}dialo
 #eqU .row{justify-content:space-between;gap:.6rem;font-size:.85rem}
 .ki-ring{display:grid!important;gap:.4rem;margin:.35rem 0 .2rem}.ki-ring b{text-transform:none!important;letter-spacing:0!important;color:#fff!important;font-size:1rem}.ki-ring .ki-jum{font-size:1.35rem!important;color:#c8f03c!important}.ki-ring span{display:revert}.ki-atas{display:flex!important}.ki-sebab{display:grid!important}.ki-sebab>span{display:flex!important;padding:.3rem .5rem!important;font-size:.76rem!important}.ki-atas{display:flex;justify-content:space-between;align-items:flex-end;gap:.6rem}.ki-atas i{display:block;font-style:normal;font-size:.7rem;text-transform:uppercase;letter-spacing:.04em;opacity:.7}.ki-jum{font-size:1.3rem;white-space:nowrap}.ki-meta{font-size:.78rem;opacity:.8}
 .ki-sebab{display:grid;gap:.3rem}.ki-sebab>span{display:flex;gap:.4rem;align-items:flex-start;font-size:.8rem;padding:.35rem .55rem;border-radius:8px;background:#fff0d2;color:#7a4200}.ki-sebab svg{width:14px;height:14px;flex:none;margin-top:.1rem}
+.ki-ring .ki-batal{color:#ffb3b0!important;text-decoration:line-through;text-decoration-thickness:2px}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -3190,7 +3191,9 @@ Object.assign(A, {
           const ok = sb && (!lain || f.lain.value.trim()) && f.sah.checked; btn.disabled = !ok; btn.textContent = !sb ? 'Pilih sebab' : lain && !f.lain.value.trim() ? 'Nyatakan sebab' : !f.sah.checked ? 'Tandakan pengesahan' : `Batalkan ${d.no} · ${rm(d.total)}`; };
         dl.addEventListener('input', kemas); dl.addEventListener('change', kemas); kemas(); },
       async buat(f) { const sebab = f.sb === 'Lain-lain' ? f.lain.trim() : f.sb; if (!sebab || !f.sah) throw Error('Lengkapkan sebab dan pengesahan.');
-        const pl = await kelulusan('lulus', 'Kelulusan batal invois', `${d.no} · ${rm(d.total)}`); if (!pl) return null; const ops = [];
+        const hu = -hariKe(d.date), pl = await kelulusan('lulus', 'Kelulusan batal invois', h`<span class="ki-ring"><span class="ki-atas"><span><i>Batal invois ${d.no}</i><b>${d.cust.company || d.cust.name}</b></span><b class="ki-jum ki-batal">${rm(d.total)}</b></span>
+          <span class="ki-meta">Dikeluarkan ${tunjukTkh(d.date)} oleh ${d.by}${hu > 0 ? ` (${hu} hari lalu)` : ' (hari ini)'} · ${d.items.length} produk · ${unit} unit dipulangkan ke stok</span>
+          <span class="ki-sebab"><span>${ikon('amaran')}Sebab: ${sebab}</span>${q && f.pulihQ ? h`<span>${ikon('po')}${q.no} akan kembali ke status Dihantar</span>` : ''}${d.by !== S.user.name ? h`<span>${ikon('orang')}Invois dikeluarkan oleh ${d.by}, bukan peminta</span>` : ''}</span></span>`); if (!pl) return null; const ops = [];
         for (const i of d.items) for (const a of i.allocs || []) { const b = salin(D.batches.get(a.batchId)); if (!b) continue; b.qty += a.qty; ops.push(['batches', b], gerak(b, a.qty, 'Batal invois', d.no)); }
         if (q && f.pulihQ) ops.push(['docs', { ...q, status: 'dihantar', invId: null, invNo: null }]);
         ops.push(['docs', { ...d, status: 'batal', voidReason: sebab, voidedAt: Date.now(), voidBy: S.user.name }], audit('Batal invois', `${d.no}: ${sebab}`, pl)); await DB.commit(ops); return true; } });
