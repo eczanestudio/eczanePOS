@@ -220,6 +220,7 @@ td.akt{white-space:nowrap;text-align:right}
 .panel .row>input[type=search]{width:300px;flex:none}
 .lam.kecil{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:var(--teal-muda);color:var(--teal);flex:none}.lam.kecil svg{width:16px;height:16px}
 .avatar.kecil{width:28px;height:28px;font-size:.72rem}
+table.tx td.r{white-space:nowrap}
 table.tx th{background:#f8f9fc;padding-block:.7rem}table.tx td{padding-block:.7rem}table.tx tbody tr:hover{background:#fafaff}
 @media(max-width:1180px){.empat-kpi{grid-template-columns:1fr 1fr}}
 /* Dialog */
@@ -749,8 +750,26 @@ const PAPAR = {
       <section class="panel"><h2>Papan luput 12 bulan</h2><p class="sub">Bilangan batch yang luput pada setiap bulan. Tekan untuk lihat.</p><div class="strip">${bulan.map((b, i) => { const n = sah.filter(x => x.expiry.startsWith(b.k)).length; const akhir = hariKe(tkh(new Date(now.getFullYear(), now.getMonth() + i + 1, 0))); return h`<button class="pilbiji ${n ? 'ada' : ''}" data-a="keLuput" data-id="${akhir}" aria-label="${b.n} ${b.y}: ${n} batch luput"><b>${n || '–'}</b>${b.n} ${String(b.y).slice(2)}</button>`; })}</div></section></div>`;
   },
   produk() {
-    return h`${kepala('Produk', h`${kotakCari('Cari produk atau barcode')}<button class="btn utama" data-a="borangProduk">Tambah produk</button>`)}
-      ${jadual(['Produk', 'Barcode', 'Kategori', 'Kelas', boleh('kos') ? '>Kos' : null, '>Harga', ''].filter(Boolean), cariProduk(S.q).map(p => h`<tr><td><b>${p.name}</b> ${p.strength}<div class="sub">${p.ingredients.join(', ')}</div></td><td>${p.barcode || '-'}</td><td>${p.category}</td><td>${p.cls === 'OTC' ? KELAS.OTC : tagKelas(p)} ${!p.active && h`<span class="tag">Tidak aktif</span>`}</td>${boleh('kos') && h`<td class="r">${rm(p.cost)}</td>`}<td class="r">${rm(p.price)}</td><td class="akt"><button class="btn kecil" data-a="borangProduk" data-id="${p.id}">Edit</button></td></tr>`), 'Tiada produk ditemui.')}`;
+    S.pk ||= 'Semua';
+    const semuaP = semua('products'), kos = boleh('kos');
+    const a = cariProduk(S.q).filter(p => S.pk === 'Semua' || (S.pk === 'Tidak aktif' ? !p.active : p.category === S.pk));
+    const aktif = semuaP.filter(p => p.active), racun = aktif.filter(p => p.cls !== 'OTC').length, rendah = stokRendah().length;
+    const nilai = jumlah(semua('batches'), b => b.qty * (kos ? b.cost : D.products.get(b.productId)?.price || 0));
+    const kpi = (ik, bg, wr, t, v, b) => h`<div><span class="lam" style="background:${bg};color:${wr}">${ikon(ik)}</span><div><span class="sub">${t}</span><b>${v}</b><span class="sub">${b}</span></div></div>`;
+    const WK = { Ubat: ['#eeecff', '#6c5ce7'], Suplemen: ['#e3f8d2', '#3f8a17'], 'Penjagaan diri': ['#fde7f0', '#d63384'], Peralatan: ['#dcf6f3', '#137a70'] };
+    const pil = ['Semua', ...KATEGORI, 'Tidak aktif'];
+    return h`${kepala('Products', h`<button class="btn utama" data-a="borangProduk">Tambah produk</button>`)}
+      <div class="kpi empat-kpi">${kpi('kotak', '#eeecff', '#6c5ce7', 'Produk aktif', aktif.length, `${semuaP.length - aktif.length} tidak aktif`)}${kpi('perisai', '#fff1dc', '#d9822b', 'Racun B / C', racun, 'perlu ahli farmasi')}
+        ${kpi('amaran', '#fde7f0', '#d63384', 'Stok rendah', rendah, 'bawah paras minimum')}${kpi('tunai', '#e3f8d2', '#3f8a17', kos ? 'Nilai stok (kos)' : 'Nilai stok (jualan)', rm(nilai), 'semua batch')}</div>
+      <section class="panel" style="padding:0;overflow:hidden"><div class="row" style="padding:1rem 1.2rem;border-bottom:1px solid var(--garis)"><div class="pil" style="margin:0">${pil.map(k => h`<button data-a="pkTapis" data-id="${k}" aria-pressed="${S.pk === k}">${k}</button>`)}</div><span class="grow"></span>${kotakCari('Cari produk, bahan aktif atau barcode')}</div>
+      ${a.length ? h`<table class="tx"><thead><tr><th>Produk</th><th>Barcode</th><th>Kategori</th><th>Kelas</th><th class="r">Stok</th>${kos && h`<th class="r">Kos</th><th class="r">Margin</th>`}<th class="r">Harga</th><th></th></tr></thead><tbody>${a.map(p => { const n = baki(p.id), w = WK[p.category] || WK.Ubat; return h`<tr>
+        <td><div class="row" style="flex-wrap:nowrap"><span class="lam kecil" style="background:${w[0]};color:${w[1]}">${ikon('kotak')}</span><div><b>${p.name}</b> <span class="sub">${p.strength}</span><div class="sub">${p.ingredients.join(', ') || '-'}</div></div></div></td>
+        <td class="sub" style="font-variant-numeric:tabular-nums">${p.barcode || '-'}</td><td><span class="tag" style="background:${w[0]};color:${w[1]}">${p.category}</span></td>
+        <td>${p.cls === 'OTC' ? h`<span class="tag">${KELAS.OTC}</span>` : tagKelas(p)} ${!p.active && h`<span class="tag ba">Tidak aktif</span>`}</td>
+        <td class="r"><span class="tag ${!n ? 'ba' : n <= p.min ? 'am' : 'ok'}">${n} ${p.unit}</span></td>
+        ${kos && h`<td class="r sub">${rm(p.cost)}</td><td class="r">${p.price ? ((p.price - p.cost) / p.price * 100).toFixed(0) + '%' : '-'}</td>`}
+        <td class="r"><b>${rm(p.price)}</b></td><td class="akt"><button class="btn kecil" data-a="borangProduk" data-id="${p.id}">Edit</button></td></tr>`; })}</tbody></table>` : h`<div class="kosong">Tiada produk ditemui.</div>`}
+      <div class="row sub" style="padding:.8rem 1.2rem;border-top:1px solid var(--garis)">${a.length} produk dipaparkan</div></section>`;
   },
   belian() {
     const pil = [['buka', 'Aktif'], ['draf', 'Draf'], ['tunggu', 'Menunggu barang'], ['hutang', 'Belum dibayar'], ['semua', 'Semua']];
@@ -1195,6 +1214,7 @@ const PO_AKSI = {
 };
 const A = {
   menu() { $('.app').classList.toggle('buka'); },
+  pkTapis: id => { S.pk = id; lukisLaman(); },
   tkTapis: id => { S.tk = id; lukisLaman(); },
   pergi: id => pergi(id), ruang: id => pergi(id), keluar: () => logKeluar(),
   kat(id) { S.kat = id; document.querySelectorAll('[data-a=kat]').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === id)); lukisGrid(); },
