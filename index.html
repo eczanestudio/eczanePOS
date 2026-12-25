@@ -802,6 +802,12 @@ dialog:has(.tq-kepala) .badan{gap:.75rem}.tq-sebab{display:grid;grid-template-co
 .a4x-kata{font-size:9.5px;color:#666;font-style:italic;text-align:right;padding:4px 8px 0}
 .a4x-kaki{display:flex;justify-content:space-between;gap:1rem;margin-top:18px;padding-top:8px;border-top:1px solid #e4e3ee;font-size:9.5px;color:#888}.a4x-kaki span:first-child{color:var(--ax);font-weight:600}
 .a4x .a4-cop{top:9.5rem}
+.rs{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;position:relative}.rs .l{padding:1px 0}.rs-nama{font-size:16px;letter-spacing:.02em;font-family:inherit}.rs-kecil{font-size:10px}
+.rs-tajuk{margin:6px 0;padding:3px 0;text-align:center;font-weight:700;letter-spacing:.25em;border-top:1.5px solid #000;border-bottom:1.5px solid #000}
+.rs-garis{border-top:1px dashed #000;margin:5px 0}.rs-th{font-size:10px;font-weight:700;text-transform:uppercase}.rs-item{margin:3px 0}
+.rs-jum{font-size:15px;font-weight:800;border-top:1.5px solid #000;border-bottom:1.5px solid #000;padding:4px 0!important;margin:4px 0}.rs .l.b{font-weight:700}
+.rs-jimat{margin-top:6px;text-align:center;border:1px dashed #000;padding:3px;font-weight:700}.rs-kaki{font-weight:700;margin-bottom:2px}.rs-kod{margin-top:6px;font-size:13px;letter-spacing:.2em}
+.rs-batal{position:absolute;top:40%;left:50%;transform:translate(-50%,-50%) rotate(-18deg);border:3px solid #000;padding:4px 10px;font-size:20px;font-weight:800;opacity:.35;pointer-events:none}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -1951,12 +1957,19 @@ async function bayar() {
   } catch (e) { toast(e.message, true); } finally { membayar = false; }
 }
 function resit(s) {
-  const t = tetapan();
-  return h`<div class="resit"><div class="t"><b style="font-size:15px">${t.nama}</b><br>${t.alamat}<br>${t.telefon}${t.ssm && h`<br>${t.ssm}`}</div><hr><div class="l"><span>${s.no}</span><span>${tunjukMasa(s.at)}</span></div><div>Staf: ${s.user}</div>${s.customer && h`<div>Pelanggan: ${s.customer}</div>`}<hr>
-    ${s.items.map(i => h`<div>${i.name} ${i.strength}</div><div class="l"><span>${i.qty} x ${rm(i.price)}</span><span>${rm(i.price * i.qty)}</span></div>`)}<hr>
-    ${s.discount ? h`<div class="l"><span>Diskaun</span><span>-${rm(s.discount)}</span></div>` : ''}${s.rounding ? h`<div class="l"><span>Pelarasan sen</span><span>${rm(s.rounding)}</span></div>` : ''}
-    <div class="l" style="font-size:15px"><b>Jumlah</b><b>${rm(s.total)}</b></div><div class="l"><span>${KAEDAH[s.method]}</span><span>${rm(s.received)}</span></div>${s.ref && h`<div class="l"><span>Rujukan</span><span>${s.ref}</span></div>`}${s.method === 'tunai' && h`<div class="l"><span>Baki</span><span>${rm(s.change)}</span></div>`}
-    ${s.refunds.map(r => h`<div class="l"><span>${r.void ? 'Dibatalkan' : 'Refund'} ${tunjukTkh(tkh(r.at))}</span><span>-${rm(r.amount)}</span></div>`)}<hr><div class="t">${t.kaki}</div></div>`;
+  const t = tetapan(), kasar = jumlah(s.items, i => i.price * i.qty), dskB = jumlah(s.items, i => i.price * i.qty - kiraBaris(i)), jimat = dskB + (s.discount || 0), unit = jumlah(s.items, i => i.qty), bt = s.refunds.some(r => r.void);
+  const l = (a, b, k = '') => h`<div class="l ${k}"><span>${a}</span><span>${b}</span></div>`;
+  return h`<div class="resit rs">${bt ? h`<div class="rs-batal">DIBATALKAN</div>` : ''}<div class="t"><b class="rs-nama">${t.nama}</b><div class="rs-kecil">${t.alamat}</div><div class="rs-kecil">Tel ${t.telefon}${t.ssm ? h` · ${t.ssm}` : ''}</div></div>
+    <div class="rs-tajuk">RESIT JUALAN</div>
+    ${l('No. resit', h`<b>${s.no}</b>`)}${l('Tarikh', `${tunjukTkh(tkh(s.at))} ${new Date(s.at).toTimeString().slice(0, 5)}`)}${l('Juruwang', s.user)}${s.customer ? l('Pelanggan', s.customer) : ''}
+    <div class="rs-garis"></div><div class="l rs-th"><span>Item</span><span>Jumlah</span></div>
+    ${s.items.map(i => h`<div class="rs-item"><div><b>${i.name}</b> ${i.strength}</div><div class="l"><span>${i.qty} x ${rm(i.price)}</span><span>${rm(i.price * i.qty)}</span></div>${kiraBaris(i) < i.price * i.qty ? h`<div class="l rs-kecil"><span>  Diskaun</span><span>-${rm(i.price * i.qty - kiraBaris(i))}</span></div>` : ''}</div>`)}
+    <div class="rs-garis"></div>${l(`${s.items.length} item · ${unit} unit`, '')}${l('Subtotal', rm(kasar))}${jimat ? l('Diskaun', '-' + rm(jimat)) : ''}${s.rounding ? l('Pelarasan sen', (s.rounding > 0 ? '+' : '') + rm(s.rounding)) : ''}
+    <div class="l rs-jum"><span>JUMLAH</span><span>${rm(s.total)}</span></div>
+    ${l(KAEDAH[s.method], rm(s.received ?? s.total))}${s.ref ? l('Rujukan', s.ref) : ''}${s.method === 'tunai' ? l('Baki', rm(s.change || 0), 'b') : ''}
+    ${s.refunds.length ? h`<div class="rs-garis"></div>${s.refunds.map(r => l(`${r.void ? 'Dibatalkan' : 'Refund'} ${tunjukTkh(tkh(r.at))}`, '-' + rm(r.amount)))}${l('Bersih', rm(s.total - jumlah(s.refunds, r => r.amount)), 'b')}` : ''}
+    ${jimat ? h`<div class="rs-jimat">Anda jimat ${rm(jimat)}</div>` : ''}
+    <div class="rs-garis"></div><div class="t rs-kaki">${t.kaki}</div>${/simpan resit/i.test(t.kaki || '') ? '' : h`<div class="t rs-kecil">Simpan resit ini untuk sebarang pertanyaan.</div>`}<div class="t rs-kod">*${s.no}*</div></div>`;
 }
 function cetak(s) { $('#cetak').innerHTML = resit(s); window.print(); }
 function jualanBerjaya(s) {
