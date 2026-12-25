@@ -454,9 +454,20 @@ dialog:has(.grn-senarai) .badan{display:flex;flex-direction:column}dialog:has(.g
 .grn-kad{display:grid;gap:.6rem;padding:.85rem .95rem;border:1.5px solid var(--garis);border-radius:16px}.grn-kad.grn-x{background:var(--latar);opacity:.75}
 .grn-atas{display:flex;gap:.6rem;align-items:flex-start}.grn-atas .sub{font-size:.8rem}
 .grn-medan{display:grid;grid-template-columns:150px 1fr 1fr 130px;gap:.6rem}.grn-medan .f{margin:0}.grn-medan .f>span{font-size:.85rem;font-weight:600}
-.grn-step{display:grid;grid-template-columns:36px 1fr 36px;gap:.25rem;margin-top:.3rem}.grn-step .btn{padding:0;justify-content:center;height:42px}.grn-step input{text-align:center;font-weight:700;padding:.4rem 0}
+.grn-step{display:grid;grid-template-columns:36px 1fr 36px;gap:.25rem;margin-top:.3rem}.grn-step .btn{padding:0;justify-content:center;height:42px}.grn-step input{min-width:0;width:100%;text-align:center;font-weight:700;padding:.4rem 0}
 .grn-bawah{display:flex;justify-content:space-between;align-items:center;font-size:.85rem;padding-top:.45rem;border-top:1px dashed var(--garis)}
 @media(max-width:820px){.grn-medan{grid-template-columns:1fr 1fr}.grn-medan>.f:first-child,.grn-medan>.f:last-child{grid-column:1/-1}.grn-step{grid-template-columns:48px 1fr 48px}}
+dialog:has(.po-senarai) .badan{display:flex;flex-direction:column}dialog:has(.po-senarai) .badan>*{flex:none}
+#poS{display:block;font-size:1.15rem;margin-top:.15rem}
+.po-cari{position:relative}.po-cari .ik{position:absolute;left:.85rem;top:50%;transform:translateY(-50%);color:var(--dakwat-2);display:flex}.po-cari .ik svg{width:18px;height:18px}.po-cari input{width:100%;padding-left:2.5rem;height:46px}
+.po-hasil{position:absolute;z-index:5;left:0;right:0;top:calc(100% + 4px);background:#fff;border:1px solid var(--garis);border-radius:14px;box-shadow:0 12px 30px #14122e22;padding:.3rem;max-height:280px;overflow:auto}
+.po-hasil button{display:flex;gap:.6rem;align-items:center;width:100%;text-align:left;padding:.6rem .7rem;border:0;background:none;border-radius:10px;cursor:pointer;font:inherit;color:inherit}.po-hasil button:hover,.po-hasil button:focus{background:var(--latar)}
+.po-cadang{display:flex;gap:.7rem;align-items:center;padding:.7rem .9rem;border-radius:14px;background:#fff6e5}.po-cadang .lam{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#ffe2ad;color:#a35a00;flex:none}.po-cadang svg{width:18px;height:18px}.po-cadang .sub{display:block;font-size:.8rem}
+.po-senarai{display:grid;gap:.5rem}
+.po-baris{display:grid;grid-template-columns:1fr 140px 110px 100px 36px;gap:.6rem;align-items:center;padding:.7rem .85rem;border:1.5px solid var(--garis);border-radius:14px}
+.po-nama .sub{font-size:.8rem}.po-nama .merah{color:var(--bahaya)}.po-kos{display:grid;gap:.15rem}.po-kos .sub{font-size:.72rem}.po-kos input{padding:.45rem .6rem;text-align:right}
+.po-lj{text-align:right;white-space:nowrap}.po-x{padding:0;width:36px;height:36px;justify-content:center;color:var(--dakwat-2)}
+@media(max-width:820px){.po-duo{grid-template-columns:1fr!important}#poS{font-size:1rem}.ls-kepala .sb-angka b{font-size:1.3rem}.po-baris{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 36px}.po-nama{grid-column:1/3}.po-x{grid-row:1;grid-column:3}.po-lj{grid-column:1/-1;border-top:1px dashed var(--garis);padding-top:.4rem}.po-baris .grn-step{grid-template-columns:34px minmax(0,1fr) 34px;width:100%;margin:0}.po-baris .grn-step input{flex:1;max-width:none}}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -1712,30 +1723,45 @@ async function editorPO(po) {
   let rows = po ? po.lines.map(l => ({ productId: l.productId, qty: String(l.qty), cost: (l.cost / 100).toFixed(2) })) : [];
   const baris = p => ({ productId: p.id, qty: String(Math.max(p.min * 2 - baki(p.id), 1)), cost: (p.cost / 100).toFixed(2) });
   const id = await modal({
-    tajuk: po ? `Edit ${po.no}` : 'Pesanan baharu', lebar: true, hantar: 'Simpan draf',
-    badan: h`<div class="duo"><label class="f">Pembekal<select name="supplierId" required>${sup.map(s => h`<option value="${s.id}" ${s.id === po?.supplierId ? SEL : ''}>${s.name}</option>`)}</select></label><label class="f">Nota kepada pembekal<input name="note" value="${po?.note}"></label></div>
-      <div id="baris" class="baris"></div>
-      <div class="row"><button type="button" class="btn" data-tb>Tambah produk</button><button type="button" class="btn" data-rendah>Tambah semua stok rendah</button><span class="grow"></span><span>Anggaran: <b id="pj"></b></span></div>`,
+    tajuk: po ? `Edit ${po.no}` : 'Pesanan PO baharu', lebar: true, hantar: 'Simpan draf',
+    badan: h`<div class="sb-kepala ls-kepala"><div class="grow"><span class="sub">${po ? po.no : 'No. PO ' + 'PO' + String(tetapan().po || 1).padStart(6, '0')} · draf oleh ${S.user.name}</span><b id="poS"></b></div><div class="sb-angka"><div><span class="sub">Anggaran</span><b id="pj">RM 0.00</b><span class="sub" id="pn"></span></div></div></div>
+      <div class="duo po-duo"><label class="f">Pembekal<select name="supplierId" required>${sup.map(s => h`<option value="${s.id}" ${s.id === po?.supplierId ? SEL : ''}>${s.name}</option>`)}</select></label><label class="f">Nota kepada pembekal<input name="note" value="${po?.note}" placeholder="Contoh: hantar sebelum Jumaat"></label></div>
+      <div class="po-cari"><span class="ik">${ikon('cari')}</span><input id="poQ" placeholder="Cari produk untuk ditambah…" autocomplete="off" aria-label="Cari produk"><div class="po-hasil" id="poH" hidden></div></div>
+      <div id="poR"></div>
+      <div id="baris" class="po-senarai"></div>`,
     sedia(f, d, papar) {
       const baca = () => { rows = rows.map((_, i) => ({ productId: f['p' + i].value, qty: f['q' + i].value, cost: f['c' + i].value })); };
-      const kira = () => { $('#pj', d).textContent = rm(jumlah(rows.map((_, i) => i), i => (Number(f['q' + i].value) || 0) * Math.round((Number(f['c' + i].value) || 0) * 100))); };
+      const kira = () => { let t = 0; rows.forEach((_, i) => { const v = (Number(f['q' + i].value) || 0) * Math.round((Number(f['c' + i].value) || 0) * 100); t += v; const j = $(`[data-lj="${i}"]`, d); if (j) j.textContent = rm(v); });
+        $('#pj', d).textContent = rm(t); $('#pn', d).textContent = `${rows.length} produk`; $('#poS', d).textContent = f.supplierId.selectedOptions[0]?.text || '';
+        const btn = $('footer .btn.utama', d); btn.disabled = !rows.length; btn.textContent = rows.length ? `Simpan draf · ${rm(t)}` : 'Tambah produk dahulu'; };
+      const cadang = () => { const t = stokRendah().filter(p => !rows.some(r => r.productId === p.id));
+        $('#poR', d).innerHTML = t.length ? h`<div class="po-cadang"><span class="lam">${ikon('amaran')}</span><div class="grow"><b>${t.length} produk stok rendah</b><span class="sub">${t.slice(0, 3).map(p => p.name).join(', ')}${t.length > 3 ? ` +${t.length - 3} lagi` : ''}</span></div><button type="button" class="btn kecil" data-rendah>Tambah semua</button></div>` : ''; };
       const lukisB = () => {
-        $('#baris', d).innerHTML = rows.length ? h`<div class="bhead"><span>Produk</span><span>Kuantiti</span><span>Kos seunit (RM)</span><span></span></div>${rows.map((r, i) => { const p = D.products.get(r.productId); return h`<div class="brow"><label><span class="vh">Produk baris ${i + 1}</span><select name="p${i}">${ps.map(x => h`<option value="${x.id}" ${x.id === r.productId ? SEL : ''}>${x.name} ${x.strength}</option>`)}</select><span class="sub">Baki ${baki(p.id)} ${p.unit}, minimum ${p.min}</span></label><label><span class="vh">Kuantiti ${p.name}</span><input name="q${i}" inputmode="numeric" value="${r.qty}"></label><label><span class="vh">Kos seunit ${p.name}</span><input name="c${i}" inputmode="decimal" value="${r.cost}"></label><button type="button" class="btn kecil" data-buang="${i}">Buang</button></div>`; })}`
-          : h`<p class="kosong">Belum ada produk dalam pesanan ini.</p>`;
-        kira();
+        $('#baris', d).innerHTML = rows.length ? rows.map((r, i) => { const p = D.products.get(r.productId), n = baki(p.id), rd = n <= p.min; return h`<div class="po-baris"><input type="hidden" name="p${i}" value="${r.productId}">
+          <div class="po-nama"><b>${p.name}</b> <span class="sub">${p.strength}</span><span class="sub" style="display:block">Baki <b class="${rd ? 'merah' : ''}">${n}</b> ${p.unit} · min. ${p.min}</span></div>
+          <div class="grn-step"><button type="button" class="btn" data-d="-1" data-r="${i}" aria-label="Kurang">−</button><input name="q${i}" inputmode="numeric" value="${r.qty}" aria-label="Kuantiti ${p.name}"><button type="button" class="btn" data-d="1" data-r="${i}" aria-label="Tambah">+</button></div>
+          <label class="po-kos"><span class="sub">RM / unit</span><input name="c${i}" inputmode="decimal" value="${r.cost}" aria-label="Kos seunit ${p.name}"></label>
+          <b class="po-lj" data-lj="${i}"></b><button type="button" class="btn kecil po-x" data-buang="${i}" aria-label="Buang ${p.name}">✕</button></div>`; }).join('')
+          : h`<div class="troli-kosong"><span class="lam">${ikon('kotak')}</span><h3>Belum ada produk</h3><p class="sub">Cari produk di atas atau tambah semua stok rendah.</p></div>`;
+        kira(); cadang();
       };
-      d.addEventListener('input', kira);
-      d.addEventListener('change', e => { const m = /^p(\d+)$/.exec(e.target.name); if (m) { baca(); rows[m[1]].cost = (D.products.get(rows[m[1]].productId).cost / 100).toFixed(2); lukisB(); f['p' + m[1]].focus(); } });
+      const Q = $('#poQ', d), H = $('#poH', d);
+      const tunjuk = () => { const q = Q.value.trim().toLowerCase(); if (!q) return H.hidden = true;
+        const m = ps.filter(p => `${p.name} ${p.strength} ${p.generic || ''}`.toLowerCase().includes(q)).slice(0, 6);
+        H.innerHTML = m.length ? m.map(p => h`<button type="button" data-tp="${p.id}"><span class="grow"><b>${p.name}</b> <span class="sub">${p.strength}</span></span><span class="sub">Baki ${baki(p.id)} · ${rm(p.cost)}</span>${rows.some(r => r.productId === p.id) ? h`<span class="tag ok">Ada</span>` : ''}</button>`).join('') : '<p class="sub" style="padding:.6rem">Tiada padanan.</p>'; H.hidden = false; };
+      Q.addEventListener('input', tunjuk);
+      Q.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('[data-tp]', H)?.click(); } if (e.key === 'Escape' && Q.value) { e.preventDefault(); e.stopPropagation(); Q.value = ''; H.hidden = true; } });
+      d.addEventListener('input', e => { if (e.target !== Q) kira(); });
+      f.supplierId.addEventListener('change', kira);
       d.addEventListener('click', e => {
-        if (e.target.closest('[data-tb]')) { baca(); rows.push(baris(ps.find(x => !rows.some(r => r.productId === x.id)) || ps[0])); lukisB(); f['p' + (rows.length - 1)].focus(); }
-        if (e.target.closest('[data-rendah]')) {
-          baca(); const t = stokRendah().filter(p => !rows.some(r => r.productId === p.id));
-          if (!t.length) return papar('Tiada lagi produk stok rendah untuk ditambah.');
-          papar(''); rows.push(...t.map(baris)); lukisB();
-        }
-        const b = e.target.dataset.buang; if (b != null) { baca(); rows.splice(+b, 1); lukisB(); }
+        const tp = e.target.closest('[data-tp]');
+        if (tp) { baca(); const k = rows.findIndex(r => r.productId === tp.dataset.tp); if (k >= 0) rows[k].qty = String((Number(rows[k].qty) || 0) + 1); else rows.push(baris(D.products.get(tp.dataset.tp))); Q.value = ''; H.hidden = true; lukisB(); Q.focus(); return; }
+        if (e.target.closest('[data-rendah]')) { baca(); rows.push(...stokRendah().filter(p => !rows.some(r => r.productId === p.id)).map(baris)); papar(''); lukisB(); return; }
+        const st = e.target.closest('[data-d]'); if (st) { const x = f['q' + st.dataset.r]; x.value = Math.max(1, (Number(x.value) || 0) + +st.dataset.d); kira(); return; }
+        const b = e.target.closest('[data-buang]'); if (b) { baca(); rows.splice(+b.dataset.buang, 1); lukisB(); }
+        if (!e.target.closest('.po-cari')) H.hidden = true;
       });
-      lukisB();
+      lukisB(); (po ? f.supplierId : Q).focus();
     },
     async buat(f) {
       if (!rows.length) throw Error('Tambah sekurang-kurangnya satu produk.');
