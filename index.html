@@ -371,6 +371,18 @@ dialog:has(.bt-amaran) footer .btn.bahaya{background:var(--bahaya);color:#fff;bo
 .pp-alah{display:flex;flex-wrap:wrap;gap:.25rem;margin-top:.35rem}.pp-alah .tag{font-size:.7rem}
 .pp-kosong{display:grid;gap:.2rem;padding:1.5rem;text-align:center}
 .pp-petua{font-size:.75rem;text-align:center}@media(max-width:820px){.pp-petua{display:none}}
+.pb-kepala{display:flex;gap:.8rem;align-items:center;padding:.9rem 1rem;border-radius:14px;color:#fff;background:radial-gradient(90% 120% at 100% 0,#2c2770 0,var(--botol) 70%)}
+.pb-kepala .avatar{width:46px;height:46px;font-size:1rem;flex:none}.pb-kepala .avatar svg{width:22px;height:22px}.pb-kepala b{font-size:1.05rem;display:block}.pb-kepala .sub{color:#b4b2d3;font-size:.8rem}
+.wajib{color:var(--bahaya)}
+.pb-tel{display:flex;align-items:center;border:1.5px solid var(--garis);border-radius:10px;background:#fff;overflow:hidden}.pb-tel:focus-within{border-color:var(--teal);box-shadow:0 0 0 3px #6c5ce722}
+.pb-tel i{font-style:normal;padding:0 .7rem;color:var(--dakwat-2);font-weight:650;border-right:1px solid var(--garis);align-self:stretch;display:grid;place-items:center;background:var(--latar)}.pb-tel input{border:0!important;box-shadow:none!important;outline:0;flex:1;min-width:0}
+.pb-tel i svg{width:16px;height:16px}@media(max-width:820px){.pb-duo{grid-template-columns:1fr!important}}
+.pb-dup{color:var(--amaran)!important;font-size:.78rem}
+.pb-alah{display:flex;flex-wrap:wrap;gap:.35rem;min-height:38px;align-items:center;padding:.45rem .6rem;border:1.5px dashed var(--garis);border-radius:12px;margin:.35rem 0}
+.pb-cip{display:inline-flex;align-items:center;gap:.25rem;font-size:.82rem}.pb-cip button{border:0;background:none;color:inherit;cursor:pointer;font-size:1rem;line-height:1;padding:0 .1rem}
+.pb-tambah{display:flex;gap:.4rem}.pb-tambah input{flex:1;min-width:0}
+.pb-lazim{display:flex;flex-wrap:wrap;gap:.3rem;align-items:center;margin-top:.5rem}.pb-lazim .btn{font-size:.78rem;padding:.3rem .6rem}.pb-lazim .btn.pilih{background:var(--bahaya-bg);border-color:var(--bahaya);color:var(--bahaya)}
+.f>span:first-child{font-weight:600}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -729,6 +741,7 @@ const IKON = {
   bQr: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/>',
   bDompet: '<path d="M4 7a2 2 0 0 1 2-2h12v4"/><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M16 13.5h2"/>',
   mesej: '<path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.2A8.5 8.5 0 1 1 21 12z"/><path d="M9 10.5c.5 2 2 3.5 4.5 4.5l1.3-1.3 1.9.8"/>',
+  telefon: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
   tambah: '<path d="M12 5v14M5 12h14"/>',
   semak: '<circle cx="12" cy="12" r="10"/><path d="m7.5 12.5 3 3 6-6.5"/>',
   dashboard: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
@@ -1503,12 +1516,39 @@ async function pilihPelanggan() {
   lukisTroli(); return r;
 }
 async function borangPelanggan(id) {
-  const c = D.customers.get(id);
+  const c = D.customers.get(id), lazim = [...new Set(['Penicillin', 'Sulfonamide', 'NSAID', 'Aspirin', 'Lateks', ...semua('customers').flatMap(x => x.allergies)])].slice(0, 10);
+  let alah = [...(c?.allergies || [])];
   return modal({
-    tajuk: c ? 'Edit pelanggan' : 'Pelanggan baharu', badan: h`<label class="f">Nama<input name="name" value="${c?.name}" required></label><label class="f">Telefon<input name="phone" inputmode="tel" value="${c?.phone}"></label>
-      <label class="f">Alahan, asingkan dengan koma<input name="allergies" value="${c?.allergies.join(', ')}" placeholder="Penicillin, NSAID"></label><p class="sub">Amaran hanya muncul jika ejaan sepadan dengan bahan aktif atau kumpulan alahan pada produk.</p><label class="f">Nota<textarea name="note" rows="2">${c?.note}</textarea></label>`,
+    tajuk: c ? 'Edit pelanggan' : 'Pelanggan baharu', hantar: c ? 'Simpan perubahan' : 'Simpan pelanggan',
+    badan: h`<div class="pb-kepala"><span class="avatar" id="pbAv">${c ? inisial(c.name) : ikon('orang')}</span><div><b id="pbNm">${c?.name || 'Pelanggan baharu'}</b><span class="sub">${c ? 'Kemas kini maklumat dan rekod alahan' : 'Rekod pelanggan untuk sejarah pembelian dan semakan alahan'}</span></div></div>
+      <div class="duo pb-duo"><label class="f">Nama penuh <span class="wajib">*</span><input name="name" value="${c?.name}" required autocomplete="off" placeholder="Contoh: Siti Aminah"></label>
+        <label class="f">No. telefon<span class="pb-tel"><i>${ikon('telefon')}</i><input name="phone" inputmode="tel" value="${c?.phone}" autocomplete="off" placeholder="012-345 6789"></span><span class="sub pb-dup" id="pbDup" hidden></span></label></div>
+      <div class="f"><span>Alahan ubat</span><div class="pb-alah" id="pbAl"></div>
+        <div class="pb-tambah"><input id="pbIn" placeholder="Taip alahan lain dan tekan Enter" aria-label="Tambah alahan" autocomplete="off"><button type="button" class="btn kecil" data-tambah>Tambah</button></div>
+        <div class="pb-lazim"><span class="sub">Lazim:</span>${lazim.map(x => h`<button type="button" class="btn kecil" data-lazim="${x}">${x}</button>`)}</div>
+        <p class="sub">Amaran dipaparkan di troli jika ejaan sepadan dengan bahan aktif atau kumpulan alahan pada produk.</p><input type="hidden" name="allergies"></div>
+      <label class="f">Nota (pilihan)<textarea name="note" rows="2" placeholder="Contoh: hamil, pesakit buah pinggang, ubat tetap">${c?.note}</textarea></label>`,
+    sedia(f, d) {
+      const papar = () => {
+        f.allergies.value = alah.join(', ');
+        $('#pbAl', d).innerHTML = alah.length ? alah.map((x, i) => h`<span class="tag ba pb-cip">${x}<button type="button" data-buang="${i}" aria-label="Buang ${x}">×</button></span>`).join('') : h`<span class="sub">Tiada alahan direkod</span>`;
+        f.querySelectorAll('[data-lazim]').forEach(x => x.classList.toggle('pilih', alah.some(a => a.toLowerCase() === x.dataset.lazim.toLowerCase())));
+      };
+      const tambah = v => { v = v.trim(); if (v && !alah.some(a => a.toLowerCase() === v.toLowerCase())) alah.push(v); papar(); };
+      f.name.addEventListener('input', () => { const n = f.name.value.trim(); $('#pbNm', d).textContent = n || 'Pelanggan baharu'; $('#pbAv', d).innerHTML = n ? h`${inisial(n)}` : ikon('orang'); });
+      f.phone.addEventListener('input', () => { const t = f.phone.value.replace(/\D/g, ''), sama = t.length >= 7 && semua('customers').find(x => x.id !== c?.id && x.phone.replace(/\D/g, '').endsWith(t.replace(/^6?0/, ''))); const e = $('#pbDup', d); e.hidden = !sama; if (sama) e.textContent = `No. ini sudah digunakan oleh ${sama.name}.`; });
+      $('#pbIn', d).addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); pecah(e.target.value).forEach(tambah); e.target.value = ''; } });
+      d.addEventListener('click', e => {
+        const l = e.target.closest('[data-lazim]'), bu = e.target.closest('[data-buang]');
+        if (l) { const i = alah.findIndex(a => a.toLowerCase() === l.dataset.lazim.toLowerCase()); i < 0 ? alah.push(l.dataset.lazim) : alah.splice(i, 1); papar(); }
+        if (bu) { alah.splice(+bu.dataset.buang, 1); papar(); }
+        if (e.target.closest('[data-tambah]')) { pecah($('#pbIn', d).value).forEach(tambah); $('#pbIn', d).value = ''; }
+      });
+      papar(); f.name.focus();
+    },
     async buat(f) {
-      const r = { ...(c || { id: uid(), at: Date.now() }), name: f.name.trim(), phone: f.phone.trim(), allergies: pecah(f.allergies), note: f.note.trim() };
+      pecah($('#pbIn').value).forEach(v => { if (!alah.some(a => a.toLowerCase() === v.toLowerCase())) alah.push(v); });
+      const r = { ...(c || { id: uid(), at: Date.now() }), name: f.name.trim(), phone: f.phone.trim(), allergies: alah, note: f.note.trim() };
       await DB.commit([['customers', r], audit(c ? 'Edit pelanggan' : 'Tambah pelanggan', r.name)]); return r.id;
     }
   });
