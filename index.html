@@ -1979,6 +1979,24 @@ function resit(s) {
     ${jimat ? h`<div class="rs-jimat">Anda jimat ${rm(jimat)}</div>` : ''}
     <div class="rs-garis"></div><div class="t rs-kaki">${t.kaki}</div>${/simpan resit/i.test(t.kaki || '') ? '' : h`<div class="t rs-kecil">Simpan resit ini untuk sebarang pertanyaan.</div>`}<div class="t rs-kod">*${s.no}*</div></div>`;
 }
+function resitRefund(s, x) {
+  const t = tetapan(), l = (a, b, c = '') => h`<div class="l ${c}"><span>${a}</span><span>${b}</span></div>`, k = s.refunds.findIndex(y => y.id === x.id), lain = jumlah(s.refunds.filter(y => y.id !== x.id && y.at <= x.at), y => y.amount);
+  const baris = (x.lines || []).map(ln => ({ i: s.items[ln.idx], q: ln.qty })).filter(y => y.i), no = `${s.no}-R${k + 1}`;
+  return h`<div class="resit rq rs"><div class="t"><b class="rs-nama">${t.nama}</b><div class="rs-kecil">${t.alamat}</div><div class="rs-kecil">Tel ${t.telefon}${t.ssm ? ` · ${t.ssm}` : ''}</div></div>
+    <div class="rs-tajuk">${x.void ? 'PEMBATALAN JUALAN' : 'RESIT REFUND'}</div>
+    ${l('No.', h`<b>${no}</b>`)}${l('Tarikh', `${tunjukTkh(tkh(x.at))} ${new Date(x.at).toTimeString().slice(0, 5)}`)}${l('Resit asal', h`<b>${s.no}</b>`)}${l('Tarikh jualan', tunjukTkh(tkh(s.at)))}${s.customer ? l('Pelanggan', s.customer) : ''}
+    <div class="rs-garis"></div><div class="l rs-th"><span>Item dipulangkan</span><span>Amaun</span></div>
+    ${baris.map(({ i, q }) => h`<div class="rs-item"><div><b>${i.name}</b> ${i.strength}</div><div class="l"><span>${q} x ${rm(Math.round(kiraBaris(i) / i.qty))}</span><span>-${rm(Math.round(kiraBaris(i) / i.qty * q))}</span></div></div>`)}
+    <div class="rs-garis"></div>${l(`${baris.length} item · ${jumlah(baris, y => y.q)} unit`, '')}
+    <div class="l rs-jum"><span>DIPULANGKAN</span><span>${rm(x.amount)}</span></div>
+    ${l('Cara pulangan', KAEDAH[x.method] || '-')}${l('Stok', x.restock ? 'Dipulangkan ke stok' : 'Tidak dipulangkan')}
+    <div class="rq-status"><b>SEBAB</b><span>${x.reason || '-'}</span></div>
+    ${l('Jumlah jualan asal', rm(s.total))}${lain ? l('Refund terdahulu', '-' + rm(lain)) : ''}${l('Bersih selepas ini', rm(Math.max(0, s.total - lain - x.amount)), 'b')}
+    <div class="rs-garis"></div>${l('Diproses oleh', x.by)}${x.approvedBy ? l('Diluluskan oleh', x.approvedBy) : ''}
+    <div class="rq-ttd"><div><span></span>Pelanggan</div><div><span></span>Staf</div></div>
+    <div class="rs-garis"></div><div class="t rs-kecil">Sila simpan resit ini bersama resit asal.</div><div class="t rs-kod">*${no}*</div></div>`;
+}
+function cetakRefund(s, x) { $('#cetak').innerHTML = resitRefund(s, x); window.print(); }
 function cetak(s) { $('#cetak').innerHTML = resit(s); window.print(); }
 function jualanBerjaya(s) {
   const c = D.customers.get(s.customerId), tel = (c?.phone || '').replace(/\D/g, '').replace(/^0/, '60');
@@ -2010,7 +2028,7 @@ const paparResit = (s, baru) => {
           <div><dt>Item</dt><dd>${s.items.length} item · ${jumlah(s.items, i => i.qty)} unit</dd></div>${s.method === 'tunai' ? h`<div><dt>Diterima · Baki</dt><dd>${rm(s.received)} · ${rm(s.change)}</dd></div>` : ''}
           ${s.discount ? h`<div><dt>Diskaun</dt><dd>−${rm(s.discount)}${s.discountBy ? ` · ${s.discountBy}` : ''}</dd></div>` : ''}${s.rounding ? h`<div><dt>Pelarasan sen</dt><dd>${s.rounding > 0 ? '+' : ''}${rm(s.rounding)}</dd></div>` : ''}</dl>
         ${s.refunds.length ? h`<div class="rs-sej"><b>Sejarah ${batal ? 'pembatalan' : 'refund'}</b>${s.refunds.map(x => h`<div class="rs-ev ${x.void ? 'void' : ''}"><span class="rs-dot"></span><div class="grow"><div class="row" style="justify-content:space-between"><b>${x.void ? 'Jualan dibatalkan' : 'Refund'} · ${rm(x.amount)}</b><span class="sub">${tunjukMasa(x.at)}</span></div>
-          <span class="sub">${(x.lines || []).map(l => { const i = s.items[l.idx]; return i ? `${i.name} ×${l.qty}` : ''; }).filter(Boolean).join(', ')}</span><span class="sub">${x.reason ? x.reason + ' · ' : ''}${x.by}${x.approvedBy && x.approvedBy !== x.by ? `, lulus ${x.approvedBy}` : ''} · ${KAEDAH[x.method] || ''}${x.restock ? ' · stok dipulangkan' : ''}</span></div></div>`)}</div>` : ''}
+          <span class="sub">${(x.lines || []).map(l => { const i = s.items[l.idx]; return i ? `${i.name} ×${l.qty}` : ''; }).filter(Boolean).join(', ')}</span><span class="sub">${x.reason ? x.reason + ' · ' : ''}${x.by}${x.approvedBy && x.approvedBy !== x.by ? `, lulus ${x.approvedBy}` : ''} · ${KAEDAH[x.method] || ''}${x.restock ? ' · stok dipulangkan' : ''}</span></div><button type="button" class="btn kecil" data-cetakrf="${x.id}" title="Cetak resit ${x.void ? 'pembatalan' : 'refund'}">${ikon('resit')}</button></div>`)}</div>` : ''}
         <div class="berjaya-aksi"><button type="button" class="btn utama" data-cetak>${ikon('resit')}Cetak</button><a class="btn" target="_blank" rel="noopener" href="${`https://wa.me/${tel}?text=${encodeURIComponent(teks)}`}">${ikon('mesej')}WhatsApp</a></div>
         ${(bolehRefund || bolehVoid) && h`<div class="resit-bahaya"><span class="sub">Tindakan lain</span><div class="berjaya-aksi">${bolehRefund ? h`<button type="button" class="btn" data-refund>Refund item</button>` : ''}${bolehVoid ? h`<button type="button" class="btn bahaya" data-void>Batalkan jualan</button>` : ''}</div></div>`}</aside></div>`,
     sedia(f, d) {
@@ -2020,7 +2038,7 @@ const paparResit = (s, baru) => {
       const pindah = n => { const x = sen2[i + n]; if (x) { d.close(); paparResit(x); } };
       H.addEventListener('click', e => { const t = e.target.closest('[data-pindah]'); if (t) pindah(+t.dataset.pindah); });
       d.addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if (e.key === 'ArrowLeft') pindah(-1); if (e.key === 'ArrowRight') pindah(1); if (e.key.toLowerCase() === 'p' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); cetak(s); } });
-      $('[data-cetak]', d).onclick = () => cetak(s);
+      $('[data-cetak]', d).onclick = () => cetak(s); d.addEventListener('click', e => { const b = e.target.closest('[data-cetakrf]'); if (b) cetakRefund(s, s.refunds.find(y => y.id === b.dataset.cetakrf)); });
       if ($('[data-refund]', d)) $('[data-refund]', d).onclick = () => { d.close(); refund(s); };
       if ($('[data-void]', d)) $('[data-void]', d).onclick = () => { d.close(); batalJualan(s); };
     }
@@ -2073,7 +2091,7 @@ async function refund(s) {
       return simpanRefund(s, { qtys, kaedah: f.kaedah, restock: !!f.restock, sebab: f.sebab.trim(), pelulus });
     }
   });
-  if (p != null) { toast(`Refund ${rm(p)} direkodkan.`); lukisLaman(); }
+  if (p != null) { toast(`Refund ${rm(p)} direkodkan.`); lukisLaman(); const s2 = D.sales.get(s.id), x = s2.refunds.at(-1); if (await sahkan('Cetak resit refund?', `Refund ${rm(p)} untuk ${s2.no} telah direkodkan. Cetak resit untuk diberi kepada pelanggan.`, 'Cetak')) cetakRefund(s2, x); }
 }
 async function batalJualan(s) {
   const r = await modal({
@@ -2097,7 +2115,7 @@ async function batalJualan(s) {
       return simpanRefund(s, { qtys: s.items.map(i => i.qty), kaedah: s.method, restock: true, sebab: f.sebab.trim(), isVoid: true, pelulus });
     }
   });
-  if (r != null) { toast(`${s.no} dibatalkan.`); lukisLaman(); }
+  if (r != null) { toast(`${s.no} dibatalkan.`); lukisLaman(); const s2 = D.sales.get(s.id); if (await sahkan('Cetak resit pembatalan?', `${s2.no} telah dibatalkan. Cetak resit sebagai rekod.`, 'Cetak')) cetakRefund(s2, s2.refunds.at(-1)); }
 }
 async function pilihPelanggan() {
   const stat = {}; for (const x of semua('sales')) if (x.customerId) { const t = stat[x.customerId] ??= { n: 0, akhir: 0 }; t.n++; t.akhir = Math.max(t.akhir, x.at); }
