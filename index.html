@@ -522,6 +522,11 @@ dialog:has(.el-banding) .badan{display:flex;flex-direction:column}dialog:has(.el
 .sd-ik{display:grid;place-items:center;width:32px;height:32px;flex:none;border-radius:9px;background:#eeecff;color:var(--utama)}.sd-ik svg{width:18px;height:18px}
 .sd-nota{display:grid;gap:.1rem;padding:.6rem .8rem;border-radius:12px;background:var(--latar);font-size:.88rem}
 @media(max-width:820px){.sd-hero{padding:1.2rem .9rem 1rem}.sd-hero .ok{width:46px;height:46px}.sd-hero .baki-besar{font-size:2rem}.sd-meta{font-size:.72rem}.sd-ring{grid-template-columns:1fr 1fr}.sd-th{display:none}.sd-baris{grid-template-columns:minmax(0,1fr) auto;row-gap:.25rem}.sd-baris>span.r:nth-of-type(1){display:none}.sd-baris>span.r:last-child{grid-column:1/-1}.sd-badan{padding:.8rem .9rem 0}}
+.ls-bar{display:flex;height:8px;border-radius:99px;overflow:hidden;background:var(--latar);gap:2px}.ls-bar span{display:block;height:100%}
+.ls-jadual tbody tr:hover{background:#f7f6ff}.ls-jadual td:nth-child(2){white-space:nowrap}
+@media(max-width:1440px){.ls-jadual th:nth-child(5),.ls-jadual td:nth-child(5),.ls-jadual th:nth-child(3),.ls-jadual td:nth-child(3){display:none}}
+@media(max-width:820px){.ls-jadual thead{display:none}.ls-jadual tbody tr{display:grid;grid-template-columns:1fr auto;gap:.15rem .6rem;padding:.75rem 1rem;border-bottom:1px solid var(--garis)}.ls-jadual td{padding:0!important;border:0!important}
+.ls-jadual td:nth-child(2),.ls-jadual td:nth-child(6){display:none}.ls-jadual td:nth-child(4){grid-row:1;grid-column:2}.ls-jadual td:nth-child(7){grid-row:2;grid-column:1}.ls-jadual td:nth-child(8){grid-row:2;grid-column:2}.ls-jadual td:nth-child(1){grid-row:1;grid-column:1}}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -836,6 +841,34 @@ const semakHasil = r => { const m = r.semakan, k = r.ringkasan, o = [];
   if (m.duitnow !== undefined) o.push(['DuitNow QR', m.duitnow, k.kaedah.duitnow || 0]);
   if (m.debit !== undefined || m.kredit !== undefined) o.push([`Kad (debit ${rm(m.debit || 0)} + kredit ${rm(m.kredit || 0)})`, (m.debit || 0) + (m.kredit || 0), k.kaedah.kad || 0]);
   if (m.ewallet !== undefined) o.push(['Bank transfer', m.ewallet, k.kaedah.ewallet || 0]); return o; };
+const semakStatus = x => { if (!x.semakan) return 'belum'; const m = x.semakan, g = x.ringkasan.kaedah, kad = m.debit === undefined && m.kredit === undefined ? null : (m.debit || 0) + (m.kredit || 0);
+  const c = [[m.duitnow, g.duitnow], [kad, g.kad], [m.ewallet, g.ewallet]].filter(([a]) => a !== undefined && a !== null); return c.some(([a, b]) => a !== (b || 0)) ? 'beza' : 'ok'; };
+const syifBeza = x => x.counted !== x.expected || semakStatus(x) === 'beza';
+async function laporanSyif(r, baru) {
+  const b = r.counted - r.expected;
+  const g = r.ringkasan, sm = r.semakan || {}, durasi = r.closedAt - r.openedAt;
+  const baris = Object.entries(KAEDAH).map(([kk, t]) => { const sis = kk === 'tunai' ? r.expected : g.kaedah[kk] || 0;
+    const sbn = kk === 'tunai' ? r.counted : kk === 'kad' ? (sm.debit === undefined && sm.kredit === undefined ? null : (sm.debit || 0) + (sm.kredit || 0)) : sm[kk] ?? null;
+    return { kk, t, sis, sbn, beza: sbn === null ? null : sbn - sis, nota: kk === 'tunai' ? 'Dikira dalam laci' : kk === 'kad' && sbn !== null ? `Debit ${rm(sm.debit || 0)} · Kredit ${rm(sm.kredit || 0)}` : '' }; });
+  const tidak = baris.filter(x => x.beza), belum = baris.filter(x => x.sbn === null && x.sis);
+  const IKB = { tunai: 'bTunai', kad: 'bKad', duitnow: 'bQr', ewallet: 'bDompet' };
+  const bl = b ? b : jumlah(tidak, x => x.beza), lbl = b ? (b < 0 ? 'Tunai kurang dalam laci' : 'Tunai lebih dalam laci') : tidak.length ? `Beza ${tidak.map(x => x.t).join(', ')}` : 'Semua kaedah sepadan';
+  await modal({ tajuk: baru ? 'Syif ditutup' : 'Laporan syif', hantar: baru ? 'Selesai' : 'Tutup', batal: null, lebar: true,
+    badan: h`<div class="ts-hasil sd-hero ${tidak.length ? (bl < 0 ? 'kurang' : 'lebih') : 'ok'}"><span class="ok">${ikon(tidak.length ? 'amaran' : 'semak')}</span>
+        <b>${baru ? '' : 'Laporan syif · '}${tidak.length ? `${tidak.length} kaedah tidak sepadan` : 'Syif seimbang'}</b>
+        <div class="baki-besar">${bl === 0 ? rm(0) : `${bl < 0 ? '−' : '+'}${rm(Math.abs(bl))}`}</div><span class="sub">${lbl}</span>
+        <span class="sd-meta">${r.openedBy} · ${tunjukMasa(r.openedAt)} – ${tunjukMasa(r.closedAt).split(' ').pop()} · ${Math.floor(durasi / 3600000)}j ${Math.floor(durasi / 60000) % 60}m · ditutup oleh ${r.closedBy}</span></div>
+      <div class="sd-badan"><div class="sd-ring"><div><span class="sub">Bil</span><b>${g.bil}</b></div><div><span class="sub">Jualan</span><b>${rm(g.jualan)}</b></div><div><span class="sub">Refund</span><b>${rm(g.refund)}</b></div><div><span class="sub">Tunai permulaan</span><b>${rm(r.float)}</b></div></div>
+        <div class="sd-jadual"><div class="sd-th"><span>Kaedah</span><span class="r">Sistem</span><span class="r">Sebenar</span><span class="r">Status</span></div>
+          ${baris.map(x => h`<div class="sd-baris ${x.beza ? 'beza' : x.beza === 0 ? 'ok' : ''}"><div class="row" style="flex-wrap:nowrap;gap:.6rem"><span class="sd-ik">${ikon(IKB[x.kk])}</span><div><b>${x.t}</b>${x.nota ? h`<span class="sub">${x.nota}</span>` : ''}</div></div>
+            <span class="r">${rm(x.sis)}</span><b class="r">${x.sbn === null ? '—' : rm(x.sbn)}</b>
+            <span class="r">${x.sbn === null ? h`<span class="sub">${x.sis ? 'Belum disemak' : 'Tiada transaksi'}</span>` : x.beza === 0 ? h`<span class="tag ok">✓ Sepadan</span>` : h`<span class="tag ba">${x.beza > 0 ? 'Lebih' : 'Kurang'} ${rm(Math.abs(x.beza))}</span>`}</span></div>`)}</div>
+        ${belum.length ? h`<div class="nota">${belum.map(x => x.t).join(', ')} belum disemak dengan sumber sebenar.</div>` : ''}
+        ${r.nota ? h`<div class="sd-nota"><span class="sub">Nota</span>${r.nota}</div>` : ''}
+        ${r.cash?.length ? h`<div class="sd-nota"><span class="sub">Tunai masuk / keluar</span>${r.cash.map(c => h`<div class="row" style="justify-content:space-between"><span>${c.reason} <span class="sub" style="display:inline">· ${c.by} · ${tunjukMasa(c.at).split(' ').pop()}</span></span><b>${c.amount > 0 ? '+' : ''}${rm(c.amount)}</b></div>`)}</div>` : ''}
+        <p class="sub" style="text-align:center;margin:0">${baru ? 'Laporan syif disimpan dalam Cash Management dan Audit Log.' : `Ditutup ${tunjukMasa(r.closedAt)}`}</p></div>`,
+    sedia(f, d) { d.classList.add('dlg-berjaya'); $('header', d).style.display = 'none'; } });
+}
 function kiraSyif(sy) {
   const r = { jualan: 0, bil: 0, refund: 0, kaedah: {}, tunai: sy.float };
   for (const s of semua('sales')) {
@@ -1071,6 +1104,7 @@ const PAPAR = {
     const s = syifBuka(), lama = semua('shifts').filter(x => x.closedAt).sort((a, b) => b.closedAt - a.closedAt).slice(0, 40), m = boleh('lulus');
     const k = s && kiraSyif(s), WARNA = { tunai: '#c8f03c', kad: '#8b7cff', duitnow: '#2ec4b6', ewallet: '#ff9f43' };
     const masuk = s ? jumlah(s.cash.filter(c => c.amount > 0), c => c.amount) : 0, keluar = s ? -jumlah(s.cash.filter(c => c.amount < 0), c => c.amount) : 0;
+    S.tsy ||= 'semua'; const papar = lama.filter(x => S.tsy === 'beza' ? syifBeza(x) : S.tsy === 'belum' ? semakStatus(x) === 'belum' : true);
     const beza = lama.filter(x => x.counted !== x.expected).length, bersih = jumlah(lama, x => x.counted - x.expected);
     const tempoh = s ? Math.floor((Date.now() - s.openedAt) / 6e4) : 0;
     return h`${kepala('Cash Management', s ? h`<button class="btn" data-a="tunaiGerak">Tunai masuk / keluar</button><button class="btn utama" data-a="tutupSyif">Tutup syif</button>` : h`<button class="btn utama" data-a="bukaSyif">Buka syif</button>`)}
@@ -1083,9 +1117,17 @@ const PAPAR = {
           ${s.cash.length ? h`<ul class="gerakan">${s.cash.slice().reverse().map(c => h`<li><span class="lam kecil" style="background:${c.amount < 0 ? '#fde7e4' : '#e3f8d2'};color:${c.amount < 0 ? '#b3261e' : '#3f8a17'}">${ikon(c.amount < 0 ? 'keluar' : 'gerak')}</span><div class="grow"><b>${c.reason}</b><div class="sub">${c.by} · ${tunjukMasa(c.at)}</div></div><b class="num" style="color:${c.amount < 0 ? 'var(--bahaya)' : '#2f6a12'}">${c.amount > 0 ? '+' : ''}${rm(c.amount)}</b></li>`)}</ul>`
             : h`<div class="kosong">Belum ada tunai masuk atau keluar dalam syif ini.</div>`}</section></div>`
       : h`<section class="panel row" style="padding:1.4rem"><span class="lam" style="display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:#eeecff;color:#6c5ce7">${ikon('tunai')}</span><div class="grow"><h2>Tiada syif dibuka</h2><p class="sub">Kira wang permulaan dalam laci, kemudian buka syif untuk mula menjual.</p></div><button class="btn utama" data-a="bukaSyif">Buka syif</button></section>`}
-      ${m && h`<section class="panel" style="padding:0;overflow:hidden"><div class="row" style="padding:1rem 1.2rem;border-bottom:1px solid var(--garis)"><div class="grow"><h2>Syif terdahulu</h2><p class="sub">${lama.length} syif terakhir · ${beza} ada perbezaan tunai</p></div><span class="tag ${bersih < 0 ? 'ba' : bersih > 0 ? 'am' : 'ok'}">Beza bersih ${rm(bersih)}</span></div>
-        ${lama.length ? h`<table class="tx"><thead><tr><th>Ditutup</th><th>Oleh</th><th class="r">Jualan</th><th class="r">Refund</th><th class="r">Tunai dijangka</th><th class="r">Tunai dikira</th><th class="r">Beza</th></tr></thead><tbody>${lama.map(x => h`<tr><td style="white-space:nowrap">${tunjukMasa(x.closedAt)}</td><td><div class="row" style="flex-wrap:nowrap;gap:.45rem"><span class="avatar kecil">${inisial(x.closedBy)}</span>${x.closedBy}</div></td><td class="r"><b>${rm(x.ringkasan.jualan)}</b></td><td class="r sub">${rm(x.ringkasan.refund)}</td><td class="r">${rm(x.expected)}</td><td class="r">${rm(x.counted)}</td><td class="r">${x.counted === x.expected ? h`<span class="tag ok">Tepat</span>` : h`<span class="tag ${x.counted < x.expected ? 'ba' : 'am'}">${rm(x.counted - x.expected)}</span>`}</td></tr>`)}</tbody></table>` : h`<div class="kosong">Belum ada syif yang ditutup.</div>`}</section>`}`;
-  },
+      ${m && h`<div class="kpi empat-kpi">${[['resit', '#eeecff', '#6c5ce7', 'Syif ditutup', lama.length, `${lama.length ? tunjukTkh(tkh(lama[lama.length - 1].closedAt)) + ' – kini' : '-'}`], ['tunai', '#e3f8d2', '#2f6a12', 'Jumlah jualan', rm(jumlah(lama, x => x.ringkasan.jualan)), `${jumlah(lama, x => x.ringkasan.bil)} bil`], ['amaran', '#fde7e4', '#b3261e', 'Syif ada beza', lama.filter(syifBeza).length, `${beza} beza tunai`], ['semak', bersih < 0 ? '#fde7e4' : '#fff1dc', bersih < 0 ? '#b3261e' : '#d9822b', 'Beza tunai bersih', rm(bersih), 'semua syif disenaraikan']].map(([ik, bg, wr, t, v, bw]) => h`<div><span class="lam" style="background:${bg};color:${wr}">${ikon(ik)}</span><div><span class="sub">${t}</span><b>${v}</b><span class="sub">${bw}</span></div></div>`)}</div>
+      <section class="panel" style="padding:0;overflow:hidden"><div class="row" style="padding:1rem 1.2rem;border-bottom:1px solid var(--garis)"><div class="grow"><h2>Laporan syif</h2><p class="sub">${papar.length} daripada ${lama.length} syif · tekan baris untuk laporan penuh</p></div>
+        <div class="pil" style="margin:0">${[['semua', 'Semua'], ['beza', 'Ada beza'], ['belum', 'Belum disemak']].map(([v, t]) => h`<button data-a="tapisSyif" data-id="${v}" aria-pressed="${S.tsy === v}">${t}</button>`)}</div></div>
+        ${papar.length ? h`<table class="tx ls-jadual"><thead><tr><th>Syif</th><th>Staf</th><th class="r">Bil</th><th class="r">Jualan</th><th style="width:150px">Kaedah</th><th class="r">Tunai dijangka → dikira</th><th>Semakan</th><th class="r">Beza tunai</th></tr></thead><tbody>${papar.map(x => { const g = x.ringkasan, jk = Object.values(g.kaedah).reduce((a, v) => a + Math.max(0, v), 0) || 1, sm = semakStatus(x), d = x.closedAt - x.openedAt;
+          return h`<tr data-a="lihatSyif" data-id="${x.id}" style="cursor:pointer"><td style="white-space:nowrap"><b>${tunjukTkh(tkh(x.closedAt))}</b><div class="sub">${tunjukMasa(x.openedAt).split(' ').pop()} – ${tunjukMasa(x.closedAt).split(' ').pop()} · ${Math.floor(d / 3600000)}j ${Math.floor(d / 60000) % 60}m</div></td>
+            <td><div class="row" style="flex-wrap:nowrap;gap:.45rem"><span class="avatar kecil">${inisial(x.openedBy)}</span><div>${x.openedBy}${x.closedBy !== x.openedBy ? h`<div class="sub">tutup: ${x.closedBy}</div>` : ''}</div></div></td>
+            <td class="r">${g.bil}</td><td class="r"><b>${rm(g.jualan)}</b>${g.refund ? h`<div class="sub">refund ${rm(g.refund)}</div>` : ''}</td>
+            <td><div class="ls-bar">${Object.keys(KAEDAH).map(kk => g.kaedah[kk] > 0 ? h`<span style="width:${g.kaedah[kk] / jk * 100}%;background:${WARNA[kk]}" title="${KAEDAH[kk]} ${rm(g.kaedah[kk])}"></span>` : '')}</div></td>
+            <td class="r" style="white-space:nowrap"><span class="sub" style="display:inline">${rm(x.expected)} →</span> <b>${rm(x.counted)}</b></td>
+            <td>${sm === 'ok' ? h`<span class="tag ok">✓ Sepadan</span>` : sm === 'beza' ? h`<span class="tag ba">Tidak sepadan</span>` : h`<span class="sub" style="white-space:nowrap">Belum disemak</span>`}</td>
+            <td class="r">${x.counted === x.expected ? h`<span class="tag ok">Tepat</span>` : h`<span class="tag ${x.counted < x.expected ? 'ba' : 'am'}">${x.counted > x.expected ? '+' : ''}${rm(x.counted - x.expected)}</span>`}</td></tr>`; })}</tbody></table>` : h`<div class="kosong">${lama.length ? 'Tiada syif untuk tapisan ini.' : 'Belum ada syif yang ditutup.'}</div>`}</section>`}`;  },
   stok() {
     S.sc ||= 'semua';
     const had = tetapan().luputHari, semuaP = semua('products').filter(p => p.active);
@@ -2154,28 +2196,7 @@ const A = {
         Object.assign(s, { closedAt: Date.now(), closedBy: S.user.name, counted: sen(f.kira, 'Tunai dikira'), expected: k.tunai, ringkasan: k, nota: f.nota.trim() });
         await DB.commit([['shifts', s], audit('Tutup syif', `Dijangka ${rm(s.expected)}, dikira ${rm(s.counted)}, beza ${rm(s.counted - s.expected)}.${s.semakan ? ' Semakan: ' + Object.entries(s.semakan).map(([kk, v]) => `${SEMAK.find(z => z[0] === kk)[1]} ${rm(v)}`).join(', ') + '.' : ''} ${s.nota}`)]); return s;
       } });
-    if (!r) return; lukisLaman(); const b = r.counted - r.expected, jenis = b === 0 ? 'ok' : b < 0 ? 'kurang' : 'lebih';
-    const g = r.ringkasan, sm = r.semakan || {}, durasi = r.closedAt - r.openedAt;
-    const baris = Object.entries(KAEDAH).map(([kk, t]) => { const sis = kk === 'tunai' ? r.expected : g.kaedah[kk] || 0;
-      const sbn = kk === 'tunai' ? r.counted : kk === 'kad' ? (sm.debit === undefined && sm.kredit === undefined ? null : (sm.debit || 0) + (sm.kredit || 0)) : sm[kk] ?? null;
-      return { kk, t, sis, sbn, beza: sbn === null ? null : sbn - sis, nota: kk === 'tunai' ? 'Dikira dalam laci' : kk === 'kad' && sbn !== null ? `Debit ${rm(sm.debit || 0)} · Kredit ${rm(sm.kredit || 0)}` : '' }; });
-    const tidak = baris.filter(x => x.beza), belum = baris.filter(x => x.sbn === null && x.sis);
-    const IKB = { tunai: 'bTunai', kad: 'bKad', duitnow: 'bQr', ewallet: 'bDompet' };
-    const bl = b ? b : jumlah(tidak, x => x.beza), lbl = b ? (b < 0 ? 'Tunai kurang dalam laci' : 'Tunai lebih dalam laci') : tidak.length ? `Beza ${tidak.map(x => x.t).join(', ')}` : 'Semua kaedah sepadan';
-    await modal({ tajuk: 'Syif ditutup', hantar: 'Selesai', batal: null, lebar: true,
-      badan: h`<div class="ts-hasil sd-hero ${tidak.length ? (bl < 0 ? 'kurang' : 'lebih') : 'ok'}"><span class="ok">${ikon(tidak.length ? 'amaran' : 'semak')}</span>
-          <b>${tidak.length ? `${tidak.length} kaedah tidak sepadan` : 'Syif seimbang'}</b>
-          <div class="baki-besar">${bl === 0 ? rm(0) : `${bl < 0 ? '−' : '+'}${rm(Math.abs(bl))}`}</div><span class="sub">${lbl}</span>
-          <span class="sd-meta">${r.openedBy} · ${tunjukMasa(r.openedAt)} – ${tunjukMasa(r.closedAt).split(' ').pop()} · ${Math.floor(durasi / 3600000)}j ${Math.floor(durasi / 60000) % 60}m · ditutup oleh ${r.closedBy}</span></div>
-        <div class="sd-badan"><div class="sd-ring"><div><span class="sub">Bil</span><b>${g.bil}</b></div><div><span class="sub">Jualan</span><b>${rm(g.jualan)}</b></div><div><span class="sub">Refund</span><b>${rm(g.refund)}</b></div><div><span class="sub">Tunai permulaan</span><b>${rm(r.float)}</b></div></div>
-          <div class="sd-jadual"><div class="sd-th"><span>Kaedah</span><span class="r">Sistem</span><span class="r">Sebenar</span><span class="r">Status</span></div>
-            ${baris.map(x => h`<div class="sd-baris ${x.beza ? 'beza' : x.beza === 0 ? 'ok' : ''}"><div class="row" style="flex-wrap:nowrap;gap:.6rem"><span class="sd-ik">${ikon(IKB[x.kk])}</span><div><b>${x.t}</b>${x.nota ? h`<span class="sub">${x.nota}</span>` : ''}</div></div>
-              <span class="r">${rm(x.sis)}</span><b class="r">${x.sbn === null ? '—' : rm(x.sbn)}</b>
-              <span class="r">${x.sbn === null ? h`<span class="sub">${x.sis ? 'Belum disemak' : 'Tiada transaksi'}</span>` : x.beza === 0 ? h`<span class="tag ok">✓ Sepadan</span>` : h`<span class="tag ba">${x.beza > 0 ? 'Lebih' : 'Kurang'} ${rm(Math.abs(x.beza))}</span>`}</span></div>`)}</div>
-          ${belum.length ? h`<div class="nota">${belum.map(x => x.t).join(', ')} belum disemak dengan sumber sebenar.</div>` : ''}
-          ${r.nota ? h`<div class="sd-nota"><span class="sub">Nota</span>${r.nota}</div>` : ''}
-          <p class="sub" style="text-align:center;margin:0">Laporan syif disimpan dalam Cash Management dan Audit Log.</p></div>`,
-      sedia(f, d) { d.classList.add('dlg-berjaya'); $('header', d).style.display = 'none'; } });
+    if (!r) return; lukisLaman(); await laporanSyif(r, true);
   },
   async borangPelanggan(id) { if (await borangPelanggan(id)) { toast('Pelanggan disimpan.'); lukisLaman(); } },
   sejarahPelanggan(id) {
@@ -2483,6 +2504,8 @@ const A = {
       } });
     if (hasil === 'halaman') A.keLuput(-1); else if (hasil) { toast(`${hasil} batch dilupuskan.`); lukis(); }
   },
+  tapisSyif(v) { S.tsy = v; lukisLaman(); },
+  lihatSyif(id) { laporanSyif(D.shifts.get(id), false); },
   keLuput(id) { S.luput = Number(id); pergi('luput'); },
   csv() {
     wajib('laporan'); const kos = boleh('kos');
