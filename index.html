@@ -639,6 +639,11 @@ dialog:has(.bv-kepala) .badan{display:flex;flex-direction:column;gap:.8rem}dialo
 .bv-kepala{display:flex;gap:.8rem;align-items:flex-end;padding:.9rem 1rem;border-radius:14px;color:#fff;background:radial-gradient(90% 120% at 100% 0,#5a1f2a 0,#2a1220 70%)}.bv-kepala .sub{display:block;color:#e0b8be;font-size:.78rem}.bv-kepala b{font-size:1.05rem}.bv-kepala .r{text-align:right}.bv-kepala .r b{font-size:1.45rem;color:#ffb3b0;text-decoration:line-through;text-decoration-thickness:2px}
 .bv-item{display:grid;gap:.3rem;padding:.7rem .85rem;border:1.5px solid var(--garis);border-radius:12px}.bv-item>.row{justify-content:space-between}.bv-baris{display:flex;gap:.6rem;align-items:center;font-size:.88rem;padding:.3rem 0;border-top:1px solid var(--garis)}.bv-batch{display:block;font-size:.72rem}
 .bv-sah{padding:.6rem .75rem;border-radius:10px;background:#fff4f3}
+dialog:has(.kp-kepala) .badan{display:flex;flex-direction:column;gap:.8rem}dialog:has(.kp-kepala) .badan>*{flex:none}
+.kp-kepala{display:flex;gap:.8rem;align-items:flex-end;padding:.9rem 1rem;border-radius:14px;color:#fff;background:radial-gradient(90% 120% at 100% 0,#2c2770 0,var(--botol) 70%)}.kp-kepala .sub{display:block;color:#b4b2d3;font-size:.78rem}.kp-kepala b{font-size:1.05rem}.kp-kepala .r{text-align:right}.kp-kepala .r b{font-size:1.45rem;color:#c8f03c}
+.kp-item{border:1.5px solid var(--garis);border-radius:12px;overflow:hidden}.kp-b{display:grid;grid-template-columns:minmax(0,1fr) 44px 50px 88px 92px;gap:.5rem;padding:.5rem .75rem;border-top:1px solid var(--garis);font-size:.86rem;align-items:center}.kp-b:first-child{border-top:0}.kp-b .r{text-align:right}.kp-h{background:var(--latar);font-size:.7rem;font-weight:700;text-transform:uppercase;color:var(--dakwat-2)}.kp-b.kurang{background:#fff4f3}.kp-ubah{text-decoration:line-through;color:var(--dakwat-2)}.kp-b .tag{margin-left:.3rem}
+.kp-ring{display:grid;gap:.35rem;padding:.8rem .95rem;border-radius:12px;background:var(--latar);font-size:.9rem}.kp-ring .row{justify-content:space-between}.kp-tot{border-top:1px solid var(--garis);padding-top:.45rem}.kp-tot b{font-size:1.2rem;color:var(--teal)}.kp-ring p{margin:.2rem 0 0;font-size:.78rem}
+@media(max-width:600px){.kp-b{grid-template-columns:minmax(0,1fr) 34px 40px 0 80px}.kp-b>span:nth-child(4){display:none}}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -3081,12 +3086,31 @@ Object.assign(A, {
       }); } });
   },
   async dokKePos(id) {
-    const d = D.docs.get(id);
-    if (S.troli.items.length && !await sahkan('Gantikan troli semasa?', 'Item dalam troli sekarang akan dibuang dan diganti dengan item sebut harga ini.', 'Gantikan')) return;
-    const tr = trolibaru(); tr.items = d.items.map(i => ({ productId: i.productId, qty: i.qty })); tr.customerId = d.customerId;
-    const asli = jumlah(d.items, i => (D.products.get(i.productId)?.price || i.price) * i.qty), beza = asli - d.total;
-    if (beza > 0) tr.diskaun = { jenis: 'RM', nilai: beza, sebab: 'Sebut harga ' + d.no };
-    S.troli = tr; await DB.commit([['docs', { ...d, status: 'diterima' }], audit('Sebut harga dijual di POS', d.no)]); pergi('jualan'); toast(`${d.no} dimuatkan ke troli.`);
+    const d = D.docs.get(id), st = dokStatus(d), ada = S.troli.items.length;
+    const baris = d.items.map(i => { const p = D.products.get(i.productId), sk = p ? baki(p.id) : 0; return { i, p, sk, kini: p?.price ?? i.price, kurang: !p || !p.active || sk < i.qty }; });
+    const asli = jumlah(baris, x => x.kini * x.i.qty), beza = asli - d.total, kurang = baris.filter(x => x.kurang);
+    const r = await modal({ tajuk: 'Jual di POS', hantar: `Muat ke troli · ${rm(d.total)}`,
+      badan: h`<div class="kp-kepala"><div class="grow"><span class="sub">${d.no} · sah hingga ${tunjukTkh(d.validUntil)}</span><b>${d.cust.company || d.cust.name}</b>${d.customerId ? '' : h`<span class="sub">Prospek tanpa rekod, jualan akan direkod tanpa pelanggan</span>`}</div><div class="r"><span class="sub">Harga sebut</span><b>${rm(d.total)}</b></div></div>
+        ${st === 'luput' ? h`<div class="nota">Sebut harga ini sudah luput pada ${tunjukTkh(d.validUntil)}. Pastikan harga masih dipersetujui.</div>` : ''}
+        <div class="kp-item"><div class="kp-b kp-h"><span>Item</span><span class="r">Qty</span><span class="r">Stok</span><span class="r">Harga POS</span><span class="r">Harga sebut</span></div>
+          ${baris.map(x => h`<div class="kp-b ${x.kurang ? 'kurang' : ''}"><span><b>${x.i.name}</b> <span class="sub">${x.i.strength}</span>${!x.p || !x.p.active ? h`<span class="tag ba">Tidak aktif</span>` : ''}</span><span class="r">${x.i.qty}</span><span class="r ${x.sk < x.i.qty ? 'dk-merah' : ''}">${x.sk}</span>
+            <span class="r ${x.kini !== x.i.price ? 'kp-ubah' : ''}">${rm(x.kini * x.i.qty)}</span><b class="r">${rm(kiraBaris(x.i))}</b></div>`)}</div>
+        <div class="kp-ring"><div class="row"><span>Subtotal harga POS semasa</span><span>${rm(asli)}</span></div>
+          <div class="row"><span>Diskaun sebut harga</span><span>${beza > 0 ? `−${rm(beza)}` : '-'}</span></div>
+          <div class="row kp-tot"><span>Perlu dibayar di POS</span><b>${rm(beza >= 0 ? d.total : asli)}</b></div>
+          ${beza < 0 ? h`<p class="sub">Harga POS sekarang lebih rendah daripada sebut harga, jadi harga POS digunakan.</p>` : beza > 0 ? h`<p class="sub">Beza harga dimasukkan sebagai diskaun troli dengan sebab "Sebut harga ${d.no}". Jika melebihi had staf, PIN manager diperlukan semasa bayaran.</p>` : ''}</div>
+        ${kurang.length ? h`<div class="lp-amaran">${kurang.length} item tidak cukup stok atau tidak aktif. Kurangkan kuantiti atau terima stok dahulu.</div>` : ''}
+        ${ada ? h`<div class="f"><span>Troli semasa ada ${ada} item</span><div class="dk-tog" role="radiogroup"><label><input type="radio" name="mod" value="ganti" checked>Gantikan troli</label><label><input type="radio" name="mod" value="tambah">Tambah ke troli</label></div></div>` : ''}
+        <label class="pe-cek"><input type="checkbox" name="terima" checked><span>Tandakan ${d.no} sebagai <b>Diterima</b></span></label>`,
+      sedia(f, dl) { const btn = $('footer .btn.utama', dl); if (kurang.length) { btn.disabled = true; btn.textContent = 'Stok tidak mencukupi'; } },
+      buat(f) { return { mod: f.mod || 'ganti', terima: !!f.terima }; } });
+    if (!r) return;
+    const tr = r.mod === 'tambah' ? S.troli : trolibaru();
+    for (const x of baris) { const e = tr.items.find(i => i.productId === x.i.productId); e ? e.qty += x.i.qty : tr.items.push({ productId: x.i.productId, qty: x.i.qty }); }
+    if (d.customerId) tr.customerId = d.customerId;
+    if (beza > 0) tr.diskaun = { jenis: 'RM', nilai: beza + (r.mod === 'tambah' && S.troli.diskaun?.jenis === 'RM' ? S.troli.diskaun.nilai : 0), sebab: 'Sebut harga ' + d.no };
+    S.troli = tr; if (r.terima) await DB.commit([['docs', { ...d, status: 'diterima' }], audit('Sebut harga dijual di POS', d.no)]);
+    pergi('jualan'); toast(`${d.no} dimuatkan ke troli.`);
   },
   async bayarInvois(id) {
     const d = D.docs.get(id), baki = dokBaki(d), dib = dokBayar(d), hk = hariKe(d.dueDate), pct = Math.round(dib / d.total * 100);
