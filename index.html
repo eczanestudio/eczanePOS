@@ -760,6 +760,10 @@ dialog:has(.tq-kepala) .badan{gap:.75rem}.tq-sebab{display:grid;grid-template-co
 .ts-langkah .siap{background:#e3f8d2;color:#2f6a12}.ts-langkah .siap i{background:#3fb950;border-color:#3fb950;color:#fff}
 .ts-agih{display:grid;grid-template-columns:1fr auto;gap:.7rem;align-items:end;padding:.7rem .8rem;border-radius:12px;background:#f4f3ff}.ts-agih label{display:grid;gap:.25rem}.ts-agih .sub{font-size:.74rem}.ts-agih>div{text-align:right}.ts-agih b{display:block;font-size:1.15rem;color:var(--teal)}
 @media(max-width:600px){.ts-agih{grid-template-columns:1fr}.ts-agih>div{text-align:left}}
+.ls-dua{display:grid;grid-template-columns:1fr 1fr;gap:.7rem}.ls-aliran .row{justify-content:space-between;font-size:.84rem;padding:.12rem 0}.ls-aliran .ls-tot{border-top:1px dashed var(--garis);margin-top:.25rem;padding-top:.35rem}.ls-serah{color:var(--teal)}
+.ls-jam{display:flex;gap:3px;align-items:flex-end;height:96px;margin-top:.5rem}.ls-jam span{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%}.ls-jam i{display:block;width:100%;background:#dcd8ff;border-radius:4px 4px 1px 1px;max-height:calc(100% - 14px)}.ls-jam i.pk{background:var(--teal)}.ls-jam em{font-style:normal;font-size:.6rem;color:var(--dakwat-2);height:14px}
+.ls-cek{display:flex;flex-wrap:wrap;gap:.3rem;margin-top:.3rem}
+@media(max-width:600px){.ls-dua{grid-template-columns:1fr}}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -1116,6 +1120,9 @@ async function laporanSyif(r, baru) {
     return { kk, t, sis, sbn, beza: sbn === null ? null : sbn - sis, nota: kk === 'tunai' ? 'Dikira dalam laci' : kk === 'kad' && sbn !== null ? `Debit ${rm(sm.debit || 0)} · Kredit ${rm(sm.kredit || 0)}` : '' }; });
   const tidak = baris.filter(x => x.beza), belum = baris.filter(x => x.sbn === null && x.sis);
   const IKB = { tunai: 'bTunai', kad: 'bKad', duitnow: 'bQr', ewallet: 'bDompet' };
+  const ms = jumlah((r.cash || []).filter(c => c.amount > 0), c => c.amount), kl = -jumlah((r.cash || []).filter(c => c.amount < 0), c => c.amount), tnJ = r.expected - r.float - ms + kl;
+  const jual = semua('sales').filter(x => x.shiftId === r.id), jamM = {}; jual.forEach(x => { const j = new Date(x.at).getHours(); jamM[j] = (jamM[j] || 0) + x.total; });
+  const jamL = Object.keys(jamM).map(Number), j0 = jamL.length ? Math.min(...jamL) : 0, j1 = jamL.length ? Math.max(...jamL) : 0, jMax = Math.max(1, ...Object.values(jamM)), puncak = jamL.sort((a, b) => jamM[b] - jamM[a])[0];
   const bl = b ? b : jumlah(tidak, x => x.beza), lbl = b ? (b < 0 ? 'Tunai kurang dalam laci' : 'Tunai lebih dalam laci') : tidak.length ? `Beza ${tidak.map(x => x.t).join(', ')}` : 'Semua kaedah sepadan';
   await modal({ tajuk: baru ? 'Syif ditutup' : 'Laporan syif', hantar: baru ? 'Selesai' : 'Tutup', batal: null, lebar: true,
     badan: h`<div class="ts-hasil sd-hero ${tidak.length ? (bl < 0 ? 'kurang' : 'lebih') : 'ok'}"><span class="ok">${ikon(tidak.length ? 'amaran' : 'semak')}</span>
@@ -1128,6 +1135,12 @@ async function laporanSyif(r, baru) {
             <span class="r">${rm(x.sis)}</span><b class="r">${x.sbn === null ? '—' : rm(x.sbn)}</b>
             <span class="r">${x.sbn === null ? h`<span class="sub">${x.sis ? 'Belum disemak' : 'Tiada transaksi'}</span>` : x.beza === 0 ? h`<span class="tag ok">✓ Sepadan</span>` : h`<span class="tag ba">${x.beza > 0 ? 'Lebih' : 'Kurang'} ${rm(Math.abs(x.beza))}</span>`}</span></div>`)}</div>
         ${belum.length ? h`<div class="nota">${belum.map(x => x.t).join(', ')} belum disemak dengan sumber sebenar.</div>` : ''}
+        <div class="ls-dua"><div class="sd-nota ls-aliran"><span class="sub">Aliran tunai laci</span>
+          <div class="row"><span>Tunai permulaan</span><b>${rm(r.float)}</b></div><div class="row"><span>Tunai bersih jualan & invois</span><b>+${rm(tnJ)}</b></div>${ms ? h`<div class="row"><span>Tunai masuk</span><b>+${rm(ms)}</b></div>` : ''}${kl ? h`<div class="row"><span>Tunai keluar</span><b>−${rm(kl)}</b></div>` : ''}
+          <div class="row ls-tot"><span>Dijangka</span><b>${rm(r.expected)}</b></div><div class="row"><span>Dikira</span><b>${rm(r.counted)}</b></div>
+          ${r.tinggal !== undefined ? h`<div class="row ls-tot"><span>Tinggal dalam laci</span><b>${rm(r.tinggal)}</b></div><div class="row"><span>Diserah / disimpan</span><b class="ls-serah">${rm(r.counted - r.tinggal)}</b></div>` : ''}</div>
+          ${jamL.length ? h`<div class="sd-nota"><span class="sub">Jualan ikut jam · puncak ${String(puncak).padStart(2, '0')}:00</span><div class="ls-jam">${Array.from({ length: j1 - j0 + 1 }, (_, i) => j0 + i).map(j => h`<span title="${j}:00 · ${rm(jamM[j] || 0)}"><i style="height:${Math.max(3, (jamM[j] || 0) / jMax * 100)}%" class="${j === puncak ? 'pk' : ''}"></i><em>${j}</em></span>`)}</div></div>` : ''}</div>
+        ${r.notaBuka || r.semakBuka?.length ? h`<div class="sd-nota"><span class="sub">Semasa buka syif</span>${r.notaBuka ? h`<div>${r.notaBuka}</div>` : ''}${r.semakBuka?.length ? h`<div class="ls-cek">${r.semakBuka.map(x => h`<span class="tag ok">✓ ${x}</span>`)}</div>` : ''}</div>` : ''}
         ${r.nota ? h`<div class="sd-nota"><span class="sub">Nota</span>${r.nota}</div>` : ''}
         ${r.cash?.length ? h`<div class="sd-nota"><span class="sub">Tunai masuk / keluar</span>${r.cash.map(c => h`<div class="row" style="justify-content:space-between"><span>${c.reason} <span class="sub" style="display:inline">· ${c.by} · ${tunjukMasa(c.at).split(' ').pop()}</span></span><b>${c.amount > 0 ? '+' : ''}${rm(c.amount)}</b></div>`)}</div>` : ''}
         <button type="button" class="btn sd-cetak" data-cetak-syif>${ikon('resit')}Cetak ringkasan syif</button>
