@@ -292,7 +292,7 @@ table.tx th{background:#f8f9fc;padding-block:.7rem}table.tx td{padding-block:.7r
 .troli-kosong kbd{display:inline-block;min-width:54px;text-align:center;margin:0 .4rem 0 0;padding:.05rem .4rem;border:1px solid var(--garis);border-radius:6px;background:#f6f7fb;opacity:1;font-size:.78rem;color:var(--dakwat)}
 .jumlah .btn.utama:disabled{background:#ffffff14;border-color:#ffffff1f;color:#9b99bd;opacity:1}
 .jumlah .btn:disabled{opacity:.45}
-.ada-tahan{position:relative}.lencana-tahan{font-style:normal;margin-left:.4rem;display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 .35rem;border-radius:10px;background:#ffc14d;color:#4a2a00;font-size:.75rem;font-weight:800}
+
 .bayar-grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:1.2rem}
 .bayar-ringkas{background:var(--latar);border-radius:16px;padding:1rem;display:flex;flex-direction:column;gap:.5rem}
 .bayar-ringkas .row{justify-content:space-between;flex-wrap:nowrap}
@@ -570,6 +570,7 @@ dialog:has(.sj-kepala) .badan{display:flex;flex-direction:column;gap:.9rem}dialo
 .pc-sej{justify-self:start;align-self:flex-start;gap:.4rem}.pc-sej svg{width:15px;height:15px}
 .dk-pantas .btn{min-width:0;display:grid;gap:.1rem;padding:.45rem .3rem;line-height:1.2}.dk-pantas .btn span{font-size:.7rem;font-weight:500;color:var(--dakwat-2)}.dk-pantas .btn.dk-kunci{border-style:dashed}
 .dk-sebab{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.35rem}.dk-sebab label{margin:0!important;display:inline-flex!important;padding:.4rem .75rem!important;border:1.5px solid var(--garis);border-radius:999px;font-size:.82rem;cursor:pointer;background:#fff}.dk-sebab input{position:absolute;opacity:0;pointer-events:none}.dk-sebab label:has(:checked){border-color:var(--utama);background:#eeecff;color:var(--utama);font-weight:600}
+.tiga.dk-satu{grid-template-columns:1fr}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -1134,7 +1135,6 @@ function lukisLogin() {
 }
 async function logKeluar(sebab = '') {
   const ops = [audit('Log keluar', sebab)];
-  if (S.troli.items.length) ops.push(rekodTahan('Ditahan semasa log keluar'));
   await DB.commit(ops);
   document.querySelectorAll('dialog').forEach(d => d.close());
   S.troli = trolibaru(); simpanTroli(); S.user = null; lukis();
@@ -1146,9 +1146,9 @@ async function logKeluar(sebab = '') {
 const PAPAR = {
   jualan(el) {
     const sy = syifBuka(), rendah = stokRendah().length;
-    el.innerHTML = h`<section class="katalog">${kepala('Point of Sale', h`<button class="btn" data-a="senaraiTahan">Bil ditahan${D.held.size ? ` (${D.held.size})` : ''}</button>${sy ? h`<button class="btn utama" data-a="pergi" data-id="syif">Syif dibuka</button>` : h`<button class="btn utama" data-a="bukaSyif">Buka syif</button>`}`)}
+    el.innerHTML = h`<section class="katalog">${kepala('Point of Sale', h`${sy ? h`<button class="btn utama" data-a="pergi" data-id="syif">Syif dibuka</button>` : h`<button class="btn utama" data-a="bukaSyif">Buka syif</button>`}`)}
       <div class="kpi"><div><span class="lam" style="background:#eeecff;color:#6c5ce7">${ikon('jam')}</span><div><span class="sub">Syif</span><b>${sy ? 'Dibuka' : 'Ditutup'}</b><span class="sub">${sy ? 'oleh ' + sy.openedBy : 'Buka untuk menjual'}</span></div></div>
-        <div><span class="lam" style="background:#e3f8d2;color:#3f8a17">${ikon('resit')}</span><div><span class="sub">Bil ditahan</span><b>${D.held.size}</b><span class="sub">menunggu disambung</span></div></div>
+        <div><span class="lam" style="background:#e3f8d2;color:#3f8a17">${ikon('resit')}</span><div><span class="sub">Bil hari ini</span><b>${semua('sales').filter(x => tkh(x.at) === tkh(Date.now())).length}</b><span class="sub">transaksi</span></div></div>
         <div><span class="lam" style="background:#fde7f0;color:#d63384">${ikon('amaran')}</span><div><span class="sub">Stok rendah</span><b>${rendah}</b><span class="sub">produk bawah minimum</span></div></div></div>
       <div class="cariwrap">${ikon('cari')}<input class="cari" id="cari" type="search" autocomplete="off" placeholder="Imbas barcode atau cari ubat (F2)" aria-label="Imbas barcode atau cari ubat"></div>
       <div class="pil">${['Semua', ...katSenarai()].map(k => h`<button data-a="kat" data-id="${k}" aria-pressed="${S.kat === k}">${k}</button>`)}</div><div class="grid" id="grid"></div></section>
@@ -1534,7 +1534,7 @@ const simpanTroli = () => sessionStorage.setItem('troli', JSON.stringify(S.troli
 function lukisTroli() {
   simpanTroli();
   const el = $('#troli'); if (!el) return;
-  const t = S.troli, k = kira(), c = D.customers.get(t.customerId), tahan = D.held.size, sy = syifBuka();
+  const t = S.troli, k = kira(), c = D.customers.get(t.customerId), sy = syifBuka();
   const skrol = $('.senarai', el)?.scrollTop || 0;
   const unit = jumlah(t.items, i => i.qty), ada = t.items.length;
   el.innerHTML = h`<div class="troli-kepala"><div class="grow"><h2>Bil semasa</h2><span class="sub">${ada ? `${ada} item · ${unit} unit` : 'Belum ada item'}</span></div>${ada ? h`<button class="btn kecil" data-a="kosongkanTroli">Kosongkan</button>` : ''}</div>
@@ -1544,14 +1544,14 @@ function lukisTroli() {
     <div class="senarai">${ada ? t.items.map(i => { const p = D.products.get(i.productId), x = konflikAlahan(p, c); return h`<div class="item"><div><b>${p.name}</b> <span class="sub">${p.strength}</span><div>${p.lokasi ? h`<span class="lok">${ikon('kotak')}${p.lokasi}</span>` : ''} ${tagKelas(p)} ${x.length ? h`<span class="tag ba">Konflik alahan: ${x.join(', ')}</span>` : ''}</div></div><b class="num">${rm(p.price * i.qty)}</b>
       <div class="qty"><button data-a="qty" data-id="${p.id}" data-n="-1" aria-label="Kurangkan ${p.name}">−</button><input data-qty="${p.id}" inputmode="numeric" value="${i.qty}" aria-label="Kuantiti ${p.name}"><button data-a="qty" data-id="${p.id}" data-n="1" aria-label="Tambah ${p.name}">+</button></div><button class="btn kecil" data-a="buang" data-id="${p.id}" aria-label="Buang ${p.name}">Buang</button></div>`; })
       : h`<div class="troli-kosong"><span class="lam">${ikon('troli')}</span><h3>Troli kosong</h3><ul><li><kbd>Imbas</kbd> barcode produk</li><li><kbd>F2</kbd> cari nama ubat atau bahan aktif</li><li><kbd>Ketuk</kbd> kad produk di sebelah</li></ul>
-        ${tahan ? h`<button class="btn" data-a="senaraiTahan">Sambung bil ditahan (${tahan})</button>` : ''}</div>`}</div>
+</div>`}</div>
     <div class="jumlah">${!sy && h`<div class="nota row" style="margin-bottom:.7rem"><span class="grow">Syif belum dibuka.</span><button class="btn kecil" data-a="bukaSyif">Buka syif</button></div>`}
       ${ada ? h`<div class="row sub"><span>${ada} item · ${unit} unit</span><span class="num">Subtotal ${rm(k.subtotal)}</span></div>` : ''}
       ${k.diskaun ? h`<div class="row sub"><span>Diskaun ${k.peratus.toFixed(1)}%</span><span class="num">-${rm(k.diskaun)}</span></div>` : ''}
       <div class="row"><b>Jumlah</b><span class="besar">${rm(k.total)}</span></div>
       ${ada && bundar5(k.total) !== k.total ? h`<div class="row sub bundar"><span>Dibundarkan ke 5 sen terhampir</span><span class="num">${rm(bundar5(k.total))}</span></div>` : ''}
       <button class="btn utama bayar" data-a="bayar" ${ada ? '' : new Raw('disabled')}>${ada ? h`Bayar ${rm(bundar5(k.total))}<kbd>F9</kbd>` : 'Tambah item untuk bayar'}</button>
-      <div class="tiga"><button class="btn" data-a="diskaun" ${ada ? '' : new Raw('disabled')}>Diskaun</button><button class="btn" data-a="tahan" ${ada ? '' : new Raw('disabled')}>Tahan<kbd>F8</kbd></button><button class="btn ${tahan ? 'ada-tahan' : ''}" data-a="senaraiTahan">Ditahan${tahan ? h`<i class="lencana-tahan">${tahan}</i>` : ''}</button></div></div>`;
+      <div class="tiga dk-satu"><button class="btn" data-a="diskaun" ${ada ? '' : new Raw('disabled')}>Diskaun</button></div></div>`;
   $('.senarai', el).scrollTop = skrol;
 }
 
@@ -1567,7 +1567,6 @@ function ubahQty(pid, qty) {
   lukisTroli();
 }
 const tambahItem = pid => ubahQty(pid, (S.troli.items.find(i => i.productId === pid)?.qty || 0) + 1);
-const rekodTahan = nota => ['held', { id: uid(), at: Date.now(), by: S.user.name, nota, troli: { ...salin(S.troli), semakan: null } }];
 
 let membayar = false;
 async function bayar() {
@@ -2190,43 +2189,6 @@ const A = {
     if (!await sahkan('Kosongkan troli?', 'Semua item dan diskaun dalam bil semasa akan dibuang. Pelanggan yang dipilih dikekalkan.', 'Kosongkan', true)) return;
     S.troli = { ...trolibaru(), customerId: S.troli.customerId }; lukisTroli(); lukisGrid();
   },
-  async tahan() {
-    if (!S.troli.items.length) return toast('Tiada item untuk ditahan.', true);
-    const t = S.troli, k = kira(), c = D.customers.get(t.customerId);
-    const ok = await modal({ tajuk: 'Tahan bil', hantar: `Tahan bil · ${rm(k.total)}`,
-      badan: h`<div class="bs-kepala"><span class="lam">${ikon('jam')}</span><div><b>${c?.name || 'Pelanggan biasa'}</b><span class="sub">${t.items.length} item · ${jumlah(t.items, i => i.qty)} unit · ${rm(k.total)}</span></div></div>
-        <div class="bh-item">${t.items.map(i => { const p = D.products.get(i.productId); return h`<div class="row"><span class="grow">${p.name} <span class="sub">× ${i.qty}</span></span><span class="num">${rm(p.price * i.qty)}</span></div>`; })}</div>
-        <div><b>Nota (pilihan)</b><div class="rf-cip">${['Pelanggan ambil dompet', 'Tunggu ahli farmasi', 'Tambah item lagi', 'Pelanggan buat panggilan'].map(x => h`<button type="button" class="btn kecil" data-sebab="${x}">${x}</button>`)}</div><input name="nota" placeholder="Pilih di atas atau tulis nota" aria-label="Nota"></div>
-        <p class="sub">Bil disimpan dan troli dikosongkan untuk pelanggan seterusnya. Buka semula melalui butang Ditahan.</p>`,
-      sedia(f) { f.addEventListener('click', e => { const sb = e.target.closest('[data-sebab]'); if (sb) { f.nota.value = sb.dataset.sebab; f.querySelectorAll('[data-sebab]').forEach(x => x.classList.toggle('pilih', x === sb)); } }); },
-      async buat(f) { await DB.commit([rekodTahan(f.nota.trim())]); return true; } });
-    if (ok) { S.troli = trolibaru(); lukisTroli(); toast('Bil ditahan.'); }
-  },
-  async senaraiTahan() {
-    const umur = t => { const m = Math.floor((Date.now() - t) / 60000); return m < 1 ? 'baru sahaja' : m < 60 ? `${m} min lalu` : m < 1440 ? `${Math.floor(m / 60)} jam lalu` : `${Math.floor(m / 1440)} hari lalu`; };
-    const sibuk = S.troli.items.length;
-    await modal({
-      tajuk: `Bil ditahan${D.held.size ? ` (${D.held.size})` : ''}`, hantar: '', batal: 'Tutup',
-      badan: D.held.size ? h`${sibuk ? h`<div class="nota">Troli semasa ada item. Selesaikan atau tahan bil semasa sebelum menyambung bil lain.</div>` : ''}<div class="bh-senarai">${semua('held').sort((a, b) => b.at - a.at).map(x => {
-          const c = D.customers.get(x.troli.customerId), ps = x.troli.items.map(i => [D.products.get(i.productId), i.qty]).filter(([p]) => p), tot = jumlah(ps, ([p, q]) => p.price * q), lama = Date.now() - x.at > 3600000;
-          return h`<div class="bh-kad"><div class="bh-atas"><span class="avatar">${c ? inisial(c.name) : ikon('orang')}</span><div class="grow"><b>${c?.name || 'Pelanggan biasa'}</b><span class="sub">${x.by} · <span class="${lama ? 'merah' : ''}">${umur(x.at)}</span></span></div><b class="bh-jum">${rm(tot)}</b></div>
-            <div class="bh-prod">${ps.slice(0, 3).map(([p, q]) => h`<span class="tag">${p.name} × ${q}</span>`)}${ps.length > 3 ? h`<span class="tag">+${ps.length - 3} lagi</span>` : ''}</div>
-            ${x.nota ? h`<div class="bh-nota">“${x.nota}”</div>` : ''}
-            <div class="bh-aksi"><button type="button" class="btn kecil" data-buang="${x.id}">Padam</button><button type="button" class="btn kecil utama" data-buka="${x.id}" ${sibuk ? new Raw('disabled') : ''}>Sambung bil</button></div></div>`; })}</div>`
-        : h`<div class="troli-kosong"><span class="lam">${ikon('jam')}</span><h3>Tiada bil ditahan</h3><p class="sub">Tekan Tahan (F8) dalam troli untuk menyimpan bil sementara.</p></div>`,
-      sedia(f, d, papar) {
-        d.addEventListener('click', async e => {
-          const bt = e.target.closest('[data-buka],[data-buang]'); if (!bt) return; const { buka, buang } = bt.dataset;
-          if (buka && S.troli.items.length) return papar('Selesaikan atau tahan bil semasa dahulu.');
-          const x = D.held.get(buka || buang); if (!x) return;
-          if (buang) { if (bt.dataset.sah !== '1') { bt.dataset.sah = '1'; bt.textContent = 'Sahkan padam'; bt.classList.add('bahaya'); return; } }
-          try { await DB.commit([['held', null, x.id], ...(buang ? [audit('Padam bil ditahan', `${x.troli.items.length} produk`)] : [])]); } catch (err) { return papar(err.message); }
-          if (buka) S.troli = x.troli; d.close();
-        });
-      }
-    }); lukisTroli(); if (S.laman === 'jualan') lukisGrid?.();
-  },
-  lihatJualan: id => paparResit(D.sales.get(id)),
   async bukaSyif() {
     if (syifBuka()) return true;
     const lepas = semua('shifts').filter(x => x.closedAt).sort((a, b) => b.closedAt - a.closedAt)[0], awal = lepas?.float ?? 10000;
@@ -2296,7 +2258,7 @@ const A = {
     } }); if (ok) { toast('Tunai direkodkan.'); lukisLaman(); }
   },
   async tutupSyif() {
-    if (S.troli.items.length) return toast('Selesaikan atau tahan bil semasa sebelum menutup syif.', true);
+    if (S.troli.items.length) return toast('Selesaikan atau kosongkan bil semasa sebelum menutup syif.', true);
     const sy = syifBuka(), k0 = kiraSyif(sy), lama = Date.now() - sy.openedAt, jam = `${Math.floor(lama / 3600000)}j ${Math.floor(lama / 60000) % 60}m`;
     const masuk = jumlah(sy.cash.filter(c => c.amount > 0), c => c.amount), keluar = -jumlah(sy.cash.filter(c => c.amount < 0), c => c.amount);
     const r = await modal({ tajuk: 'Tutup syif', hantar: 'Tutup syif', lebar: true,
@@ -2798,7 +2760,7 @@ let aktif = Date.now();
 setInterval(() => { if (S.user && Date.now() - aktif > 15 * 6e4) logKeluar('Tiada aktiviti 15 minit').catch(x => toast(x.message, true)); }, 15000);
 addEventListener('keydown', e => {
   if (!S.user || S.laman !== 'jualan') return;
-  const f = { F2: () => { $('#cari').focus(); $('#cari').select(); }, F4: pilihPelanggan, F8: A.tahan, F9: bayar }[e.key];
+  const f = { F2: () => { $('#cari').focus(); $('#cari').select(); }, F4: pilihPelanggan, F9: bayar }[e.key];
   if (f) { e.preventDefault(); if (!$('dialog[open]')) f(); return; }
   if ($('dialog[open]')) return;
   const c = $('#cari');
