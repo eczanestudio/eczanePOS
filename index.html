@@ -775,6 +775,10 @@ dialog:has(.tq-kepala) .badan{gap:.75rem}.tq-sebab{display:grid;grid-template-co
 .rp-leg{display:flex;gap:.7rem;font-size:.74rem;color:var(--dakwat-2);margin-right:.6rem}.rp-leg i{display:inline-block;width:10px;height:10px;border-radius:3px;background:#7b6cf0;margin-right:.3rem;vertical-align:-1px}.rp-leg i.p{background:#ebe9f7}
 @media(max-width:820px){.rp-pl-bar>i{display:none}.rp-pl-bar>div{min-width:calc(50% - .5rem)}.rp-leg{display:none}}
 @media(max-width:820px){.kepala .julat{max-width:100%;flex-wrap:nowrap}.kepala .julat input{min-width:0;width:100%}}
+.cv-jenis{display:grid;grid-template-columns:repeat(3,1fr);gap:.45rem}.cv-jenis label{display:grid;gap:.15rem;padding:.6rem .7rem;border:1.5px solid var(--garis);border-radius:12px;cursor:pointer}.cv-jenis input{position:absolute;opacity:0}.cv-jenis .sub{font-size:.72rem}.cv-jenis label:has(:checked){border-color:var(--teal);background:#f4f3ff;box-shadow:0 0 0 3px #6c5ce722}.cv-jenis label:has(:focus-visible){outline:2px solid var(--teal)}
+.cv-dua{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:.6rem;align-items:end}
+.cv-pra{display:grid;gap:.4rem;padding:.7rem;border-radius:12px;background:var(--latar)}.cv-jad{overflow:auto;max-height:220px;background:#fff;border-radius:8px}.cv-jad table{border-collapse:collapse;font-size:.72rem;width:max-content;min-width:100%}.cv-jad th,.cv-jad td{padding:.35rem .55rem;border-bottom:1px solid var(--garis);text-align:left;white-space:nowrap;max-width:200px;overflow:hidden;text-overflow:ellipsis}.cv-jad th{background:#f7f6fd;position:sticky;top:0;font-weight:700}.cv-jad p{padding:.5rem .6rem;margin:0}
+@media(max-width:700px){.cv-jenis{grid-template-columns:1fr 1fr}.cv-dua{grid-template-columns:1fr 1fr}.cv-dua>div{grid-column:1/-1}}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -2983,16 +2987,35 @@ const A = {
   tapisSyif(v) { S.tsy = v; lukisLaman(); },
   lihatSyif(id) { laporanSyif(D.shifts.get(id), false); },
   keLuput(id) { S.luput = Number(id); pergi('luput'); },
-  csv() {
+  async csv() {
     wajib('laporan'); const kos = boleh('kos');
-    const sel = v => { v = String(v); if (typeof v === 'string' && /^[=+\-@\t\r]/.test(v) && isNaN(v)) v = "'" + v; return `"${v.replace(/"/g, '""')}"`; };
-    const b = [['Resit', 'Tarikh', 'Masa', 'Staf', 'Pelanggan', 'Bayaran', 'Jenis', 'Jumlah', ...(kos ? ['Kos'] : [])]];
-    const dalam = t => tkh(t) >= S.dari && tkh(t) <= S.hingga, baris = (s, t, m, j, n, k) => b.push([s.no, tkh(t), new Date(t).toTimeString().slice(0, 5), s.user, s.customer, KAEDAH[m], j, (n / 100).toFixed(2), ...(kos ? [(k / 100).toFixed(2)] : [])]);
-    semua('sales').sort((x, y) => x.at - y.at).forEach(s => {
-      if (dalam(s.at)) baris(s, s.at, s.method, 'Jualan', s.total, jumlah(s.items, i => jumlah(i.allocs, a => a.qty * a.cost)));
-      s.refunds.filter(r => dalam(r.at)).forEach(r => baris(s, r.at, r.method, r.void ? 'Batal' : 'Refund', -r.amount, -r.cost));
-    });
-    muatTurun(`laporan-${S.dari}-${S.hingga}.csv`, '\ufeff' + b.map(r => r.map(sel).join(',')).join('\r\n'), 'text/csv');
+    const sel = (v, sp) => { v = String(v ?? ''); if (/^[=+\-@\t\r]/.test(v) && isNaN(v)) v = "'" + v; return /[",;\n\r]/.test(v) || v !== v.trim() ? `"${v.replace(/"/g, '""')}"` : v; };
+    const wang = n => (n / 100).toFixed(2), jam = t => new Date(t).toTimeString().slice(0, 5);
+    const JENIS = {
+      tx: ['Transaksi', 'Satu baris setiap jualan, refund dan batal', (d0, d1) => { const dl = t => tkh(t) >= d0 && tkh(t) <= d1, b = [['Resit', 'Tarikh', 'Masa', 'Staf', 'Pelanggan', 'Bayaran', 'Jenis', 'Jumlah', ...(kos ? ['Kos'] : [])]];
+        semua('sales').sort((x, y) => x.at - y.at).forEach(s2 => { if (dl(s2.at)) b.push([s2.no, tkh(s2.at), jam(s2.at), s2.user, s2.customer, KAEDAH[s2.method], 'Jualan', wang(s2.total), ...(kos ? [wang(jumlah(s2.items, i => jumlah(i.allocs, a => a.qty * a.cost)))] : [])]);
+          s2.refunds.filter(r => dl(r.at)).forEach(r => b.push([s2.no, tkh(r.at), jam(r.at), s2.user, s2.customer, KAEDAH[r.method], r.void ? 'Batal' : 'Refund', wang(-r.amount), ...(kos ? [wang(-r.cost)] : [])])); }); return b; }],
+      item: ['Item jualan', 'Satu baris setiap item dalam setiap resit', (d0, d1) => { const b = [['Resit', 'Tarikh', 'Masa', 'Produk', 'Kekuatan', 'Kuantiti', 'Harga seunit', 'Jumlah', ...(kos ? ['Kos'] : []), 'Batch']];
+        semua('sales').filter(x => tkh(x.at) >= d0 && tkh(x.at) <= d1).sort((x, y) => x.at - y.at).forEach(s2 => s2.items.forEach(i => b.push([s2.no, tkh(s2.at), jam(s2.at), i.name, i.strength, i.qty, wang(i.price), wang(kiraBaris(i)), ...(kos ? [wang(jumlah(i.allocs, a => a.qty * a.cost))] : []), (i.allocs || []).map(a => a.batchNo || D.batches.get(a.batchId)?.no || '').filter(Boolean).join(' ')])));
+        return b; }],
+      produk: ['Ikut produk', 'Jumlah unit dan jualan bersih setiap produk', (d0, d1) => { const m = metrik(d0, d1); return [['Produk', 'Unit', 'Jualan bersih'], ...Object.values(m.produk).sort((x, y) => y.net - x.net).map(p => [p.name, p.qty, wang(p.net)])]; }],
+      hari: ['Ringkasan harian', 'Satu baris setiap hari dengan jualan bersih', (d0, d1) => { const m = metrik(d0, d1), b = [['Tarikh', 'Jualan bersih']]; for (let d = d0; d <= d1; d = tambahHari(1, d)) b.push([d, wang(m.hari[d] || 0)]); return b; }],
+      belanja: ['Perbelanjaan', 'Semua perbelanjaan yang direkod', (d0, d1) => [['Tarikh', 'Kategori', 'Butiran', 'Cara bayaran', 'Dari laci', 'Rujukan', 'Direkod oleh', 'Amaun'], ...semua('expenses').filter(e => !e.voidedAt && e.date >= d0 && e.date <= d1).sort((x, y) => x.date.localeCompare(y.date)).map(e => [e.date, KAT_BELANJA[e.category][0], e.desc, KAEDAH_BELANJA[e.method], e.drawer ? 'Ya' : 'Tidak', e.ref, e.by, wang(e.amount)])]],
+      syif: ['Syif', 'Setiap syif yang ditutup dengan beza tunai', (d0, d1) => [['Tarikh', 'Buka', 'Tutup', 'Staf', 'Bil', 'Jualan', 'Tunai permulaan', 'Tunai dijangka', 'Tunai dikira', 'Beza'], ...semua('shifts').filter(x => x.closedAt && tkh(x.closedAt) >= d0 && tkh(x.closedAt) <= d1).sort((x, y) => x.closedAt - y.closedAt).map(x => [tkh(x.closedAt), jam(x.openedAt), jam(x.closedAt), x.openedBy, x.ringkasan.bil, wang(x.ringkasan.jualan), wang(x.float), wang(x.expected), wang(x.counted), wang(x.counted - x.expected)])]]
+    };
+    const ok = await modal({ tajuk: 'Muat turun CSV', hantar: 'Muat turun', lebar: true,
+      badan: h`<div class="f"><span>Jenis laporan</span><div class="cv-jenis">${Object.entries(JENIS).map(([k, [t, d]], i) => h`<label><input type="radio" name="jenis" value="${k}" ${i ? '' : new Raw('checked')}><b>${t}</b><span class="sub">${d}</span></label>`)}</div></div>
+        <div class="cv-dua"><label class="f">Dari<input type="date" name="dari" value="${S.dari}" max="${tkh()}"></label><label class="f">Hingga<input type="date" name="hingga" value="${S.hingga}" max="${tkh()}"></label>
+          <div class="f"><span>Pemisah</span><div class="dk-tog"><label><input type="radio" name="sp" value="," checked>Koma ,</label><label><input type="radio" name="sp" value=";">Titik koma ;</label></div></div></div>
+        <p class="sub" style="font-size:.76rem;margin-top:-.3rem">Guna titik koma jika Excel memaparkan semua data dalam satu lajur.</p>
+        <div class="cv-pra"><div class="row"><b class="grow">Pratonton</b><span class="tag" id="cvN"></span></div><div class="cv-jad" id="cvP"></div></div>`,
+      sedia(f, d) { const btn = $('footer .btn.utama', d), u = () => { const d0 = f.dari.value, d1 = f.hingga.value, bad = !d0 || !d1 || d0 > d1; if (bad) { $('#cvP', f).innerHTML = '<p class="sub">Julat tarikh tidak sah.</p>'; btn.disabled = true; return; }
+          const rows = JENIS[f.jenis.value][2](d0, d1), n = rows.length - 1; $('#cvN', f).textContent = `${n} baris`; $('#cvN', f).className = 'tag' + (n ? ' ok' : '');
+          $('#cvP', f).innerHTML = n ? h`<table><thead><tr>${rows[0].map(c => h`<th>${c}</th>`)}</tr></thead><tbody>${rows.slice(1, 6).map(r => h`<tr>${r.map(c => h`<td>${c}</td>`)}</tr>`)}</tbody></table>${n > 5 ? h`<p class="sub">… dan ${n - 5} baris lagi</p>` : ''}` : '<p class="sub">Tiada data untuk julat ini.</p>';
+          btn.disabled = !n; btn.textContent = n ? `Muat turun ${n} baris` : 'Tiada data'; };
+        f.addEventListener('change', u); f.addEventListener('input', u); u(); },
+      buat(f) { const rows = JENIS[f.jenis][2](f.dari, f.hingga); muatTurun(`${f.jenis}-${f.dari}-${f.hingga}.csv`, '\ufeff' + rows.map(r => r.map(v => sel(v)).join(f.sp)).join('\r\n'), 'text/csv'); return true; } });
+    if (ok) toast('Fail CSV dimuat turun.');
   },
   async borangPengguna(id) {
     wajib('pengguna'); const u = D.users.get(id);
