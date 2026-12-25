@@ -3293,9 +3293,22 @@ function dokHtml(d) {
     <div class="a4-tt"><div><span></span>Disediakan oleh: ${d.by}</div><div><span></span>${inv ? 'Diterima oleh (nama, tandatangan & cop)' : 'Diterima & dipersetujui (nama, tandatangan & cop)'}</div></div>
     <div class="a4x-kaki"><span>${inv ? 'Terima kasih atas urusan anda.' : 'Terima kasih atas pertimbangan anda.'}</span><span>${inv ? 'Invois ini dijana oleh komputer.' : 'Dijana oleh komputer. Harga tertakluk kepada stok semasa.'}</span></div></div>`;
 }
-function htmlBayarInv(x, p) { const t = tetapan(), ps = x.payments || [], k = ps.findIndex(y => y.id === p.id), sblm = jumlah(ps.slice(0, k < 0 ? ps.length : k), y => y.amount), lepas = Math.max(0, x.total - sblm - p.amount); return h`<div class="resit rq"><div class="t"><b>${t.nama}</b><br>${t.alamat}<br>Tel ${t.telefon}</div><hr><div class="t"><b>RESIT BAYARAN INVOIS</b><br>No. ${x.no}-${k + 1}</div>
-        <div class="row"><span>Invois</span><span>${x.no}</span></div><div class="row"><span>Pelanggan</span><span>${x.cust.company || x.cust.name}</span></div><div class="row"><span>Tarikh</span><span>${tunjukMasa(p.at)}</span></div><div class="row"><span>Kaedah</span><span>${KAEDAH[p.method]}${p.ref ? ' · ' + p.ref : ''}</span></div><hr>
-        <div class="row"><span>Jumlah invois</span><span>${rm(x.total)}</span></div>${sblm ? h`<div class="row"><span>Bayaran terdahulu</span><span>−${rm(sblm)}</span></div>` : ''}<div class="row"><b>Bayaran ini</b><b>${rm(p.amount)}</b></div>${p.change ? h`<div class="row"><span>Tunai diterima</span><span>${rm(p.received)}</span></div><div class="row"><span>Baki tunai</span><span>${rm(p.change)}</span></div>` : ''}<div class="row"><b>Baki invois</b><b>${lepas ? rm(lepas) : 'LUNAS'}</b></div><hr><div class="t">Diterima oleh ${p.by}<br>Terima kasih</div></div>`; }
+function htmlBayarInv(x, p) {
+  const t = tetapan(), ps = x.payments || [], k = ps.findIndex(y => y.id === p.id), sblm = jumlah(ps.slice(0, k < 0 ? ps.length : k), y => y.amount), lepas = Math.max(0, x.total - sblm - p.amount);
+  const l = (a, b, c = '') => h`<div class="l ${c}"><span>${a}</span><span>${b}</span></div>`, c = x.cust || {};
+  return h`<div class="resit rq rs"><div class="t"><b class="rs-nama">${t.nama}</b><div class="rs-kecil">${t.alamat}</div><div class="rs-kecil">Tel ${t.telefon}${t.ssm ? ` · ${t.ssm}` : ''}</div></div>
+    <div class="rs-tajuk">RESIT BAYARAN</div>
+    ${l('No. resit', h`<b>${x.no}-${k + 1}</b>`)}${l('Tarikh', `${tunjukTkh(tkh(p.at))} ${new Date(p.at).toTimeString().slice(0, 5)}`)}${l('Diterima oleh', p.by)}
+    <div class="rs-garis"></div><div class="rs-th">Diterima daripada</div><div><b>${c.company || c.name || '-'}</b></div>${c.company && c.name ? h`<div class="rs-kecil">u.p. ${c.name}</div>` : ''}${c.phone ? h`<div class="rs-kecil">Tel ${c.phone}</div>` : ''}
+    <div class="rs-garis"></div><div class="rs-th">Bagi invois</div>${l(h`<b>${x.no}</b>`, tunjukTkh(x.date))}${l('Tarikh akhir', tunjukTkh(x.dueDate))}
+    <div class="rs-garis"></div>${l('Jumlah invois', rm(x.total))}${sblm ? l(`Bayaran terdahulu (${k})`, '-' + rm(sblm)) : ''}
+    <div class="l rs-jum"><span>DIBAYAR</span><span>${rm(p.amount)}</span></div>
+    ${l('Cara bayaran', KAEDAH[p.method])}${p.ref ? l('Rujukan', p.ref) : ''}${p.change ? h`${l('Tunai diterima', rm(p.received))}${l('Baki tunai', rm(p.change), 'b')}` : ''}
+    <div class="rq-status ${lepas ? '' : 'x'}"><b>${lepas ? `BAKI INVOIS ${rm(lepas)}` : 'INVOIS LUNAS'}</b><span>${lepas ? `perlu dibayar sebelum ${tunjukTkh(x.dueDate)}` : 'Tiada baki tertunggak. Terima kasih.'}</span></div>
+    <div class="t rs-kecil" style="margin-top:4px">${wangKata(p.amount)}</div>
+    <div class="rq-ttd" style="grid-template-columns:1fr"><div><span></span>Tandatangan penerima</div></div>
+    <div class="rs-garis"></div><div class="t rs-kaki">Terima kasih atas bayaran anda.</div><div class="t rs-kod">*${x.no}-${k + 1}*</div></div>`;
+}
 function resitBayarInv(x, p) { $('#cetak').innerHTML = htmlBayarInv(x, p); window.print(); }
 
 function cetakA4(html) { $('#cetak').innerHTML = html; document.body.classList.add('cetak-a4'); window.print(); setTimeout(() => document.body.classList.remove('cetak-a4'), 500); }
