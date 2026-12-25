@@ -606,6 +606,9 @@ dialog:has(.bi-kepala) .badan{display:flex;flex-direction:column;gap:.85rem}dial
 .dk-kbar{display:flex;height:7px;border-radius:99px;background:#e3e3ee;overflow:hidden}.dk-kbar span{background:#8b7cff}.dk-kbar .baru{background:#c8f03c}.dk-kbar .baru.lebih{background:var(--bahaya)}
 .dk-kerap{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center}.dk-kerap .btn{gap:.25rem}.dk-kerap svg{width:12px;height:12px}.dk-kerap .sub{font-size:.78rem}
 .dk-bh.dk-kurang{background:#fff4f3}.dk-bh .tag{margin-top:.2rem;display:inline-block}.dk-dis input{font-size:1rem!important}
+.dk-prospek{display:grid;gap:.6rem;padding:.8rem .9rem;border:1.5px dashed #c9c3ff;border-radius:12px;background:#faf9ff}.dk-prospek[hidden]{display:none}.dk-pgrid{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:.6rem}
+.dk-margin{font-size:.85rem;color:var(--dakwat-2)}.dk-stq{margin-top:.3rem}.dk-stq label{font-size:.8rem}
+@media screen and (max-width:820px){.dk-pgrid{grid-template-columns:1fr 1fr}}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -2902,21 +2905,23 @@ Object.assign(A, {
     const lama = D.docs.get(id), asal = lama || dari, inv = jenis === 'inv', t = tetapan();
     if (lama && (lama.jenis === 'inv' || !['draf', 'dihantar', 'luput'].includes(dokStatus(lama)))) return toast('Dokumen ini tidak boleh diedit lagi.', true);
     let items = asal ? salin(asal.items) : [], cid = asal?.customerId || '';
-    const plgOpt = () => h`<option value="">${inv ? '- Pilih pelanggan -' : 'Pelanggan tanpa rekod (isi nama di bawah)'}</option>${semua('customers').sort((a, b) => (a.company || a.name).localeCompare(b.company || b.name)).map(c => h`<option value="${c.id}" ${c.id === cid ? SEL : ''}>${c.company ? `${c.company} (${c.name})` : c.name}</option>`)}`;
+    const plgOpt = () => h`<option value="">${inv ? '- Pilih pelanggan -' : '+ Prospek baharu (tiada rekod)'}</option>${semua('customers').sort((a, b) => (a.company || a.name).localeCompare(b.company || b.name)).map(c => h`<option value="${c.id}" ${c.id === cid ? SEL : ''}>${c.company ? `${c.company} (${c.name})` : c.name}</option>`)}`;
     const hari = inv ? (D.customers.get(cid)?.terma ?? 30) : 14;
     const r = await modal({
       tajuk: lama ? `Edit ${lama.no}` : dari ? `Invois daripada ${dari.no}` : inv ? 'Invois baharu' : 'Sebut harga baharu', hantar: inv ? 'Keluarkan invois' : lama ? 'Simpan perubahan' : 'Simpan sebut harga', lebar: true,
       badan: h`<div class="dk-borang ${inv ? 'dk-inv' : ''}"><div class="dk-sek"><i>1</i>Pelanggan & tempoh</div><div class="dk-atas"><label class="f">Pelanggan${inv ? h` <span class="wajib">*</span>` : ''}<span class="dk-plg"><select name="cust">${plgOpt()}</select><button type="button" class="btn" data-plgbaru>${ikon('tambah')}Baharu</button></span></label>
-          ${inv ? '' : h`<label class="f">Nama (jika tiada rekod)<input name="nama" value="${!asal?.customerId ? asal?.cust?.name : ''}" placeholder="Contoh: Klinik Sihat Sdn Bhd"></label>`}
           <label class="f">Tarikh<input type="date" name="date" value="${asal?.date && lama ? asal.date : tkh()}"></label>
           <label class="f">${inv ? 'Tempoh bayaran' : 'Sah selama'}<select name="hari">${(inv ? [0, 7, 14, 30, 45, 60, 90] : [7, 14, 30, 60]).map(n => h`<option value="${n}" ${n === hari ? SEL : ''}>${n ? `${n} hari` : 'Tunai / serta-merta'}</option>`)}</select><span class="sub dk-akhir" id="dkAkhir"></span></label></div>
-        <div id="dkPlgI"></div><div class="dk-sek"><i>2</i>Item<span class="sub" id="dkKira"></span></div><div id="dkKerap"></div>
+        <div id="dkPlgI"></div>${inv ? '' : h`<div class="dk-prospek" id="dkPros"><div class="dk-pgrid"><label class="f">Nama penuh <span class="wajib">*</span><input name="nama" value="${!asal?.customerId ? asal?.cust?.name : ''}" placeholder="Contoh: Siti Aminah"></label>
+          <label class="f">Syarikat (pilihan)<input name="pco" value="${!asal?.customerId ? asal?.cust?.company : ''}" placeholder="Contoh: Klinik Sihat Sdn Bhd"></label><label class="f">Telefon<input name="ptel" inputmode="tel" value="${!asal?.customerId ? asal?.cust?.phone : ''}" placeholder="012-345 6789"></label><label class="f">Emel<input name="pemel" type="email" value="${!asal?.customerId ? asal?.cust?.email : ''}"></label></div>
+          <label class="pe-cek"><input type="checkbox" name="simpanPlg"> Simpan juga sebagai pelanggan berdaftar</label></div>`}<div class="dk-sek"><i>2</i>Item<span class="sub" id="dkKira"></span></div><div id="dkKerap"></div>
         <div class="dk-tambah"><span class="cariwrap">${ikon('cari')}<input class="cari" id="dkCari" list="dkProd" placeholder="Cari produk dan tekan Enter" autocomplete="off"></span><datalist id="dkProd">${semua('products').filter(p => p.active).map(p => h`<option value="${p.name} ${p.strength}">${rm(p.price)} · stok ${baki(p.id)}</option>`)}</datalist></div>
         <div class="dk-item" id="dkItem"></div>
         <div class="dk-sek"><i>3</i>Nota, terma & jumlah</div><div class="dk-duo"><div class="dk-teks"><label class="f">Nota kepada pelanggan<textarea name="note" rows="2" placeholder="Contoh: Untuk bekalan peti kecemasan">${asal?.note}</textarea></label>
             <label class="f">Terma & syarat<textarea name="terms" rows="2">${asal?.terms ?? (inv ? t.termaInv || `Bayaran dalam tempoh yang dinyatakan. Barang yang dijual tidak boleh dipulangkan.` : t.termaQ || 'Harga sah dalam tempoh yang dinyatakan dan tertakluk kepada stok.')}</textarea></label></div>
           <div class="dk-jm"><div class="row"><span>Subtotal</span><b class="num" id="dkSub"></b></div><div class="row"><span>Diskaun keseluruhan</span><span class="terima-kotak dk-dis"><i>RM</i><input name="discount" inputmode="decimal" value="${asal?.discount ? (asal.discount / 100).toFixed(2) : ''}" placeholder="0.00"></span></div>
-            <div class="row dk-total"><span>Jumlah</span><b class="num" id="dkTot"></b></div><div id="dkAm"></div></div></div></div>`,
+            <div class="row dk-total"><span>Jumlah</span><b class="num" id="dkTot"></b></div>${boleh('kos') ? h`<div class="row dk-margin"><span>Margin anggaran</span><span id="dkMg"></span></div>` : ''}<div id="dkAm"></div>
+            ${!inv && !lama ? h`<div class="dk-tog dk-stq" role="radiogroup" aria-label="Status"><label><input type="radio" name="stq" value="draf" checked>Simpan sebagai draf</label><label><input type="radio" name="stq" value="dihantar">Sudah dihantar</label></div>` : ''}</div></div></div>`,
       sedia(f, d) {
         const pr = p => ({ productId: p.id, name: p.name, strength: p.strength, qty: 1, price: p.price, disc: 0 });
         const lukisI = () => {
@@ -2936,12 +2941,15 @@ Object.assign(A, {
           { const x = new Date((f.date.value || tkh()) + 'T12:00'); x.setDate(x.getDate() + +f.hari.value); $('#dkAkhir', d).textContent = `${inv ? 'Perlu dibayar' : 'Sah'} hingga ${tunjukTkh(tkh(x))}`; } try { ds = sen(f.discount.value || '0'); } catch { }
           $('#dkSub', d).textContent = rm(sub); $('#dkTot', d).textContent = rm(Math.max(0, sub - ds));
           const c = D.customers.get(f.cust.value), am = [];
+          const mg = $('#dkMg', d); if (mg) { const kos = jumlah(items, i => { const bs = batchOf(i.productId), q = jumlah(bs, b => b.qty); return i.qty * (q ? Math.round(jumlah(bs, b => b.qty * b.cost) / q) : (D.products.get(i.productId)?.cost || 0)); }), tot = Math.max(0, sub - ds), m = tot ? (tot - kos) / tot * 100 : 0;
+            mg.innerHTML = items.length ? h`<b class="${m < 10 ? 'dk-merah' : ''}">${rm(tot - kos)} · ${m.toFixed(1)}%</b>` : '-'; }
+          if (!inv) { const pr = $('#dkPros', d); if (pr) pr.hidden = !!f.cust.value; if (items.some(i => baki(i.productId) < i.qty)) am.push(['Sebahagian item melebihi stok semasa. Sahkan bekalan sebelum menghantar.', 0]); }
           if (inv && items.some(i => baki(i.productId) < i.qty)) am.push(['Stok tidak mencukupi untuk sebahagian item.', 1]);
           if (items.some(i => i.price < (D.products.get(i.productId)?.price || 0)) || jumlah(items, i => i.disc || 0) + ds > sub * t.hadDiskaun / 100) am.push(['Harga lebih rendah atau diskaun melebihi had. Kelulusan manager diperlukan.', 0]);
           if (inv && c?.hadKredit && tertunggak(c.id) - (lama ? 0 : 0) + sub - ds > c.hadKredit) am.push([`Melebihi had kredit ${rm(c.hadKredit)} (tertunggak ${rm(tertunggak(c.id))}). Kelulusan diperlukan.`, 0]);
           $('#dkAm', d).innerHTML = am.map(([m, b]) => h`<div class="${b ? 'lp-amaran' : 'nota'}">${m}</div>`).join('');
           const bt = $('footer .btn.utama', d); bt.disabled = !items.length || (inv && (!f.cust.value || am.some(a => a[1])));
-          bt.textContent = inv && !f.cust.value ? 'Pilih pelanggan' : !items.length ? 'Tambah item' : `${inv ? 'Keluarkan invois' : lama ? 'Simpan perubahan' : 'Simpan sebut harga'} · ${rm(Math.max(0, sub - ds))}`;
+          bt.textContent = !inv && !f.cust.value && !f.nama.value.trim() ? 'Isi nama pelanggan' : inv && !f.cust.value ? 'Pilih pelanggan' : !items.length ? 'Tambah item' : `${inv ? 'Keluarkan invois' : lama ? 'Simpan perubahan' : 'Simpan sebut harga'} · ${rm(Math.max(0, sub - ds))}`;
           const kr = $('#dkKredit', d); if (kr && c?.hadKredit) { const tg = tertunggak(c.id), baru = Math.max(0, sub - ds), p1 = Math.min(100, tg / c.hadKredit * 100), p2 = Math.min(100 - p1, baru / c.hadKredit * 100);
             kr.innerHTML = h`<div class="dk-kbar"><span style="width:${p1}%"></span><span class="baru ${tg + baru > c.hadKredit ? 'lebih' : ''}" style="width:${p2}%"></span></div><span class="sub">Tertunggak ${rm(tg)} + invois ini ${rm(baru)} = <b>${rm(tg + baru)}</b> daripada had ${rm(c.hadKredit)}</span>`; }
         };
@@ -2974,14 +2982,16 @@ Object.assign(A, {
         const c = D.customers.get(f.cust), ds = sen(f.discount || '0', 'Diskaun'), sub = jumlah(items, kiraBaris);
         if (inv && !c) throw Error('Pilih pelanggan untuk invois.');
         if (!c && !f.nama?.trim()) throw Error('Pilih pelanggan atau isi nama.');
+        let cB = c, opsP = [];
+        if (!c && f.simpanPlg) { cB = { id: uid(), at: Date.now(), name: f.nama.trim(), phone: f.ptel.trim(), email: f.pemel.trim(), company: f.pco.trim(), address: '', tin: '', allergies: [], nkda: false, note: '', terma: 30, hadKredit: 0 }; opsP.push(['customers', cB], audit('Tambah pelanggan', cB.name + ' (dari sebut harga)')); }
         if (items.some(i => kiraBaris(i) < 0) || ds > sub) throw Error('Diskaun melebihi jumlah.');
         const hd = +f.hari, mula = f.date || tkh(), akhir = (() => { const x = new Date(mula + 'T12:00'); x.setDate(x.getDate() + hd); return tkh(x); })();
         let pelulus = null; const perlu = items.some(i => i.price < (D.products.get(i.productId)?.price || 0)) || jumlah(items, i => i.disc || 0) + ds > sub * t.hadDiskaun / 100 || (inv && c.hadKredit && tertunggak(c.id) + sub - ds > c.hadKredit);
         if (perlu || (inv && !boleh('lulus'))) { pelulus = await kelulusan('lulus', inv ? 'Kelulusan invois' : 'Kelulusan harga', `${inv ? 'Invois' : 'Sebut harga'} ${rm(sub - ds)} untuk ${c?.company || c?.name || f.nama}.`); if (!pelulus) return null; }
         const kunci = inv ? 'noInv' : 'noQ', no = lama?.no || (inv ? 'INV' : 'Q') + String(t[kunci] || 1).padStart(6, '0');
-        const doc = { ...(lama || { id: uid(), at: Date.now(), payments: [], by: S.user.name, status: inv ? 'aktif' : 'draf' }), jenis, no, customerId: c?.id || null, cust: c ? pelangganDok(c) : { name: f.nama.trim() },
+        const doc = { ...(lama || { id: uid(), at: Date.now(), payments: [], by: S.user.name, status: inv ? 'aktif' : f.stq || 'draf' }), jenis, no, customerId: cB?.id || null, cust: cB ? pelangganDok(cB) : { name: f.nama.trim(), company: f.pco.trim(), phone: f.ptel.trim(), email: f.pemel.trim(), address: '', tin: '' },
           date: mula, [inv ? 'dueDate' : 'validUntil']: akhir, items: salin(items), subtotal: sub, discount: ds, total: sub - ds, note: f.note.trim(), terms: f.terms.trim(), ...(dari ? { fromId: dari.id, fromNo: dari.no } : {}) };
-        const ops = [];
+        const ops = [...opsP];
         if (inv) { for (const i of doc.items) { i.allocs = agih(i.productId, i.qty); for (const a of i.allocs) { const b = salin(D.batches.get(a.batchId)); b.qty -= a.qty; ops.push(['batches', b], gerak(b, -a.qty, 'Invois', no)); } } }
         if (!lama) ops.push(['settings', { ...t, [kunci]: (t[kunci] || 1) + 1 }]);
         if (dari) ops.push(['docs', { ...dari, status: 'ditukar', invId: doc.id, invNo: no }]);
