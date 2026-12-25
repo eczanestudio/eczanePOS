@@ -542,6 +542,9 @@ footer .btn.tg-btn-k:not(:disabled){background:var(--bahaya);border-color:var(--
 @media(max-width:820px){.berjaya-aksi kbd{display:none!important}}
 .berjaya-aksi kbd{margin-left:.35rem;font-size:.7rem;padding:.05rem .35rem;border-radius:5px;background:var(--latar);color:var(--dakwat-2)}
 .sd-cetak{justify-self:center;gap:.45rem}.sd-cetak svg{width:17px;height:17px}
+.dlg-resit header{display:flex;align-items:center;gap:.6rem}.rs-nav{margin-left:auto;margin-right:2.6rem;display:flex;align-items:center;gap:.35rem}.rs-nav .btn{width:32px;height:32px;padding:0;font-size:1.1rem}
+.rk-kanan{display:grid;justify-items:end;gap:.3rem}
+.rs-sej{display:grid;gap:.5rem;padding:.8rem 1rem;border-radius:14px;border:1.5px solid #f6d7b3;background:#fffaf2}.rs-ev{display:flex;gap:.6rem}.rs-ev .sub{display:block;font-size:.76rem}.rs-dot{width:10px;height:10px;border-radius:50%;background:#ffa94d;margin-top:.35rem;flex:none}.rs-ev.void .rs-dot{background:var(--bahaya)}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -1640,15 +1643,22 @@ const paparResit = (s, baru) => {
   return modal({
     tajuk: 'Resit ' + s.no, hantar: '', batal: 'Tutup', lebar: true,
     badan: h`<div class="resit-grid"><div class="resit-kertas">${resit(s)}</div>
-      <aside class="resit-sisi"><div class="resit-kepala"><div><span class="sub">Jumlah</span><b>${rm(s.total)}</b></div>${status}</div>
+      <aside class="resit-sisi"><div class="resit-kepala"><div><span class="sub">${dipulang ? 'Bersih selepas refund' : 'Jumlah dibayar'}</span><b>${rm(s.total - dipulang)}</b>${dipulang ? h`<span class="sub">Asal ${rm(s.total)} · dipulangkan ${rm(dipulang)}</span>` : ''}</div><div class="rk-kanan">${status}<span class="sub">${KAEDAH[s.method]}</span></div></div>
         <dl class="berjaya-butir"><div><dt>Tarikh</dt><dd>${tunjukMasa(s.at)}</dd></div><div><dt>Staf</dt><dd>${s.user}</dd></div>
           <div><dt>Cara bayar</dt><dd>${KAEDAH[s.method]}${s.ref ? ` · ${s.ref}` : ''}</dd></div><div><dt>Pelanggan</dt><dd>${s.customer || 'Pelanggan biasa'}</dd></div>
-          <div><dt>Item</dt><dd>${s.items.length} item · ${jumlah(s.items, i => i.qty)} unit</dd></div>${s.method === 'tunai' ? h`<div><dt>Diterima · Baki</dt><dd>${rm(s.received)} · ${rm(s.change)}</dd></div>` : ''}</dl>
-        ${s.clinical && h`<div class="nota">Disahkan oleh ahli farmasi ${s.clinical.by}.${s.clinical.rx ? ` Preskripsi ${s.clinical.rx.no}, ${s.clinical.rx.doktor}.` : ''} ${s.clinical.nota}</div>`}
+          <div><dt>Item</dt><dd>${s.items.length} item · ${jumlah(s.items, i => i.qty)} unit</dd></div>${s.method === 'tunai' ? h`<div><dt>Diterima · Baki</dt><dd>${rm(s.received)} · ${rm(s.change)}</dd></div>` : ''}
+          ${s.discount ? h`<div><dt>Diskaun</dt><dd>−${rm(s.discount)}${s.discountBy ? ` · ${s.discountBy}` : ''}</dd></div>` : ''}${s.rounding ? h`<div><dt>Pelarasan sen</dt><dd>${s.rounding > 0 ? '+' : ''}${rm(s.rounding)}</dd></div>` : ''}</dl>
+        ${s.refunds.length ? h`<div class="rs-sej"><b>Sejarah ${batal ? 'pembatalan' : 'refund'}</b>${s.refunds.map(x => h`<div class="rs-ev ${x.void ? 'void' : ''}"><span class="rs-dot"></span><div class="grow"><div class="row" style="justify-content:space-between"><b>${x.void ? 'Jualan dibatalkan' : 'Refund'} · ${rm(x.amount)}</b><span class="sub">${tunjukMasa(x.at)}</span></div>
+          <span class="sub">${(x.lines || []).map(l => { const i = s.items[l.idx]; return i ? `${i.name} ×${l.qty}` : ''; }).filter(Boolean).join(', ')}</span><span class="sub">${x.reason ? x.reason + ' · ' : ''}${x.by}${x.approvedBy && x.approvedBy !== x.by ? `, lulus ${x.approvedBy}` : ''} · ${KAEDAH[x.method] || ''}${x.restock ? ' · stok dipulangkan' : ''}</span></div></div>`)}</div>` : ''}
         <div class="berjaya-aksi"><button type="button" class="btn utama" data-cetak>${ikon('resit')}Cetak</button><a class="btn" target="_blank" rel="noopener" href="${`https://wa.me/${tel}?text=${encodeURIComponent(teks)}`}">${ikon('mesej')}WhatsApp</a></div>
         ${(bolehRefund || bolehVoid) && h`<div class="resit-bahaya"><span class="sub">Tindakan lain</span><div class="berjaya-aksi">${bolehRefund ? h`<button type="button" class="btn" data-refund>Refund item</button>` : ''}${bolehVoid ? h`<button type="button" class="btn bahaya" data-void>Batalkan jualan</button>` : ''}</div></div>`}</aside></div>`,
     sedia(f, d) {
       d.classList.add('dlg-resit');
+      const sen2 = semua('sales').sort((a, b) => a.at - b.at), i = sen2.findIndex(x => x.id === s.id), H = $('header', d);
+      H.insertAdjacentHTML('beforeend', h`<div class="rs-nav"><button type="button" class="btn kecil" data-pindah="-1" ${i > 0 ? '' : new Raw('disabled')} aria-label="Resit sebelum">‹</button><span class="sub">${i + 1} / ${sen2.length}</span><button type="button" class="btn kecil" data-pindah="1" ${i < sen2.length - 1 ? '' : new Raw('disabled')} aria-label="Resit seterusnya">›</button></div>`);
+      const pindah = n => { const x = sen2[i + n]; if (x) { d.close(); paparResit(x); } };
+      H.addEventListener('click', e => { const t = e.target.closest('[data-pindah]'); if (t) pindah(+t.dataset.pindah); });
+      d.addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if (e.key === 'ArrowLeft') pindah(-1); if (e.key === 'ArrowRight') pindah(1); if (e.key.toLowerCase() === 'p' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); cetak(s); } });
       $('[data-cetak]', d).onclick = () => cetak(s);
       if ($('[data-refund]', d)) $('[data-refund]', d).onclick = () => { d.close(); refund(s); };
       if ($('[data-void]', d)) $('[data-void]', d).onclick = () => { d.close(); batalJualan(s); };
