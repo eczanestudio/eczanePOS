@@ -650,6 +650,8 @@ dialog:has(.kp-kepala) .badan{display:flex;flex-direction:column;gap:.8rem}dialo
 .ti-pros{display:flex;gap:.55rem;align-items:center;padding:.55rem .7rem;border-radius:10px;background:#fff;font-size:.86rem}.ti-pros>svg{width:18px;height:18px;color:var(--teal);flex:none}
 .eq-kepala{display:flex;gap:.8rem;align-items:flex-end;padding:.8rem 1rem;border-radius:14px;background:var(--latar);border:1.5px solid var(--garis)}.eq-kepala .sub{display:block;font-size:.78rem}.eq-kepala .r{text-align:right}.eq-kepala .r b{font-size:1.2rem}.eq-luput{padding:.6rem .75rem;border-radius:10px;background:#fff0d2}
 #eqU .row{justify-content:space-between;gap:.6rem;font-size:.85rem}
+.ki-ring{display:grid!important;gap:.4rem;margin:.35rem 0 .2rem}.ki-ring b{text-transform:none!important;letter-spacing:0!important;color:#fff!important;font-size:1rem}.ki-ring .ki-jum{font-size:1.35rem!important;color:#c8f03c!important}.ki-ring span{display:revert}.ki-atas{display:flex!important}.ki-sebab{display:grid!important}.ki-sebab>span{display:flex!important;padding:.3rem .5rem!important;font-size:.76rem!important}.ki-atas{display:flex;justify-content:space-between;align-items:flex-end;gap:.6rem}.ki-atas i{display:block;font-style:normal;font-size:.7rem;text-transform:uppercase;letter-spacing:.04em;opacity:.7}.ki-jum{font-size:1.3rem;white-space:nowrap}.ki-meta{font-size:.78rem;opacity:.8}
+.ki-sebab{display:grid;gap:.3rem}.ki-sebab>span{display:flex;gap:.4rem;align-items:flex-start;font-size:.8rem;padding:.35rem .55rem;border-radius:8px;background:#fff0d2;color:#7a4200}.ki-sebab svg{width:14px;height:14px;flex:none;margin-top:.1rem}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -3060,7 +3062,16 @@ Object.assign(A, {
         if (items.some(i => kiraBaris(i) < 0) || ds > sub) throw Error('Diskaun melebihi jumlah.');
         const hd = +f.hari, mula = f.lanjut ? tkh() : f.date || tkh(), akhir = (() => { const x = new Date(mula + 'T12:00'); x.setDate(x.getDate() + hd); return tkh(x); })();
         let pelulus = null; const perlu = items.some(i => i.price < (D.products.get(i.productId)?.price || 0)) || jumlah(items, i => i.disc || 0) + ds > sub * t.hadDiskaun / 100 || (inv && c.hadKredit && tertunggak(c.id) + sub - ds > c.hadKredit);
-        if (perlu || (inv && !boleh('lulus'))) { pelulus = await kelulusan('lulus', inv ? 'Kelulusan invois' : 'Kelulusan harga', `${inv ? 'Invois' : 'Sebut harga'} ${rm(sub - ds)} untuk ${c?.company || c?.name || f.nama}.`); if (!pelulus) return null; }
+        if (perlu || (inv && !boleh('lulus'))) {
+          const bawah = items.filter(i => i.price < (D.products.get(i.productId)?.price || 0)), dsJ = jumlah(items, i => i.disc || 0) + ds, tg = c ? tertunggak(c.id) : 0, sebab = [];
+          if (inv && !boleh('lulus')) sebab.push(['perisai', 'Invois kredit perlu diluluskan manager']);
+          if (bawah.length) sebab.push(['tag', `${bawah.length} item di bawah harga jualan: ${bawah.map(i => `${i.name} ${rm(i.price)} (asal ${rm(D.products.get(i.productId).price)})`).join(', ')}`]);
+          if (dsJ > sub * t.hadDiskaun / 100) sebab.push(['tag', `Diskaun ${rm(dsJ)} (${(dsJ / sub * 100).toFixed(1)}%) melebihi had staf ${t.hadDiskaun}%`]);
+          if (inv && c?.hadKredit && tg + sub - ds > c.hadKredit) sebab.push(['amaran', `Melebihi had kredit ${rm(c.hadKredit)}: tertunggak ${rm(tg)} + invois ini ${rm(sub - ds)} = ${rm(tg + sub - ds)}`]);
+          pelulus = await kelulusan('lulus', inv ? 'Kelulusan invois' : 'Kelulusan harga sebut', h`<span class="ki-ring"><span class="ki-atas"><span><i>${inv ? 'Invois kredit' : 'Sebut harga'}</i><b>${c?.company || c?.name || f.nama}</b></span><b class="ki-jum">${rm(sub - ds)}</b></span>
+            <span class="ki-meta">${items.length} produk · ${jumlah(items, i => i.qty)} unit${inv ? ` · tempoh ${hd ? hd + ' hari' : 'tunai'}` : ''}${inv && c ? ` · tertunggak semasa ${rm(tg)}` : ''}</span>
+            <span class="ki-sebab">${sebab.map(([ik, m]) => h`<span>${ikon(ik)}${m}</span>`)}</span></span>`);
+          if (!pelulus) return null; }
         const kunci = inv ? 'noInv' : 'noQ', no = lama?.no || (inv ? 'INV' : 'Q') + String(t[kunci] || 1).padStart(6, '0');
         const doc = { ...(lama || { id: uid(), at: Date.now(), payments: [], by: S.user.name, status: inv ? 'aktif' : f.stq || 'draf' }), jenis, no, customerId: cB?.id || null, cust: cB ? pelangganDok(cB) : { name: f.nama.trim(), company: f.pco.trim(), phone: f.ptel.trim(), email: f.pemel.trim(), address: '', tin: '' },
           date: mula, [inv ? 'dueDate' : 'validUntil']: akhir, items: salin(items), subtotal: sub, discount: ds, total: sub - ds, note: f.note.trim(), terms: f.terms.trim(), ...(dari ? { fromId: dari.id, fromNo: dari.no } : {}) };
