@@ -223,6 +223,9 @@ td.akt{white-space:nowrap;text-align:right}
 table.tx td.r{white-space:nowrap}
 table.tx th{background:#f8f9fc;padding-block:.7rem}table.tx td{padding-block:.7rem}table.tx tbody tr:hover{background:#fafaff}
 @media(max-width:1180px){.empat-kpi{grid-template-columns:1fr 1fr}}
+.kpibtn{font:inherit;color:inherit;text-align:left;background:#fff;border:1px solid var(--garis);border-radius:16px;padding:.85rem 1rem;display:flex;gap:.75rem;align-items:center;cursor:pointer}
+.kpibtn:hover{border-color:#b9b1fb;box-shadow:0 8px 24px #6c5ce71a}
+.kpi .kpibtn b{display:block;font-size:1.3rem;font-weight:750}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -790,10 +793,21 @@ const PAPAR = {
   },
   luput() {
     const pil = [[-1, 'Sudah luput'], [30, '30 hari'], [60, '60 hari'], [90, '90 hari'], [180, '180 hari'], [365, '12 bulan']];
-    const a = batchLuput(S.luput);
-    return h`${kepala('Tarikh luput')}<div class="pil">${pil.map(([n, t]) => h`<button data-a="keLuput" data-id="${n}" aria-pressed="${S.luput === n}">${t}</button>`)}</div>
-      ${!pil.some(p => p[0] === S.luput) && h`<p class="sub" style="margin-bottom:.8rem">Batch yang luput sehingga ${tunjukTkh(tambahHari(S.luput))}.</p>`}
-      ${jadual(['Produk', 'Batch', 'Luput', '', '>Baki', boleh('kos') ? '>Nilai kos' : null, ''].filter(x => x != null), a.map(b => { const p = D.products.get(b.productId); return h`<tr><td><b>${p.name}</b> ${p.strength}</td><td>${b.no}</td><td>${tunjukTkh(b.expiry)}</td><td>${tagLuput(b.expiry)}</td><td class="r">${b.qty}</td>${boleh('kos') && h`<td class="r">${rm(b.qty * b.cost)}</td>`}<td class="akt"><button class="btn kecil bahaya" data-a="lupus" data-id="${b.id}">Rekod pelupusan</button></td></tr>`; }), 'Tiada batch luput dalam tempoh ini.')}`;
+    const a = batchLuput(S.luput), kos = boleh('kos'), nilaiB = b => b.qty * (kos ? b.cost : D.products.get(b.productId).price);
+    const semuaB = batchLuput(365), dah = semuaB.filter(b => hariKe(b.expiry) < 0), b30 = semuaB.filter(b => hariKe(b.expiry) >= 0 && hariKe(b.expiry) <= 30), b90 = semuaB.filter(b => hariKe(b.expiry) > 30 && hariKe(b.expiry) <= 90);
+    const kpi = (ik, bg, wr, t, v, bw, id) => h`<button class="kpibtn" data-a="keLuput" data-id="${id}"><span class="lam" style="background:${bg};color:${wr}">${ikon(ik)}</span><div><span class="sub">${t}</span><b>${v}</b><span class="sub">${bw}</span></div></button>`;
+    const warna = n => n < 0 ? ['ba', '#e5484d'] : n <= 30 ? ['ba', '#f06595'] : n <= 90 ? ['am', '#ffa94d'] : ['ok', '#3fb950'];
+    return h`${kepala('Batch & Expiry', h`<button class="btn" data-a="pergi" data-id="inventori">Stock Movement</button>`)}
+      <div class="kpi empat-kpi">${kpi('amaran', '#fde7e4', '#b3261e', 'Sudah luput', dah.length, 'disekat daripada jualan', -1)}${kpi('kalendar', '#fde7f0', '#d63384', 'Luput ≤ 30 hari', b30.length, 'keluarkan dahulu (FEFO)', 30)}
+        ${kpi('jam', '#fff1dc', '#d9822b', 'Luput 31–90 hari', b90.length, 'rancang promosi / pulangan', 90)}${kpi('tunai', '#eeecff', '#6c5ce7', kos ? 'Nilai berisiko (kos)' : 'Nilai berisiko (jualan)', rm(jumlah([...dah, ...b30, ...b90], nilaiB)), 'luput dalam 90 hari')}</div>
+      <section class="panel" style="padding:0;overflow:hidden"><div class="row" style="padding:1rem 1.2rem;border-bottom:1px solid var(--garis)"><div class="pil" style="margin:0">${pil.map(([n, t]) => h`<button data-a="keLuput" data-id="${n}" aria-pressed="${S.luput === n}">${t}</button>`)}</div><span class="grow"></span>
+        ${!pil.some(p => p[0] === S.luput) && h`<span class="sub">Luput sehingga ${tunjukTkh(tambahHari(S.luput))}</span>`}</div>
+      ${a.length ? h`<table class="tx"><thead><tr><th>Produk</th><th>Batch</th><th>Tarikh luput</th><th style="width:22%">Baki masa</th><th class="r">Baki stok</th><th class="r">${kos ? 'Nilai kos' : 'Nilai jualan'}</th><th></th></tr></thead><tbody>${a.map(b => { const p = D.products.get(b.productId), n = hariKe(b.expiry), [k, w] = warna(n); return h`<tr>
+        <td><div class="row" style="flex-wrap:nowrap"><span class="lam kecil" style="background:${w}22;color:${w}">${ikon('kalendar')}</span><div><b>${p.name}</b> <span class="sub">${p.strength}</span></div></div></td>
+        <td><span class="tag">${b.no}</span></td><td style="white-space:nowrap">${tunjukTkh(b.expiry)}</td>
+        <td><div class="row" style="flex-wrap:nowrap;gap:.6rem"><div class="trek grow" style="margin:0"><span style="width:${n < 0 ? 3 : Math.min(100, Math.max(4, n / 365 * 100))}%;background:${w}"></span></div><span class="tag ${k}" style="min-width:76px;text-align:center">${n < 0 ? 'Luput' : n + ' hari'}</span></div></td>
+        <td class="r">${b.qty} ${p.unit}</td><td class="r"><b>${rm(nilaiB(b))}</b></td><td class="akt"><button class="btn kecil bahaya" data-a="lupus" data-id="${b.id}">Rekod pelupusan</button></td></tr>`; })}</tbody></table>` : h`<div class="kosong">Tiada batch luput dalam tempoh ini.</div>`}
+      <div class="row sub" style="padding:.8rem 1.2rem;border-top:1px solid var(--garis)">${a.length} batch · jumlah nilai ${rm(jumlah(a, nilaiB))}</div></section>`;
   },
   laporan() {
     S.dari ||= tambahHari(-6); S.hingga ||= tkh();
