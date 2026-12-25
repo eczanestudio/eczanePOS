@@ -635,6 +635,10 @@ dialog:has(.py-kepala) .badan{display:flex;flex-direction:column;gap:.85rem}dial
 .py-buka{display:grid;gap:.4rem;padding:.8rem .9rem;border:1.5px solid var(--garis);border-radius:12px}.py-inv{display:flex;gap:.6rem;align-items:center;padding:.4rem 0;border-top:1px solid var(--garis)}.py-inv:first-of-type{border-top:0}.py-inv .sub{font-size:.78rem}.py-inv .dk-hk{display:block}
 .py-alat{display:flex;gap:.6rem;justify-content:space-between;flex-wrap:wrap;align-items:center}.py-tempoh{grid-template-columns:repeat(4,auto)!important;margin:0}.py-tempoh label{font-size:.82rem;padding-inline:.8rem}
 @media(max-width:600px){.py-kepala>.row{flex-wrap:wrap}.py-kepala>.row .r{flex-basis:100%;text-align:left}.py-jum{font-size:1.35rem!important}.py-inv{flex-wrap:wrap}.py-inv .grow{flex-basis:100%}.py-tempoh{grid-template-columns:repeat(4,1fr)!important;width:100%}.py-alat .btn{width:100%}}
+dialog:has(.bv-kepala) .badan{display:flex;flex-direction:column;gap:.8rem}dialog:has(.bv-kepala) .badan>*{flex:none}
+.bv-kepala{display:flex;gap:.8rem;align-items:flex-end;padding:.9rem 1rem;border-radius:14px;color:#fff;background:radial-gradient(90% 120% at 100% 0,#5a1f2a 0,#2a1220 70%)}.bv-kepala .sub{display:block;color:#e0b8be;font-size:.78rem}.bv-kepala b{font-size:1.05rem}.bv-kepala .r{text-align:right}.bv-kepala .r b{font-size:1.45rem;color:#ffb3b0;text-decoration:line-through;text-decoration-thickness:2px}
+.bv-item{display:grid;gap:.3rem;padding:.7rem .85rem;border:1.5px solid var(--garis);border-radius:12px}.bv-item>.row{justify-content:space-between}.bv-baris{display:flex;gap:.6rem;align-items:center;font-size:.88rem;padding:.3rem 0;border-top:1px solid var(--garis)}.bv-batch{display:block;font-size:.72rem}
+.bv-sah{padding:.6rem .75rem;border-radius:10px;background:#fff4f3}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -3116,12 +3120,25 @@ Object.assign(A, {
   },
   async batalInvois(id) {
     const d = D.docs.get(id); if (dokBayar(d)) return toast('Invois yang sudah ada bayaran tidak boleh dibatalkan.', true);
-    const r = await modal({ tajuk: `Batalkan ${d.no}`, hantar: `Batalkan · ${rm(d.total)}`, bahaya: true,
-      badan: h`<div class="lp-amaran">Stok ${jumlah(d.items, i => i.qty)} unit akan dipulangkan ke batch asal. Tindakan ini direkod dalam audit.</div><label class="f">Sebab pembatalan<input name="sebab" required placeholder="Contoh: pelanggan batalkan pesanan"></label>`,
-      async buat(f) { const pl = await kelulusan('lulus', 'Kelulusan batal invois', `${d.no} · ${rm(d.total)}`); if (!pl) return null; const ops = [];
+    const q = d.fromId && D.docs.get(d.fromId), unit = jumlah(d.items, i => i.qty), SEBAB = ['Pelanggan batalkan pesanan', 'Silap harga / kuantiti', 'Invois berganda', 'Barang tidak dihantar', 'Lain-lain'];
+    const r = await modal({ tajuk: 'Batalkan invois', hantar: 'Pilih sebab', bahaya: true,
+      badan: h`<div class="bv-kepala"><div class="grow"><span class="sub">${d.no}${d.fromNo ? ` · dari ${d.fromNo}` : ''} · ${tunjukTkh(d.date)}</span><b>${d.cust.company || d.cust.name}</b></div><div class="r"><span class="sub">Jumlah dibatalkan</span><b>${rm(d.total)}</b></div></div>
+        <div class="bv-item"><div class="row"><b>Stok dipulangkan</b><span class="sub">${d.items.length} produk · ${unit} unit</span></div>${d.items.map(i => h`<div class="bv-baris"><span class="grow">${i.name} <span class="sub">${i.strength}</span>${(i.allocs || []).length ? h`<span class="sub bv-batch">batch ${i.allocs.map(a => a.batchNo).join(', ')}</span>` : ''}</span><span class="tag ok">+${i.qty}</span><b>${rm(kiraBaris(i))}</b></div>`)}</div>
+        <div class="f"><span>Sebab pembatalan <span class="wajib">*</span></span><div class="dk-sebab">${SEBAB.map(x => h`<label><input type="radio" name="sb" value="${x}">${x}</label>`)}</div></div>
+        <label class="f" id="bvLain" hidden>Nyatakan sebab<input name="lain" maxlength="80" placeholder="Contoh: pelanggan tukar ke pembekal lain"></label>
+        ${q ? h`<label class="pe-cek"><input type="checkbox" name="pulihQ" checked><span>Kembalikan ${q.no} ke status <b>Dihantar</b> supaya boleh diinvoiskan semula</span></label>` : ''}
+        <div class="lp-amaran">Invois akan ditanda <b>Dibatalkan</b> dan tidak boleh diaktifkan semula. Nombor ${d.no} kekal dalam rekod.</div>
+        <label class="pe-cek bv-sah"><input type="checkbox" name="sah"> Saya sahkan invois ini tidak akan dikutip dan stok fizikal sudah dipulangkan</label>
+        ${boleh('lulus') ? '' : h`<div class="nota">PIN manager diperlukan selepas ini.</div>`}`,
+      sedia(f, dl) { const btn = $('footer .btn.utama, footer .btn.bahaya', dl), kemas = () => { const sb = f.querySelector('[name=sb]:checked')?.value, lain = sb === 'Lain-lain'; $('#bvLain', dl).hidden = !lain;
+          const ok = sb && (!lain || f.lain.value.trim()) && f.sah.checked; btn.disabled = !ok; btn.textContent = !sb ? 'Pilih sebab' : lain && !f.lain.value.trim() ? 'Nyatakan sebab' : !f.sah.checked ? 'Tandakan pengesahan' : `Batalkan ${d.no} · ${rm(d.total)}`; };
+        dl.addEventListener('input', kemas); dl.addEventListener('change', kemas); kemas(); },
+      async buat(f) { const sebab = f.sb === 'Lain-lain' ? f.lain.trim() : f.sb; if (!sebab || !f.sah) throw Error('Lengkapkan sebab dan pengesahan.');
+        const pl = await kelulusan('lulus', 'Kelulusan batal invois', `${d.no} · ${rm(d.total)}`); if (!pl) return null; const ops = [];
         for (const i of d.items) for (const a of i.allocs || []) { const b = salin(D.batches.get(a.batchId)); if (!b) continue; b.qty += a.qty; ops.push(['batches', b], gerak(b, a.qty, 'Batal invois', d.no)); }
-        ops.push(['docs', { ...d, status: 'batal', voidReason: f.sebab.trim(), voidedAt: Date.now() }], audit('Batal invois', `${d.no}: ${f.sebab.trim()}`, pl)); await DB.commit(ops); return true; } });
-    if (r) { toast(`${d.no} dibatalkan.`); lukisLaman(); }
+        if (q && f.pulihQ) ops.push(['docs', { ...q, status: 'dihantar', invId: null, invNo: null }]);
+        ops.push(['docs', { ...d, status: 'batal', voidReason: sebab, voidedAt: Date.now(), voidBy: S.user.name }], audit('Batal invois', `${d.no}: ${sebab}`, pl)); await DB.commit(ops); return true; } });
+    if (r) { toast(`${d.no} dibatalkan, ${unit} unit stok dipulangkan.`); lukisLaman(); }
   },
   async penyata(cid) {
     const c = D.customers.get(cid), invs = semua('docs').filter(d => d.jenis === 'inv' && d.customerId === cid && d.status !== 'batal').sort((x, y) => x.at - y.at), t = tetapan();
