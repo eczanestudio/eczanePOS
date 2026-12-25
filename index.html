@@ -238,6 +238,12 @@ table.tx th{background:#f8f9fc;padding-block:.7rem}table.tx td{padding-block:.7r
 .kad.staf{gap:.75rem}.kad.staf.mati{opacity:.6}
 .cek{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:8px;background:#f1f2f7;color:#a3a6ba;font-weight:700}
 .cek.ya{background:#e3f8d2;color:#2f6a12}
+.tetap .lam svg{width:20px;height:20px}
+.tetap{display:grid;grid-template-columns:3fr 2fr;gap:1rem;align-items:start}
+.pratonton{margin-top:.8rem;background:#f8f9fc;border:1px dashed #c9ccda;border-radius:12px;padding:1rem;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.8rem;line-height:1.45}
+.pratonton .t{text-align:center}.pratonton .l{display:flex;justify-content:space-between;gap:.5rem}.pratonton hr{border:0;border-top:1px dashed #9aa0b5;margin:.5rem 0}
+.bahaya-zon{border-color:#f3c3bf}
+@media(max-width:1080px){.tetap{grid-template-columns:1fr}}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -943,16 +949,23 @@ const PAPAR = {
     return h`${kepala('Log audit', kotakCari('Cari nama atau tindakan'))}${jadual(['Masa', 'Pengguna', 'Tindakan', 'Butiran', 'Diluluskan oleh'], a.map(x => h`<tr><td style="white-space:nowrap">${tunjukMasa(x.at)}</td><td>${x.user}</td><td>${x.tindakan}</td><td>${x.butiran}</td><td>${x.pelulus || '-'}</td></tr>`), 'Tiada rekod ditemui.')}`;
   },
   tetapan() {
-    const t = tetapan();
-    return h`${kepala('Tetapan')}<div class="dua"><form class="panel" id="ftetapan" style="display:grid;gap:.85rem"><h2>Kedai dan resit</h2>
-      <label class="f">Nama farmasi<input name="nama" value="${t.nama}" required></label><label class="f">Alamat<textarea name="alamat" rows="2">${t.alamat}</textarea></label>
-      <div class="duo"><label class="f">Telefon<input name="telefon" value="${t.telefon}"></label><label class="f">No. pendaftaran perniagaan<input name="ssm" value="${t.ssm}"></label></div>
-      <label class="f">Nota kaki resit<input name="kaki" value="${t.kaki}"></label>
-      <div class="duo"><label class="f">Had diskaun staf (%)<input name="hadDiskaun" inputmode="numeric" value="${t.hadDiskaun}"></label><label class="f">Amaran luput (hari)<input name="luputHari" inputmode="numeric" value="${t.luputHari}"></label></div>
-      <button class="btn utama" type="submit">Simpan tetapan</button></form>
-      <div><section class="panel"><h2>Backup</h2><p class="sub" style="margin:.3rem 0 .8rem">Data hanya disimpan dalam browser komputer ini. ${t.backupAkhir ? 'Backup terakhir: ' + tunjukMasa(t.backupAkhir) + '.' : 'Belum pernah dibackup.'} Fail backup tidak disulitkan, jadi simpan di tempat selamat.</p>
-      <div class="row"><button class="btn utama" data-a="backup">Muat turun backup</button><button class="btn" data-a="pulih">Pulihkan backup</button></div></section>
-      <section class="panel"><h2>Mula semula</h2><p class="sub" style="margin:.3rem 0 .8rem">Padam semua data ${t.demo ? 'contoh ' : ''}dan cipta akaun owner baharu.</p><button class="btn bahaya" data-a="reset">Padam semua data</button></section></div></div>`;
+    const t = tetapan(), hariB = t.backupAkhir ? Math.floor((Date.now() - t.backupAkhir) / 864e5) : null;
+    const tajuk = (ik, bg, wr, n, sub) => h`<div class="row" style="flex-wrap:nowrap;margin-bottom:.3rem"><span class="lam" style="display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:${bg};color:${wr}">${ikon(ik)}</span><div><h2>${n}</h2><p class="sub">${sub}</p></div></div>`;
+    return h`${kepala('Settings')}
+      <div class="tetap"><form class="panel" id="ftetapan" style="display:grid;gap:.9rem;margin:0">${tajuk('gear', '#eeecff', '#6c5ce7', 'Kedai dan resit', 'Maklumat ini dicetak pada setiap resit.')}
+        <label class="f">Nama farmasi<input name="nama" value="${t.nama}" required></label><label class="f">Alamat<textarea name="alamat" rows="2">${t.alamat}</textarea></label>
+        <div class="duo"><label class="f">Telefon<input name="telefon" value="${t.telefon}"></label><label class="f">No. pendaftaran perniagaan<input name="ssm" value="${t.ssm}"></label></div>
+        <label class="f">Nota kaki resit<input name="kaki" value="${t.kaki}"></label>
+        <hr style="border:0;border-top:1px solid var(--garis);margin:.3rem 0">${tajuk('perisai', '#fff1dc', '#d9822b', 'Kawalan', 'Had yang memerlukan kelulusan dan amaran.')}
+        <div class="duo"><label class="f">Had diskaun staf (%)<input name="hadDiskaun" inputmode="numeric" value="${t.hadDiskaun}"></label><label class="f">Amaran luput (hari)<input name="luputHari" inputmode="numeric" value="${t.luputHari}"></label></div>
+        <div class="row" style="justify-content:flex-end"><button class="btn utama" type="submit">Simpan tetapan</button></div></form>
+      <div style="display:grid;gap:1rem;align-content:start">
+        <section class="panel" style="margin:0">${tajuk('resit', '#dcf6f3', '#137a70', 'Pratonton resit', 'Kemas kini selepas simpan.')}<div class="pratonton"><div class="t"><b>${t.nama}</b><br>${t.alamat}<br>Tel ${t.telefon}${t.ssm ? h`<br>${t.ssm}` : ''}</div><hr><div class="l"><span>Paracetamol 500mg x2</span><span>RM 9.80</span></div><div class="l"><span>Vitamin C 1000mg x1</span><span>RM 24.90</span></div><hr><div class="l"><b>JUMLAH</b><b>RM 34.70</b></div><hr><div class="t">${t.kaki}</div></div></section>
+        <section class="panel" style="margin:0">${tajuk('kotak', hariB == null || hariB > 7 ? '#fde7e4' : '#e3f8d2', hariB == null || hariB > 7 ? '#b3261e' : '#3f8a17', 'Backup', t.backupAkhir ? `Terakhir ${tunjukMasa(t.backupAkhir)}` : 'Belum pernah dibackup')}
+          <p class="sub" style="margin:.3rem 0 .8rem">Data hanya disimpan dalam browser komputer ini. Fail backup tidak disulitkan, jadi simpan di tempat selamat.</p>
+          ${(hariB == null || hariB > 7) && h`<div class="nota" style="margin-bottom:.8rem">${hariB == null ? 'Buat backup pertama sekarang.' : `Backup terakhir ${hariB} hari lalu.`}</div>`}
+          <div class="row"><button class="btn utama" data-a="backup">Muat turun backup</button><button class="btn" data-a="pulih">Pulihkan backup</button></div></section>
+        <section class="panel bahaya-zon" style="margin:0">${tajuk('amaran', '#fde7e4', '#b3261e', 'Zon bahaya', 'Tindakan ini tidak boleh dibatalkan.')}<p class="sub" style="margin:.3rem 0 .8rem">Padam semua data ${t.demo ? 'contoh ' : ''}dan cipta akaun owner baharu.</p><button class="btn bahaya" data-a="reset">Padam semua data</button></section></div></div>`;
   }
 };
 function jadualStok(urus) {
