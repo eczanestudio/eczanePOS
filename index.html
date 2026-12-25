@@ -681,6 +681,9 @@ dialog:has(.tq-kepala) .badan{gap:.75rem}.tq-sebab{display:grid;grid-template-co
 .ta-lanjut{display:grid;grid-template-columns:repeat(3,1fr);gap:.4rem}.ta-lanjut label{display:flex;gap:.55rem;align-items:center;padding:.65rem .7rem;border:1.5px solid var(--garis);border-radius:12px;cursor:pointer}.ta-lanjut input{position:absolute;opacity:0}.ta-lanjut svg{width:20px;height:20px;flex:none;color:var(--dakwat-2)}.ta-lanjut b{display:block;font-size:.86rem}.ta-lanjut .sub{font-size:.72rem}
 .ta-lanjut label:has(:checked){border-color:var(--teal);background:#f4f3ff;box-shadow:0 0 0 3px #e4e0ff}.ta-lanjut label:has(:checked) svg{color:var(--teal)}.ta-lanjut label:has(:focus-visible){outline:2px solid var(--teal)}
 @media(max-width:600px){.ta-lanjut{grid-template-columns:1fr}}
+.th-cara{grid-template-columns:repeat(4,1fr)}.th-cara label.off{opacity:.45;cursor:not-allowed}.th-cara .sub{overflow-wrap:anywhere}#thTeks textarea{font-size:.85rem;line-height:1.4}
+.th-tempoh{display:flex;flex-wrap:wrap;gap:.3rem .8rem;align-items:center;padding:.55rem .75rem;border-radius:10px;background:var(--latar);font-size:.85rem}
+@media(max-width:600px){.th-cara{grid-template-columns:1fr 1fr}}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -3141,7 +3144,7 @@ Object.assign(A, {
           function i_harga(i) { return i.price; }
           const susul = d.sentAt ? Math.floor((Date.now() - d.sentAt) / 864e5) : null;
           return h`<div class="vq-langkah ${['ditolak', 'luput'].includes(st) ? 'gagal' : ''}">${LK.map(([k, t], n) => h`<span class="${n < aras ? 'siap' : n === aras ? 'kini' : ''}"><i>${n < aras ? '✓' : n + 1}</i>${t}</span>`)}</div>
-            ${st === 'dihantar' ? h`<div class="vq-tip">${ikon('mesej')}<span class="grow">${susul !== null ? `Dihantar ${susul ? susul + ' hari lalu' : 'hari ini'}. ` : ''}Belum ada keputusan daripada pelanggan. ${hariKe(d.validUntil) <= 3 ? 'Sebut harga hampir luput, sesuai untuk susulan sekarang.' : ''}</span><button type="button" class="btn kecil" data-dk="terima">Tandakan diterima</button></div>` : ''}
+            ${st === 'dihantar' ? h`<div class="vq-tip">${ikon('mesej')}<span class="grow">${susul !== null ? `Dihantar ${susul ? susul + ' hari lalu' : 'hari ini'}${d.sentVia ? ` melalui ${d.sentVia}` : ''}. ` : ''}Belum ada keputusan daripada pelanggan. ${hariKe(d.validUntil) <= 3 ? 'Sebut harga hampir luput, sesuai untuk susulan sekarang.' : ''}</span><button type="button" class="btn kecil" data-dk="terima">Tandakan diterima</button></div>` : ''}
             ${d.acceptedAt && ['diterima', 'ditukar'].includes(st) ? h`<div class="vq-tip ok">${ikon('semak')}<span class="grow">Diterima melalui <b>${d.acceptVia}</b>${d.custPo ? ` · PO ${d.custPo}` : ''} · ${d.acceptedBy}, ${tunjukMasa(d.acceptedAt)}${d.acceptNote ? h`<span class="sub" style="display:block">“${d.acceptNote}”</span>` : ''}</span></div>` : ''}
             ${st === 'luput' ? h`<div class="vq-tip am">${ikon('kalendar')}<span class="grow">Sebut harga luput ${-hariKe(d.validUntil)} hari lalu. Edit untuk lanjutkan tempoh, atau buat salinan baharu.</span></div>` : ''}
             ${st === 'ditolak' && d.rejectReason ? h`<div class="vq-tip ba">${ikon('amaran')}<span class="grow">Ditolak: <b>${d.rejectReason}</b>${d.targetPrice ? ` · sasaran pelanggan ${rm(d.targetPrice)}` : ''}${d.competitor ? ` · pilih ${d.competitor}` : ''}${d.rejectNote ? h`<span class="sub" style="display:block">“${d.rejectNote}”${d.rejectedBy ? ` · ${d.rejectedBy}, ${tunjukMasa(d.rejectedAt)}` : ''}</span>` : ''}</span></div>` : ''}
@@ -3184,6 +3187,23 @@ Object.assign(A, {
           await DB.commit([['docs', { ...d, status: 'diterima', acceptedAt: Date.now(), acceptedBy: S.user.name, acceptVia: r.cara, custPo: (r.po || '').trim(), acceptNote: (r.nota || '').trim() }], audit('Sebut harga diterima', `${d.no} melalui ${r.cara}${r.po ? ' · ' + r.po : ''}`)]); dl.close(); lukisLaman(); toast(`${d.no} diterima.`);
           const nd = D.docs.get(d.id); return r.lanjut === 'invois' ? A.borangDok('inv', null, nd) : r.lanjut === 'pos' ? A.dokKePos(d.id) : A.lihatDok(d.id); }
         if (k === 'salin') { dl.close(); return A.borangDok('q', null, null, d); }
+        if (k === 'hantar') { const em = d.cust.email || c?.email || '', hk = hariKe(d.validUntil), t = tetapan();
+          const teks = `Salam ${d.cust.name},\n\nBerikut sebut harga ${d.no} daripada ${t.nama}:\n\n${d.items.map(i => `• ${i.name} ${i.strength} x${i.qty} = ${rm(kiraBaris(i))}`).join('\n')}\n\nJumlah: ${rm(d.total)}\nSah hingga: ${tunjukTkh(d.validUntil)}\n\nSila maklumkan jika bersetuju. Terima kasih.`;
+          const r = await modal({ tajuk: `Hantar ${d.no}`, hantar: 'Tandakan dihantar',
+            badan: h`<div class="kp-kepala"><div class="grow"><span class="sub">${d.no} · ${d.items.length} produk · sah ${hk} hari</span><b>${d.cust.company || d.cust.name}</b><span class="sub">${[d.cust.phone, em].filter(Boolean).join(' · ') || 'Tiada maklumat hubungan'}</span></div><div class="r"><span class="sub">Jumlah</span><b>${rm(d.total)}</b></div></div>
+              <div class="f"><span>Hantar melalui</span><div class="ta-lanjut th-cara">${[['wa', 'WhatsApp', tel ? d.cust.phone : 'tiada no. telefon', 'mesej', !tel], ['emel', 'Emel', em || 'tiada emel', 'resit', !em], ['cetak', 'Cetak / PDF', 'serah tangan', 'laporan', false], ['lain', 'Sudah dihantar', 'cara lain', 'semak', false]].map(([v, x, sb, ik, off], n) => h`<label class="${off ? 'off' : ''}"><input type="radio" name="cara" value="${v}" ${off ? new Raw('disabled') : ''} ${v === (tel ? 'wa' : 'cetak') ? new Raw('checked') : ''}>${ikon(ik)}<span><b>${x}</b><span class="sub">${sb}</span></span></label>`)}</div></div>
+              <label class="f" id="thTeks">Mesej<textarea name="teks" rows="7">${teks}</textarea></label>
+              ${d.date !== tkh() ? h`<div class="th-tempoh"><span class="grow">Tempoh sah bermula dari tarikh hantar?</span><label class="pe-cek"><input type="checkbox" name="semula"><span>Kira semula: sah hingga <b>${tunjukTkh(tkh(Date.now() + (new Date(d.validUntil) - new Date(d.date))))}</b></span></label></div>` : ''}
+              <div class="sub">Peringatan susulan akan dipaparkan dalam dialog sebut harga.</div>`,
+            sedia(f, dl) { const btn = $('footer .btn.utama', dl), kemas = () => { const v = f.querySelector('[name=cara]:checked').value; $('#thTeks', dl).hidden = !['wa', 'emel'].includes(v); btn.textContent = { wa: 'Buka WhatsApp & tandakan', emel: 'Buka emel & tandakan', cetak: 'Cetak & tandakan', lain: 'Tandakan dihantar' }[v]; }; dl.addEventListener('change', kemas); kemas(); },
+            buat: f => f });
+          if (!r) return;
+          if (r.cara === 'wa') window.open(`https://wa.me/${tel}?text=${encodeURIComponent(r.teks)}`, '_blank');
+          if (r.cara === 'emel') location.href = `mailto:${em}?subject=${encodeURIComponent(`Sebut harga ${d.no} · ${t.nama}`)}&body=${encodeURIComponent(r.teks)}`;
+          if (r.cara === 'cetak') cetakA4(dokHtml(d));
+          const lj = r.semula ? { date: tkh(), validUntil: tkh(Date.now() + (new Date(d.validUntil) - new Date(d.date))) } : {};
+          const VIA = { wa: 'WhatsApp', emel: 'Emel', cetak: 'Cetak / serah tangan', lain: 'Cara lain' };
+          await DB.commit([['docs', { ...d, ...lj, status: 'dihantar', sentAt: Date.now(), sentVia: VIA[r.cara], sentBy: S.user.name }], audit('Sebut harga dihantar', `${d.no} melalui ${VIA[r.cara]}`)]); dl.close(); lukisLaman(); toast(`${d.no} ditanda dihantar.`); return A.lihatDok(d.id); }
         if (k === 'hantar' || k === 'tolak') { await DB.commit([['docs', { ...d, status: k === 'hantar' ? 'dihantar' : 'ditolak', ...(k === 'hantar' ? { sentAt: Date.now() } : {}) }], audit(`Sebut harga ${k === 'hantar' ? 'dihantar' : 'ditolak'}`, d.no)]); dl.close(); lukisLaman(); return A.lihatDok(d.id); }
         dl.close();
         if (k === 'edit') return A.borangDok('q', d.id);
