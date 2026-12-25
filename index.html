@@ -755,6 +755,7 @@ dialog:has(.tq-kepala) .badan{gap:.75rem}.tq-sebab{display:grid;grid-template-co
 .cm-staf{list-style:none;margin:.8rem 0 0;padding:0;display:grid;gap:.2rem}.cm-staf button{all:unset;display:flex;gap:.65rem;align-items:center;width:100%;box-sizing:border-box;padding:.5rem .55rem;border-radius:12px;cursor:pointer}.cm-staf button:hover{background:var(--latar)}.cm-staf button[aria-pressed=true]{background:#f4f3ff;outline:1.5px solid var(--teal)}.cm-staf .sub{font-size:.74rem}
 @media(max-width:600px){.cm-carta{gap:3px;height:140px}.cm-carta span{font-size:.56rem}}
 .bs-cbar{height:5px;border-radius:99px;background:var(--garis);margin:.35rem 0 .2rem;overflow:hidden}.bs-cbar i{display:block;height:100%;width:0;background:#3fb950;transition:width .2s}
+.tg-ex{display:grid;gap:.5rem}.tg-ex[hidden]{display:none}.tg-ex .pe-cek .sub{display:block;font-size:.76rem}.tg-bank{justify-self:start;gap:.35rem}.tg-bank svg{width:14px;height:14px}.tg-bank .sub{font-weight:400}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -2507,21 +2508,27 @@ const A = {
         <div class="pantas tg-pantas">${[500, 1000, 2000, 5000, 10000].map(n => h`<button type="button" class="btn" data-n="${n}">${rm(n)}</button>`)}</div>
         <div class="nota lp-amaran" id="tgW" hidden></div>
         <div><b>Sebab</b><div class="rf-cip" id="tgSb"></div><input name="sebab" required placeholder="Pilih di atas atau tulis sebab" aria-label="Sebab"></div>
+        <div class="tg-ex" id="tgEx"><label class="pe-cek"><input type="checkbox" name="exp"><span><b>Rekod juga sebagai perbelanjaan</b><span class="sub">Masuk ke halaman Expenses supaya untung bersih tepat</span></span></label>
+          <label class="f" id="tgKt" hidden>Kategori perbelanjaan<select name="kat">${Object.entries(KAT_BELANJA).map(([k, v]) => h`<option value="${k}" ${k === 'lain' ? SEL : ''}>${v[0]}</option>`)}</select></label></div>
+        ${lihat && laci > sy.float ? h`<button type="button" class="btn kecil tg-bank" data-bank="${laci - sy.float}">${ikon('gerak')}Simpan lebihan ke bank · ${rm(laci - sy.float)} <span class="sub">(tinggal ${rm(sy.float)} permulaan)</span></button>` : ''}
         <label class="f">No. resit / rujukan <span class="sub">(pilihan)</span><input name="ruj" placeholder="Contoh: resit kedai, slip deposit bank" autocomplete="off"></label>
         ${boleh('lulus') ? '' : h`<p class="sub tg-lulus">${ikon('perisai')} Perlu kelulusan PIN manager selepas tekan rekod.</p>`}
         ${sy.cash.length ? h`<div class="tg-sej"><span class="sub">Pergerakan dalam syif ini</span>${sy.cash.slice(-4).reverse().map(c => h`<div class="row"><span class="grow">${c.reason} <span class="sub">· ${c.by}, ${new Date(c.at).toTimeString().slice(0, 5)}</span></span><b class="${c.amount < 0 ? 'merah' : 'hijau'}">${c.amount < 0 ? '−' : '+'}${rm(Math.abs(c.amount))}</b></div>`)}</div>` : ''}`,
       sedia(f, d) {
         const btn = $('footer .btn.utama', d);
         const kemas = () => {
-          const j = f.jenis.value; $('#tgSb', f).innerHTML = SEBAB[j].map(x => h`<button type="button" class="btn kecil ${f.sebab.value === x ? 'pilih' : ''}" data-sebab="${x}">${x}</button>`).join('');
+          const j = f.jenis.value, SB = $('#tgSb', f); if (SB.dataset.j !== j) { SB.dataset.j = j; SB.innerHTML = SEBAB[j].map(x => h`<button type="button" class="btn kecil" data-sebab="${x}">${x}</button>`).join(''); } SB.querySelectorAll('[data-sebab]').forEach(x => x.classList.toggle('pilih', f.sebab.value === x.dataset.sebab));
           let v; try { v = sen(f.amaun.value); } catch { v = 0; }
           const lebih = j === 'keluar' && v > laci, W = $('#tgW', f); W.hidden = !lebih; if (lebih) W.textContent = lihat ? `Amaun melebihi tunai dalam laci (${rm(laci)}).` : 'Amaun melebihi tunai dijangka dalam laci.';
           if (lihat) { const A2 = $('#tgA', f); A2.textContent = rm(laci + (j === 'keluar' ? -v : v)); A2.style.color = j === 'keluar' && v ? '#ff8a80' : ''; }
+          const bank = /bank/i.test(f.sebab.value); $('#tgEx', f).hidden = j !== 'keluar' || bank; if (j !== 'keluar' || bank) f.exp.checked = false; $('#tgKt', f).hidden = !f.exp.checked;
+          const mp = { 'Beli barang kecil': 'pejabat', 'Bayar penghantaran': 'lain' }; if (mp[f.sebab.value] && !f.kat.dataset.u) f.kat.value = mp[f.sebab.value];
           d.dataset.jenis = j; btn.disabled = !v || lebih || !f.sebab.value.trim(); btn.textContent = !v ? 'Masukkan amaun' : !f.sebab.value.trim() ? 'Pilih sebab' : `${j === 'keluar' ? 'Keluarkan' : 'Masukkan'} ${rm(v)}`; btn.classList.toggle('tg-btn-k', j === 'keluar'); btn.classList.toggle('tg-btn-m', j === 'masuk');
           f.querySelectorAll('.tg-pantas [data-n]').forEach(x => x.classList.toggle('pilih', +x.dataset.n === v));
         };
         f.addEventListener('change', kemas); f.addEventListener('input', kemas);
-        f.addEventListener('click', e => { const n = e.target.closest('[data-n]')?.dataset.n, sb = e.target.closest('[data-sebab]')?.dataset.sebab; if (n) f.amaun.value = (n / 100).toFixed(2); if (sb) f.sebab.value = sb; if (n || sb) kemas(); });
+        f.addEventListener('click', e => { const n = e.target.closest('[data-n]')?.dataset.n, sb = e.target.closest('[data-sebab]')?.dataset.sebab; const bk = e.target.closest('[data-bank]')?.dataset.bank; if (bk) { f.querySelector('[name=jenis][value=keluar]').checked = true; f.amaun.value = (bk / 100).toFixed(2); f.sebab.value = 'Simpan ke bank'; }
+          if (n) f.amaun.value = (n / 100).toFixed(2); if (sb) f.sebab.value = sb; if (n || sb || bk) kemas(); }); f.kat.addEventListener('change', () => f.kat.dataset.u = 1);
         kemas(); f.amaun.focus();
       },
       async buat(f) {
@@ -2529,7 +2536,9 @@ const A = {
       const p = await kelulusan('lulus', 'Kelulusan tunai', `Tunai ${f.jenis} ${rm(n)}: ${f.sebab}`); if (!p) throw Error('Pergerakan tunai belum diluluskan.');
       const s = salin(syifBuka()); if (f.jenis === 'keluar' && n > kiraSyif(s).tunai) throw Error('Amaun melebihi tunai dalam laci.');
       const ref = f.ruj.trim(); s.cash.push({ at: Date.now(), amount: f.jenis === 'keluar' ? -n : n, reason: f.sebab.trim() + (ref ? ` (${ref})` : ''), by: S.user.name, ...(p.name !== S.user.name ? { lulus: p.name } : {}) });
-      await DB.commit([['shifts', s], audit('Tunai ' + f.jenis, `${rm(n)}. ${f.sebab}${ref ? ` (${ref})` : ''}`, p)]); return true;
+      const ops = [['shifts', s], audit('Tunai ' + f.jenis, `${rm(n)}. ${f.sebab}${ref ? ` (${ref})` : ''}`, p)];
+      if (f.exp && f.jenis === 'keluar') { const ex = { id: uid(), at: Date.now(), by: S.user.name, voidedAt: null, date: tkh(), category: f.kat, desc: f.sebab.trim(), amount: n, method: 'tunai', ref, drawer: true }; s.cash[s.cash.length - 1].reason = 'Perbelanjaan: ' + ex.desc; ops.push(['expenses', ex], audit('Rekod perbelanjaan', `${KAT_BELANJA[ex.category][0]}: ${ex.desc}, ${rm(n)} (dari laci)`)); }
+      await DB.commit(ops); return true;
     } }); if (ok) { toast('Tunai direkodkan.'); lukisLaman(); }
   },
   async tutupSyif() {
