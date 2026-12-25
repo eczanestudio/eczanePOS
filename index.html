@@ -232,6 +232,8 @@ table.tx th{background:#f8f9fc;padding-block:.7rem}table.tx td{padding-block:.7r
 .gerakan li{display:flex;gap:.7rem;align-items:center;padding:.55rem 0;border-bottom:1px dashed var(--garis)}
 .cip{min-height:32px;padding:0 .8rem;border-radius:20px;border:1px solid var(--garis);background:#fff;cursor:pointer;font-size:.85rem;color:var(--dakwat-2)}
 .cip[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#fff;font-weight:600}
+.julat{gap:.4rem;background:#fff;border:1px solid var(--garis);border-radius:10px;padding:0 .6rem;min-height:44px;flex-wrap:nowrap}
+.julat svg{width:18px;height:18px;color:var(--dakwat-2)}.julat input{border:0;width:auto;min-height:40px;padding:0 .2rem}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -895,13 +897,27 @@ const PAPAR = {
   laporan() {
     S.dari ||= tambahHari(-6); S.hingga ||= tkh();
     const m = metrik(S.dari, S.hingga), kos = boleh('kos'), sen2 = (a, b) => b ? (a / b * 100).toFixed(1) + '%' : '-';
-    const top = Object.values(m.produk).sort((a, b) => b.net - a.net).slice(0, 15);
-    const ringkas = (t, o, nama = x => x) => h`<section class="panel"><h2>${t}</h2>${Object.keys(o).length ? h`<table><tbody>${Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, v]) => h`<tr><td>${nama(k)}</td><td class="r">${rm(v)}</td></tr>`)}</tbody></table>` : h`<p class="sub">Tiada jualan dalam tempoh ini.</p>`}</section>`;
-    return h`${kepala('Laporan', h`<label class="row">Dari <input type="date" data-julat="dari" value="${S.dari}" style="width:auto"></label><label class="row">hingga <input type="date" data-julat="hingga" value="${S.hingga}" style="width:auto"></label><button class="btn" data-a="csv">Muat turun CSV</button>`)}
-      <div class="angka"><div><span class="sub">Jualan bersih</span><b>${rm(m.bersih)}</b></div><div><span class="sub">Refund</span><b>${rm(m.refund)}</b></div><div><span class="sub">Transaksi</span><b>${m.bil}</b></div>
-      ${kos && h`<div><span class="sub">Untung kasar</span><b>${rm(m.untung)}</b><span class="sub">Margin ${sen2(m.untung, m.bersih)}</span></div><div><span class="sub">Hutang pembekal</span><b>${rm(jumlah(semua('purchases').filter(p => !p.cancelledAt), hutangPO))}</b></div><div><span class="sub">Nilai stok semasa (kos)</span><b>${rm(jumlah(semua('batches'), b => b.qty * b.cost))}</b></div>`}</div>
-      <div class="dua"><section class="panel"><h2>Produk paling laris</h2>${top.length ? h`<table><thead><tr><th>Produk</th><th class="r">Unit</th><th class="r">Jualan</th></tr></thead><tbody>${top.map(p => h`<tr><td>${p.name}</td><td class="r">${p.qty}</td><td class="r">${rm(p.net)}</td></tr>`)}</tbody></table>` : h`<p class="sub">Tiada jualan dalam tempoh ini.</p>`}</section>
-      <div>${ringkas('Ikut kaedah bayaran', m.kaedah, k => KAEDAH[k])}${ringkas('Ikut staf', m.staf)}</div></div>`;
+    const top = Object.values(m.produk).sort((a, b) => b.net - a.net).slice(0, 10), topMax = top[0]?.net || 1;
+    const hari = []; for (let d = S.dari, i = 0; d <= S.hingga && i < 62; i++) { hari.push(d); d = tkh(new Date(new Date(d + 'T00:00').getTime() + 864e5)); }
+    const nilai = hari.map(d => m.hari[d] || 0), puncak = Math.max(...nilai, 1), mag = 10 ** Math.floor(Math.log10(puncak)), max = [1, 2, 2.5, 5, 10].map(x => x * mag).find(x => x >= puncak), langkah = Math.ceil(hari.length / 8);
+    const WARNA = { tunai: '#c8f03c', kad: '#8b7cff', duitnow: '#2ec4b6', ewallet: '#ff9f43' }, AV = ['#6c5ce7', '#2ec4b6', '#ff9f43', '#f06595', '#3fb950'];
+    const kd = Object.entries(m.kaedah).filter(([, v]) => v > 0), jk = jumlah(kd, x => x[1]) || 1; let sud = 0;
+    const cincin = kd.length ? kd.map(([k, v]) => { const a0 = sud; sud += v / jk * 360; return `${WARNA[k]} ${a0}deg ${sud}deg`; }).join(',') : '#eef0f6 0 360deg';
+    const staf = Object.entries(m.staf).sort((a, b) => b[1] - a[1]), sMax = staf[0]?.[1] || 1;
+    const kpi = (ik, bg, wr, t, v, bw) => h`<div><span class="lam" style="background:${bg};color:${wr}">${ikon(ik)}</span><div><span class="sub">${t}</span><b>${v}</b><span class="sub">${bw}</span></div></div>`;
+    const pantas = [[0, 'Hari ini'], [6, '7 hari'], [29, '30 hari']];
+    return h`${kepala('Reports', h`<div class="pil" style="margin:0">${pantas.map(([n, t]) => h`<button data-a="julatPantas" data-id="${n}" aria-pressed="${S.hingga === tkh() && S.dari === tambahHari(-n)}">${t}</button>`)}</div>
+        <label class="row julat">${ikon('kalendar')}<input type="date" data-julat="dari" value="${S.dari}" aria-label="Dari"><span class="sub">–</span><input type="date" data-julat="hingga" value="${S.hingga}" aria-label="Hingga"></label><button class="btn utama" data-a="csv">Muat turun CSV</button>`)}
+      <div class="kpi empat-kpi">${kpi('tunai', '#eeecff', '#6c5ce7', 'Jualan bersih', rm(m.bersih), `${m.bil} transaksi`)}${kpi('resit', '#dcf6f3', '#137a70', 'Purata bil', rm(m.bil ? m.jualan / m.bil : 0), 'sebelum refund')}
+        ${kos ? kpi('laporan', '#e3f8d2', '#3f8a17', 'Untung kasar', rm(m.untung), 'margin ' + sen2(m.untung, m.bersih)) : kpi('laporan', '#e3f8d2', '#3f8a17', 'Jualan kasar', rm(m.jualan), 'sebelum refund')}${kpi('amaran', '#fde7e4', '#b3261e', 'Refund', rm(m.refund), sen2(m.refund, m.jualan) + ' daripada jualan')}</div>
+      ${kos && h`<div class="kpi" style="grid-template-columns:repeat(2,1fr)">${kpi('lori', '#fff1dc', '#d9822b', 'Hutang pembekal', rm(jumlah(semua('purchases').filter(p => !p.cancelledAt), hutangPO)), 'semua pesanan aktif')}${kpi('kotak', '#fde7f0', '#d63384', 'Nilai stok semasa (kos)', rm(jumlah(semua('batches'), b => b.qty * b.cost)), 'semua batch')}</div>`}
+      <section class="panel"><div class="row"><div class="grow"><h2>Jualan bersih harian</h2><p class="sub">${tunjukTkh(S.dari)} – ${tunjukTkh(S.hingga)}</p></div><span class="lencana ungu">${rm(m.bersih)}</span></div>
+        <div class="carta">${[1, .5].map(f => h`<div class="garis" style="top:${(1 - f) * 100}%"><span>${rm(max * f)}</span></div>`)}${hari.map((d, i) => h`<button class="bar" aria-label="${tunjukTkh(d)}: ${rm(nilai[i])}"><span style="height:${Math.max(0, nilai[i] / max * 100)}%"></span><em>${tunjukTkh(d).slice(0, 5)}: ${rm(nilai[i])}</em></button>`)}</div>
+        <div class="paksi">${hari.map((d, i) => h`<span>${i % langkah === langkah - 1 || hari.length === 1 ? tunjukTkh(d).slice(0, 5) : ''}</span>`)}</div></section>
+      <div class="dua"><section class="panel"><h2>Produk paling laris</h2><p class="sub">10 teratas ikut jualan bersih</p>${top.length ? h`<ul class="laris">${top.map((p, i) => h`<li><span class="no">${i + 1}</span><div class="grow"><div class="row"><b class="grow">${p.name}</b><span class="num">${rm(p.net)}</span></div><div class="trek"><span style="width:${Math.max(0, p.net / topMax * 100)}%"></span></div><span class="sub">${p.qty} unit</span></div></li>`)}</ul>` : h`<p class="sub" style="margin-top:.8rem">Tiada jualan dalam tempoh ini.</p>`}</section>
+      <div><section class="panel"><h2>Ikut kaedah bayaran</h2><div class="hero-isi" style="margin-top:.9rem"><div class="cincin" style="width:130px;height:130px;background:conic-gradient(${cincin})"><div style="width:94px;height:94px;background:#fff"><b>${m.bil}</b><span class="sub" style="font-size:.75rem">transaksi</span></div></div>
+          <ul class="kaedahs grow" style="color:var(--dakwat);margin:0">${Object.keys(KAEDAH).map(k => h`<li><span style="background:${WARNA[k]}"></span>${KAEDAH[k]}<b style="color:var(--dakwat)">${rm(m.kaedah[k] || 0)}</b></li>`)}</ul></div></section>
+        <section class="panel"><h2>Ikut staf</h2>${staf.length ? h`<ul class="laris">${staf.map(([n, v], i) => h`<li><span class="avatar kecil" style="background:${AV[i % AV.length]};color:#fff">${inisial(n)}</span><div class="grow"><div class="row"><b class="grow">${n}</b><span class="num">${rm(v)}</span></div><div class="trek"><span style="width:${Math.max(0, v / sMax * 100)}%;background:${AV[i % AV.length]}"></span></div></div></li>`)}</ul>` : h`<p class="sub">Tiada jualan dalam tempoh ini.</p>`}</section></div></div>`;
   },
   pengguna() {
     return h`${kepala('Pengguna', h`<button class="btn utama" data-a="borangPengguna">Tambah pengguna</button>`)}
@@ -1311,6 +1327,7 @@ const PO_AKSI = {
 };
 const A = {
   menu() { $('.app').classList.toggle('buka'); },
+  julatPantas: id => { S.dari = tambahHari(-Number(id)); S.hingga = tkh(); lukisLaman(); },
   smTab: id => { S.sm = id; lukisLaman(); }, smJenis: id => { S.sj = id; lukisLaman(); },
   plTapis: id => { S.pl = id; lukisLaman(); },
   pkTapis: id => { S.pk = id; lukisLaman(); },
