@@ -495,7 +495,7 @@ dialog:has(.kt-pra) .badan{display:flex;flex-direction:column}dialog:has(.kt-pra
 .kt-ikon{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:.4rem;margin-top:.45rem}.kt-ikon label{position:relative;display:grid;place-items:center;height:46px;border:1.5px solid var(--garis);border-radius:12px;cursor:pointer;color:var(--dakwat-2)}.kt-ikon input{position:absolute;opacity:0}.kt-ikon svg{width:20px;height:20px}
 .kt-ikon label:has(:checked){border-color:var(--teal);background:var(--teal-muda);color:var(--teal)}.kt-ikon label:has(:focus-visible){outline:2px solid var(--teal)}
 .kt-padam{border-top:1px solid var(--garis);padding-top:.7rem}.kt-padam summary{cursor:pointer;color:var(--bahaya);font-weight:600;font-size:.88rem}.kt-padam p{margin:.5rem 0}.kt-padam .btn.bahaya{background:var(--bahaya);color:#fff;border-color:var(--bahaya)}.kt-padam select{flex:1;min-width:140px}
-.lok{display:inline-flex;align-items:center;gap:.25rem;font-size:.75rem;font-weight:600;color:#5b4fd6;background:#eeecff;padding:.1rem .45rem;border-radius:6px;width:fit-content}.lok svg{width:12px;height:12px}
+.lok{white-space:nowrap;display:inline-flex;align-items:center;gap:.25rem;font-size:.75rem;font-weight:600;color:#5b4fd6;background:#eeecff;padding:.1rem .45rem;border-radius:6px;width:fit-content}.lok svg{width:12px;height:12px}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -768,7 +768,7 @@ function amaunRefund(sale, qtys, kaedah) {
   const habis = sale.items.every((i, n) => sudahRefund(sale, n) + qtys[n] === i.qty);
   const tinggal = sale.total - jumlah(sale.refunds, r => r.amount);
   if (habis && kaedah === sale.method) return tinggal;
-  return Math.min(bundar5(a), Math.max(tinggal, 0));
+  return Math.min(kaedah === 'tunai' ? bundar5(a) : a, Math.max(tinggal, 0));
 }
 /* Unit dipulangkan diambil dari hujung agihan batch, langkau yang sudah direfund */
 function unitRefund(item, langkau, q) {
@@ -1068,7 +1068,7 @@ const PAPAR = {
     return h`${kepala('Stock Check', h`<button class="btn utama" data-a="pergi" data-id="jualan">Ke Point of Sale</button>`)}
       <div class="kpi empat-kpi">${kpi('kotak', '#e3f8d2', '#3f8a17', 'Ada stok', 'ada', 'boleh dijual')}${kpi('amaran', '#fff1dc', '#d9822b', 'Stok rendah', 'rendah', 'bawah paras minimum')}
         ${kpi('troli', '#fde7e4', '#b3261e', 'Habis', 'habis', 'tiada stok boleh dijual')}${kpi('kalendar', '#fde7f0', '#d63384', `Luput ≤ ${had} hari`, 'dekat', 'jual batch ini dahulu')}</div>
-      <section class="panel" style="padding:0;overflow:hidden"><div class="row" style="padding:1rem 1.2rem;border-bottom:1px solid var(--garis)"><div class="pil" style="margin:0">${[['semua', 'Semua'], ['ada', 'Ada stok'], ['rendah', 'Rendah'], ['habis', 'Habis'], ['dekat', 'Luput dekat']].map(([k, t]) => h`<button data-a="scTapis" data-id="${k}" aria-pressed="${S.sc === k}">${t}</button>`)}</div><span class="grow"></span>${kotakCari('Cari produk, bahan aktif atau barcode')}</div>
+      <section class="panel" style="padding:0;overflow:hidden"><div class="row" style="padding:1rem 1.2rem;border-bottom:1px solid var(--garis)"><div class="pil" style="margin:0">${[['semua', 'Semua'], ['ada', 'Ada stok'], ['rendah', 'Rendah'], ['habis', 'Habis'], ['dekat', 'Luput dekat']].map(([k, t]) => h`<button data-a="scTapis" data-id="${k}" aria-pressed="${S.sc === k}">${t}</button>`)}</div><span class="grow"></span>${kotakCari('Cari produk, bahan aktif, barcode atau lokasi')}</div>
       ${a.length ? h`<div class="grid" style="padding:1rem 1.2rem">${a.map(p => { const i = I.get(p.id), w = i.habis ? '#e5484d' : i.rendah ? '#ffa94d' : '#3fb950'; return h`<div class="kotak semak">
         <div class="row" style="flex-wrap:nowrap;align-items:flex-start"><div class="grow"><strong>${p.name}</strong><div class="sub">${p.strength}</div>${p.lokasi ? h`<span class="lok">${ikon('kotak')}${p.lokasi}</span>` : ''}</div><span class="tag ${i.habis ? 'ba' : i.rendah ? 'am' : 'ok'}">${i.habis ? 'Habis' : i.rendah ? 'Rendah' : 'Ada'}</span></div>
         <div class="row" style="gap:.3rem">${tagKelas(p)} ${i.b && tagLuput(i.b.expiry)}</div>
@@ -1223,16 +1223,16 @@ const PAPAR = {
     const aktif = semuaP.filter(p => p.active), racun = aktif.filter(p => p.cls !== 'OTC').length, rendah = stokRendah().length;
     const nilai = jumlah(semua('batches'), b => b.qty * (kos ? b.cost : D.products.get(b.productId)?.price || 0));
     const kpi = (ik, bg, wr, t, v, b) => h`<div><span class="lam" style="background:${bg};color:${wr}">${ikon(ik)}</span><div><span class="sub">${t}</span><b>${v}</b><span class="sub">${b}</span></div></div>`;
-    const WK = { Ubat: ['#eeecff', '#6c5ce7'], Suplemen: ['#e3f8d2', '#3f8a17'], 'Penjagaan diri': ['#fde7f0', '#d63384'], Peralatan: ['#dcf6f3', '#137a70'] };
+    const WK = Object.fromEntries(katInfo().map(k => [k.nama, [k.warna + '1f', k.warna]]));
     const pil = ['Semua', ...katSenarai(), 'Tidak aktif'];
     return h`${kepala('Products', h`<button class="btn" data-a="larasHarga">Pelarasan harga</button><button class="btn utama" data-a="borangProduk">Tambah produk</button>`)}
       <div class="kpi empat-kpi">${kpi('kotak', '#eeecff', '#6c5ce7', 'Produk aktif', aktif.length, `${semuaP.length - aktif.length} tidak aktif`)}${kpi('perisai', '#fff1dc', '#d9822b', 'Racun B / C', racun, 'perlu ahli farmasi')}
         ${kpi('amaran', '#fde7f0', '#d63384', 'Stok rendah', rendah, 'bawah paras minimum')}${kpi('tunai', '#e3f8d2', '#3f8a17', kos ? 'Nilai stok (kos)' : 'Nilai stok (jualan)', rm(nilai), 'semua batch')}</div>
-      <section class="panel" style="padding:0;overflow:hidden"><div class="row" style="padding:1rem 1.2rem;border-bottom:1px solid var(--garis)"><div class="pil" style="margin:0">${pil.map(k => h`<button data-a="pkTapis" data-id="${k}" aria-pressed="${S.pk === k}">${k}</button>`)}</div><span class="grow"></span>${kotakCari('Cari produk, bahan aktif atau barcode')}</div>
-      ${a.length ? h`<table class="tx"><thead><tr><th>Produk</th><th>Barcode</th><th>Kategori</th><th>Kelas</th><th class="r">Stok</th>${kos && h`<th class="r">Kos</th><th class="r">Margin</th>`}<th class="r">Harga</th><th></th></tr></thead><tbody>${a.map(p => { const n = baki(p.id), w = WK[p.category] || WK.Ubat; return h`<tr>
-        <td><div class="row" style="flex-wrap:nowrap"><span class="lam kecil" style="background:${w[0]};color:${w[1]}">${ikon('kotak')}</span><div><b>${p.name}</b> <span class="sub">${p.strength}</span><div class="sub">${p.ingredients.join(', ') || '-'}</div></div></div></td>
+      <section class="panel" style="padding:0;overflow:hidden"><div class="row" style="padding:1rem 1.2rem;border-bottom:1px solid var(--garis)"><div class="pil" style="margin:0">${pil.map(k => h`<button data-a="pkTapis" data-id="${k}" aria-pressed="${S.pk === k}">${k}</button>`)}</div><span class="grow"></span>${kotakCari('Cari produk, bahan aktif, barcode atau lokasi')}</div>
+      ${a.length ? h`<table class="tx"><thead><tr><th>Produk</th><th>Barcode</th><th>Kategori</th><th>Lokasi</th><th class="r">Stok</th>${kos && h`<th class="r">Kos</th><th class="r">Margin</th>`}<th class="r">Harga</th><th></th></tr></thead><tbody>${a.map(p => { const n = baki(p.id), w = WK[p.category] || ['#eef0f6', '#555']; return h`<tr>
+        <td><div class="row" style="flex-wrap:nowrap"><span class="lam kecil" style="background:${w[0]};color:${w[1]}">${ikon('kotak')}</span><div><b>${p.name}</b> <span class="sub">${p.strength}</span> ${tagKelas(p)} ${!p.active && h`<span class="tag ba">Tidak aktif</span>`}<div class="sub">${p.ingredients.join(', ') || '-'}</div></div></div></td>
         <td class="sub" style="font-variant-numeric:tabular-nums">${p.barcode || '-'}</td><td><span class="tag" style="background:${w[0]};color:${w[1]}">${p.category}</span></td>
-        <td>${p.cls === 'OTC' ? h`<span class="tag">${KELAS.OTC}</span>` : tagKelas(p)} ${!p.active && h`<span class="tag ba">Tidak aktif</span>`}</td>
+        <td>${p.lokasi ? h`<span class="lok">${ikon('kotak')}${p.lokasi}</span>` : h`<span class="sub">Belum ditetapkan</span>`}</td>
         <td class="r"><span class="tag ${!n ? 'ba' : n <= p.min ? 'am' : 'ok'}">${n} ${p.unit}</span></td>
         ${kos && h`<td class="r sub">${rm(p.cost)}</td><td class="r">${p.price ? ((p.price - p.cost) / p.price * 100).toFixed(0) + '%' : '-'}</td>`}
         <td class="r"><b>${rm(p.price)}</b></td><td class="akt"><button class="btn kecil" data-a="borangProduk" data-id="${p.id}">Edit</button></td></tr>`; })}</tbody></table>` : h`<div class="kosong">Tiada produk ditemui.</div>`}
@@ -1402,8 +1402,8 @@ function lukisTroli() {
       ${ada ? h`<div class="row sub"><span>${ada} item · ${unit} unit</span><span class="num">Subtotal ${rm(k.subtotal)}</span></div>` : ''}
       ${k.diskaun ? h`<div class="row sub"><span>Diskaun ${k.peratus.toFixed(1)}%</span><span class="num">-${rm(k.diskaun)}</span></div>` : ''}
       <div class="row"><b>Jumlah</b><span class="besar">${rm(k.total)}</span></div>
-      ${ada && bundar5(k.total) !== k.total ? h`<div class="row sub bundar"><span>Dibundarkan ke 5 sen terhampir</span><span class="num">${rm(bundar5(k.total))}</span></div>` : ''}
-      <button class="btn utama bayar" data-a="bayar" ${ada ? '' : new Raw('disabled')}>${ada ? h`Bayar ${rm(bundar5(k.total))}<kbd>F9</kbd>` : 'Tambah item untuk bayar'}</button>
+      ${ada && bundar5(k.total) !== k.total ? h`<div class="row sub bundar"><span>Jika bayar tunai (bundar 5 sen)</span><span class="num">${rm(bundar5(k.total))}</span></div>` : ''}
+      <button class="btn utama bayar" data-a="bayar" ${ada ? '' : new Raw('disabled')}>${ada ? h`Bayar ${rm(k.total)}<kbd>F9</kbd>` : 'Tambah item untuk bayar'}</button>
       <div class="tiga"><button class="btn" data-a="diskaun" ${ada ? '' : new Raw('disabled')}>Diskaun</button><button class="btn" data-a="tahan" ${ada ? '' : new Raw('disabled')}>Tahan<kbd>F8</kbd></button><button class="btn ${tahan ? 'ada-tahan' : ''}" data-a="senaraiTahan">Ditahan${tahan ? h`<i class="lencana-tahan">${tahan}</i>` : ''}</button></div></div>`;
   $('.senarai', el).scrollTop = skrol;
 }
@@ -1481,8 +1481,8 @@ async function bayar() {
       sedia(f, d) {
         const btn = $('footer .btn.utama', d), baru = true; let mulaTaip = true;
         const kemas = () => {
-          const tn = f.kaedah.value === 'tunai', jum = tunai;
-          $('#pt', f).textContent = rm(jum); $('#ptunai', f).hidden = !tn; $('#plain', f).hidden = tn; $('#pbundar', f).hidden = tunai === k.total;
+          const tn = f.kaedah.value === 'tunai', jum = tn ? tunai : k.total;
+          $('#pt', f).textContent = rm(jum); $('#ptunai', f).hidden = !tn; $('#plain', f).hidden = tn; $('#pbundar', f).hidden = !tn || tunai === k.total;
           let b; try { b = sen(f.terima.value) - tunai; } catch { b = NaN; }
           const cukup = !tn || b >= 0; $('#pbakiK', f).classList.toggle('kurang', tn && !cukup);
           $('#pbaki', f).textContent = isNaN(b) ? '-' : b < 0 ? `Kurang ${rm(-b)}` : rm(b);
@@ -1501,7 +1501,7 @@ async function bayar() {
         kemas(); f.terima.select();
       },
       async buat(f) {
-        const tn = f.kaedah === 'tunai', total = tunai, terima = tn ? sen(f.terima, 'Tunai diterima') : total;
+        const tn = f.kaedah === 'tunai', total = tn ? tunai : k.total, terima = tn ? sen(f.terima, 'Tunai diterima') : total;
         if (terima < total) throw Error(`Tunai diterima kurang ${rm(total - terima)}.`);
         const syif = syifBuka(); if (!syif) throw Error('Syif sudah ditutup. Buka syif semula.');
         const t = S.troli, c = D.customers.get(t.customerId), ops = [], no = 'R' + String(tetapan().resit).padStart(6, '0');
@@ -2541,7 +2541,7 @@ async function benih() {
     for (let i = 0; i < n; i++) {
       const u = staf[d % 2], pilih = [...new Set(Array.from({ length: acak(1, 3) }, () => otc[acak(0, otc.length - 1)]))];
       const items = pilih.map(p => { const q = p.price < 1500 ? acak(1, 2) : 1, b = p.b.at(-1); return { productId: p.id, name: p.name, strength: p.strength, cls: p.cls, price: p.price, qty: q, net: p.price * q, allocs: [{ batchId: b.id, batchNo: b.no, expiry: b.expiry, qty: q, cost: b.cost }] }; });
-      const sub = jumlah(items, y => y.net), method = Object.keys(KAEDAH)[acak(0, 3)], total = bundar5(sub), c = rng() < .2 ? cs[1] : null;
+      const sub = jumlah(items, y => y.net), method = Object.keys(KAEDAH)[acak(0, 3)], total = method === 'tunai' ? bundar5(sub) : sub, c = rng() < .2 ? cs[1] : null;
       ops.push(['sales', { id: uid(), no: 'R' + String(no++).padStart(6, '0'), at: Math.round(mula.getTime() + (akhir - mula.getTime()) * (i + 1) / (n + 1)), shiftId: sy.id, userId: u.id, user: u.name, customerId: c?.id || null, customer: c?.name || '', items, subtotal: sub, discount: 0, rounding: total - sub, total, method, received: total, change: 0, refunds: [], discountBy: '', clinical: null }]);
       k.jualan += total; k.kaedah[method] = (k.kaedah[method] || 0) + total; if (method === 'tunai') k.tunai += total;
     }
