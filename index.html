@@ -443,6 +443,12 @@ dialog:has(.sb-kepala) .badan{display:flex;flex-direction:column}dialog:has(.sb-
 .sb-ik{display:grid;place-items:center;width:28px;height:28px;border-radius:8px;font-weight:800;flex:none}.sb-ik.m{background:#e3f8d2;color:#3f8a17}.sb-ik.k{background:var(--bahaya-bg);color:var(--bahaya)}
 .sb-gerak .hijau{color:#3f8a17}.sb-gerak .merah{color:var(--bahaya)}
 @media(max-width:820px){.sb-angka{width:100%;justify-content:space-between}.sb-angka>div{text-align:left}}
+dialog:has(.ls-step) .badan{display:flex;flex-direction:column}dialog:has(.ls-step) .badan>*{flex:none}
+.ls-kepala{flex-wrap:nowrap}.ls-kepala .sb-angka{width:auto}.ls-kepala .sb-angka>div{text-align:right}.ls-kepala .sb-angka b{font-size:1.6rem}
+.ls-step{display:grid;grid-template-columns:56px 1fr 56px;gap:.5rem;margin:.45rem 0}.ls-step .btn{height:56px;font-size:1.4rem;justify-content:center}.ls-step input{height:56px;text-align:center;font-size:1.6rem;font-weight:800;border:1.5px solid var(--garis);border-radius:14px}
+.ls-hasil{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;padding:.8rem 1rem;border-radius:14px;background:var(--latar)}.ls-hasil>div{display:grid}.ls-hasil b{font-size:1.25rem}.ls-hasil .sub{font-size:.75rem}
+.ls-anak{color:var(--dakwat-2);font-size:1.2rem}.ls-beza{margin-left:auto;text-align:right}
+.ls-hasil.naik{background:#ecf8e4}.ls-hasil.naik .ls-beza b{color:#3f8a17}.ls-hasil.turun{background:var(--bahaya-bg)}.ls-hasil.turun .ls-beza b{color:var(--bahaya)}.ls-hasil.salah{background:var(--bahaya-bg);color:var(--bahaya);font-weight:600}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -2181,7 +2187,26 @@ const A = {
 };
 async function larasStok(id, lupus) {
   wajib('urusstok'); const b0 = D.batches.get(id), p = D.products.get(b0.productId);
-  const ok = await modal({ tajuk: lupus ? 'Rekod pelupusan' : 'Laraskan stok', hantar: lupus ? 'Rekod pelupusan' : 'Simpan pelarasan', bahaya: lupus, badan: h`<p>${p.name} ${p.strength}, batch ${b0.no}. Baki sistem: <b>${b0.qty} ${p.unit}</b></p><label class="f">${lupus ? 'Kuantiti dilupuskan' : 'Kuantiti sebenar selepas dikira'}<input name="qty" inputmode="numeric" value="${b0.qty}" required></label><label class="f">Sebab<input name="sebab" value="${lupus && luputkah(b0) ? 'Luput' : ''}" required></label>`, async buat(f) {
+  const SEBAB = lupus ? ['Luput', 'Rosak / pecah', 'Tercemar', 'Ditarik balik (recall)'] : ['Kiraan stok', 'Rosak', 'Hilang', 'Salah terima', 'Sampel / pameran'];
+  const ok = await modal({ tajuk: lupus ? 'Rekod pelupusan' : 'Laraskan stok', hantar: lupus ? 'Rekod pelupusan' : 'Simpan pelarasan', bahaya: lupus,
+    badan: h`<div class="sb-kepala ls-kepala"><div class="grow"><b>${p.name}</b><span class="sub">${p.strength} · batch ${b0.no} · luput ${tunjukTkh(b0.expiry)}</span></div><div class="sb-angka"><div><span class="sub">Baki sistem</span><b>${b0.qty}</b><span class="sub">${p.unit}</span></div></div></div>
+      <div><b>${lupus ? 'Kuantiti dilupuskan' : 'Kuantiti sebenar selepas dikira'}</b><div class="ls-step"><button type="button" class="btn" data-d="-1" aria-label="Kurang">−</button><input name="qty" inputmode="numeric" value="${lupus ? (luputkah(b0) ? b0.qty : 1) : b0.qty}" required aria-label="Kuantiti"><button type="button" class="btn" data-d="1" aria-label="Tambah">+</button></div>
+      ${lupus ? h`<div class="rf-cip"><button type="button" class="btn kecil" data-semua>Semua (${b0.qty})</button></div>` : ''}</div>
+      <div class="ls-hasil" id="lsH"></div>
+      <div><b>Sebab</b><div class="rf-cip">${SEBAB.map(x => h`<button type="button" class="btn kecil" data-sebab="${x}">${x}</button>`)}</div><input name="sebab" value="${lupus && luputkah(b0) ? 'Luput' : ''}" required placeholder="Pilih di atas atau tulis sebab" aria-label="Sebab"></div>
+      <p class="sub">Direkod dalam Stock Movement dan Audit Log atas nama ${S.user.name}.</p>`,
+    sedia(f, d) {
+      const btn = $('footer .btn.utama, footer .btn.bahaya', d);
+      const kemas = () => { const q = Number(f.qty.value), sah = Number.isInteger(q) && q >= (lupus ? 1 : 0) && (!lupus || q <= b0.qty), beza = lupus ? -q : q - b0.qty, akhir = b0.qty + beza;
+        const H = $('#lsH', f); H.className = 'ls-hasil ' + (!sah ? 'salah' : beza > 0 ? 'naik' : beza < 0 ? 'turun' : '');
+        H.innerHTML = !sah ? h`<span>Kuantiti tidak sah${lupus ? ` (1–${b0.qty})` : ''}</span>` : h`<div><span class="sub">Sebelum</span><b>${b0.qty}</b></div><span class="ls-anak">→</span><div><span class="sub">Selepas</span><b>${akhir}</b></div><div class="ls-beza"><span class="sub">Perubahan</span><b>${beza > 0 ? '+' : ''}${beza} ${p.unit}</b><span class="sub">${rm(Math.abs(beza) * (b0.cost || p.cost || 0))} nilai kos</span></div>`;
+        btn.disabled = !sah || !beza; btn.textContent = !sah ? 'Kuantiti tidak sah' : !beza ? 'Tiada perubahan' : lupus ? `Lupuskan ${q} ${p.unit}` : `Simpan pelarasan ${beza > 0 ? '+' : ''}${beza}`;
+        f.querySelectorAll('[data-sebab]').forEach(x => x.classList.toggle('pilih', x.dataset.sebab === f.sebab.value)); };
+      f.addEventListener('click', e => { const t = e.target.closest('[data-d],[data-sebab],[data-semua]'); if (!t) return;
+        if (t.dataset.d) f.qty.value = Math.max(0, (Number(f.qty.value) || 0) + +t.dataset.d); else if (t.dataset.sebab) f.sebab.value = t.dataset.sebab; else f.qty.value = b0.qty; kemas(); });
+      f.addEventListener('input', kemas); kemas(); f.qty.select();
+    },
+    async buat(f) {
     const b = salin(D.batches.get(id)), q = bulat(f.qty, 'Kuantiti', lupus ? 1 : 0), beza = lupus ? -q : q - b.qty;
     if (b.qty + beza < 0) throw Error(`Baki batch ini hanya ${b.qty}.`); if (!beza) throw Error('Tiada perubahan pada kuantiti.');
     b.qty += beza; await DB.commit([['batches', b], gerak(b, beza, lupus ? 'Pelupusan' : 'Pelarasan', f.sebab.trim()), audit(lupus ? 'Pelupusan stok' : 'Pelarasan stok', `${p.name}, batch ${b.no}: ${beza > 0 ? '+' : ''}${beza}. ${f.sebab}`)]); return true;
