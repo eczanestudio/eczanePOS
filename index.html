@@ -509,11 +509,12 @@ dialog:has(.el-banding) .badan{display:flex;flex-direction:column}dialog:has(.el
 .el-banding{display:grid;grid-template-columns:1fr auto 1fr;gap:.8rem;align-items:center;padding:.9rem 1rem;border-radius:14px;background:var(--latar)}.el-banding>div,.el-banding .f{display:grid;gap:.3rem;margin:0;justify-items:start}.el-banding b{font-size:1.2rem}.el-banding .sub{font-size:.75rem}.el-banding input{width:100%}
 .sb-b3{gap:.4rem}
 @media(max-width:340px){.el-banding{grid-template-columns:1fr}}.el-banding .ls-anak{flex:none}@media(max-width:600px){.el-banding{gap:.5rem;padding:.8rem}.el-banding b{font-size:1rem}}
-.sm-semak{display:grid;gap:.45rem;padding:.8rem 1rem;border:1.5px solid var(--garis);border-radius:14px}.sm-semak>.sub{font-size:.76rem;margin:0}
-.sm-baris{display:grid;grid-template-columns:minmax(0,1fr) 104px;gap:.5rem;align-items:center}.sm-baris .sub{display:block;font-size:.72rem}.sm-baris .terima-kotak{padding:.15rem .5rem}.sm-baris .terima-kotak input{font-size:.95rem;min-width:0;width:100%}
-.sm-st{grid-column:1/-1;justify-self:end;margin-top:-.2rem}.sm-st:empty{display:none}.sm-st .tag{white-space:nowrap;font-size:.72rem}.sm-kad{display:flex;justify-content:space-between;gap:.4rem;flex-wrap:wrap;align-items:center;font-size:.82rem;padding:.4rem .6rem;border-radius:10px;background:var(--latar)}
+.ts-grid>.sm-semak{grid-column:1/-1}.sm-semak{display:grid;gap:.5rem;padding:.9rem 1.1rem;border:1.5px solid var(--garis);border-radius:14px}.sm-semak p.sub{font-size:.78rem;margin:.1rem 0 0}
+.sm-jadual{display:grid}.sm-th,.sm-baris{display:grid;grid-template-columns:minmax(0,1.1fr) 100px minmax(0,1.6fr) 130px;gap:.8rem;align-items:center}.sm-th{font-size:.72rem;text-transform:uppercase;letter-spacing:.04em;color:var(--dakwat-2);padding:0 .6rem .4rem;font-weight:600}
+.sm-baris{padding:.6rem;border-top:1px solid var(--garis);border-radius:10px}.sm-baris .sub{display:block;font-size:.74rem}.sm-baris.ok{background:#f1fbe9}.sm-baris.beza{background:#fff4f3}.sm-st .tag{white-space:nowrap}
+.sm-baris .terima-kotak{padding:.15rem .6rem}.sm-baris .terima-kotak input{font-size:1rem;min-width:0;width:100%}.sm-duo{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}.sm-duo label{display:grid;gap:.15rem}
 .pe-ring b.oren{color:#d9822b}
-
+@media(max-width:820px){.sm-th{display:none}.sm-baris{grid-template-columns:minmax(0,1fr) auto;row-gap:.4rem}.sm-baris>.terima-kotak,.sm-duo{grid-column:1/-1}.sm-st{grid-column:1/-1;text-align:right}.sm-sis::before{content:'Sistem ';font-weight:400;color:var(--dakwat-2);font-size:.78rem}}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -823,7 +824,7 @@ const labelDenom = n => n >= 100 ? `RM ${n / 100}` : `${n} sen`;
 const widgetDenom = () => h`<div class="dn"><div class="dn-kump"><span class="sub">Wang kertas</span><div class="bs-nota">${DENOM.nota.map(n => h`<label><span>${labelDenom(n)}</span><input type="number" min="0" inputmode="numeric" data-nota="${n}" placeholder="0" aria-label="Bilangan ${labelDenom(n)}"><small data-sub="${n}"></small></label>`)}</div></div>
   <div class="dn-kump"><span class="sub">Syiling</span><div class="bs-nota empat">${DENOM.syiling.map(n => h`<label><span>${labelDenom(n)}</span><input type="number" min="0" inputmode="numeric" data-nota="${n}" placeholder="0" aria-label="Bilangan ${labelDenom(n)}"><small data-sub="${n}"></small></label>`)}</div></div></div>`;
 function jumlahDenom(f) { let t = 0; f.querySelectorAll('[data-nota]').forEach(x => { const v = (+x.value || 0) * +x.dataset.nota; t += v; const sb = f.querySelector(`[data-sub="${x.dataset.nota}"]`); if (sb) sb.textContent = v ? rm(v) : ''; }); return t; }
-const SEMAK = [['duitnow', 'DuitNow QR', 'Semak app bank yang menerima', k => k.kaedah.duitnow || 0], ['debit', 'Kad debit', 'Resit settlement terminal', null], ['kredit', 'Kad kredit', 'Resit settlement terminal', null], ['ewallet', 'E-wallet', 'Semak app merchant', k => k.kaedah.ewallet || 0]];
+const SEMAK = [['duitnow', 'DuitNow QR'], ['debit', 'Kad debit'], ['kredit', 'Kad kredit'], ['ewallet', 'E-wallet']];
 const semakHasil = r => { const m = r.semakan, k = r.ringkasan, o = [];
   if (m.duitnow !== undefined) o.push(['DuitNow QR', m.duitnow, k.kaedah.duitnow || 0]);
   if (m.debit !== undefined || m.kredit !== undefined) o.push([`Kad (debit ${rm(m.debit || 0)} + kredit ${rm(m.kredit || 0)})`, (m.debit || 0) + (m.kredit || 0), k.kaedah.kad || 0]);
@@ -2118,24 +2119,24 @@ const A = {
       badan: h`<div class="ts-grid"><aside class="ts-kiri"><div class="bs-kepala"><span class="lam">${ikon('jam')}</span><div><b>Syif ${sy.openedBy}</b><span class="sub">Dibuka ${tunjukMasa(sy.openedAt)} · ${jam}</span></div></div>
           <div class="empat-mini"><div><span class="sub">Bil</span><b>${k0.bil}</b></div><div><span class="sub">Jualan</span><b>${rm(k0.jualan)}</b></div><div><span class="sub">Refund</span><b>${rm(k0.refund)}</b></div><div><span class="sub">Tunai permulaan</span><b>${rm(sy.float)}</b></div></div>
           <div class="bs-lepas"><div class="row"><span>Tunai</span><b>${rm(k0.kaedah.tunai || 0)}</b></div>${masuk ? h`<div class="row sub"><span>Tunai masuk</span><span>+${rm(masuk)}</span></div>` : ''}${keluar ? h`<div class="row sub"><span>Tunai keluar</span><span>-${rm(keluar)}</span></div>` : ''}</div>
-          <div class="sm-semak"><b>Semak bayaran bukan tunai</b><p class="sub">Masukkan jumlah daripada sumber sebenar untuk pengesahan. Kosongkan jika belum disemak.</p>
-            ${SEMAK.map(([kk, t, sumber, sis]) => h`<div class="sm-baris" data-sm="${kk}"><div><b>${t}</b><span class="sub">${sumber}</span>${sis === null ? '' : h`<span class="sub">Sistem: <b>${rm(sis(k0))}</b></span>`}</div>
-              <span class="terima-kotak"><i>RM</i><input name="sm_${kk}" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-label="${t} sebenar"></span><span class="sm-st"></span></div>`)}
-            <div class="sm-kad" id="smKad"></div></div>
           <p class="sub">Tunai dijangka tidak dipaparkan supaya kiraan dibuat secara bebas. Beza dipaparkan selepas syif ditutup.</p></aside>
         <div class="ts-kanan"><b>Kira tunai dalam laci</b>${widgetDenom()}
           <label class="f">Jumlah tunai dikira<span class="terima-kotak"><i>RM</i><input name="kira" inputmode="decimal" required autocomplete="off" placeholder="0.00"></span></label>
-          <label class="f">Nota (pilihan)<input name="nota" placeholder="Contoh: duit syiling RM 2 dalam beg berasingan"></label></div></div>`,
+          <label class="f">Nota (pilihan)<input name="nota" placeholder="Contoh: duit syiling RM 2 dalam beg berasingan"></label></div>
+        <div class="sm-semak"><div class="row"><div class="grow"><b>Semak bayaran bukan tunai</b><p class="sub">Masukkan jumlah daripada sumber sebenar. Kosongkan jika belum disemak.</p></div></div>
+          <div class="sm-jadual"><div class="sm-th"><span>Kaedah</span><span class="r">Sistem</span><span>Jumlah sebenar</span><span class="r">Status</span></div>
+            ${[['duitnow', 'DuitNow QR', 'App bank yang menerima'], ['kad', 'Kad', 'Resit settlement terminal'], ['ewallet', 'E-wallet', 'App merchant']].map(([kk, t, sumber]) => h`<div class="sm-baris" data-sm="${kk}"><div><b>${t}</b><span class="sub">${sumber}</span></div><b class="r sm-sis">${rm(k0.kaedah[kk] || 0)}</b>
+              ${kk === 'kad' ? h`<div class="sm-duo"><label><span class="sub">Debit</span><span class="terima-kotak"><i>RM</i><input name="sm_debit" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-label="Kad debit"></span></label><label><span class="sub">Kredit</span><span class="terima-kotak"><i>RM</i><input name="sm_kredit" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-label="Kad kredit"></span></label></div>`
+                : h`<span class="terima-kotak"><i>RM</i><input name="sm_${kk}" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-label="${t} sebenar"></span>`}<span class="sm-st r"><span class="sub">Belum disemak</span></span></div>`)}</div></div></div>`,
       sedia(f, d) {
         const btn = $('footer .btn.utama', d);
         const kemas = () => { let v; try { v = sen(f.kira.value); } catch { v = NaN; } btn.textContent = isNaN(v) ? 'Masukkan tunai dikira' : `Tutup syif · ${rm(v)}`; btn.disabled = isNaN(v); };
         const semak = () => { const v = kk => { const x = f['sm_' + kk].value.trim(); if (!x) return null; try { return sen(x); } catch { return NaN; } };
-          for (const [kk, , , sis] of SEMAK) { const el = $(`[data-sm="${kk}"] .sm-st`, f), x = v(kk); if (sis === null) { el.innerHTML = ''; continue; } const b = x - sis(k0);
-            el.innerHTML = x === null ? '' : isNaN(x) ? h`<span class="tag ba">Tidak sah</span>` : b === 0 ? h`<span class="tag ok">Sepadan</span>` : h`<span class="tag ba">${b > 0 ? '+' : '−'}${rm(Math.abs(b))}</span>`; }
-          const db = v('debit'), kr = v('kredit'), K = $('#smKad', f), sis = k0.kaedah.kad || 0;
-          if (db === null && kr === null) { K.innerHTML = h`<span class="sub">Kad dalam sistem: <b>${rm(sis)}</b> (debit + kredit)</span>`; return; }
-          const j = (db || 0) + (kr || 0), b = j - sis;
-          K.innerHTML = isNaN(j) ? '' : h`<span>Debit + kredit <b>${rm(j)}</b> · sistem <b>${rm(sis)}</b></span>${b === 0 ? h`<span class="tag ok">Sepadan</span>` : h`<span class="tag ba">Beza ${b > 0 ? '+' : '−'}${rm(Math.abs(b))}</span>`}`; };
+          const tag = (x, sis) => { const b = x - sis; return x === null ? h`<span class="sub">Belum disemak</span>` : isNaN(x) ? h`<span class="tag ba">Tidak sah</span>` : b === 0 ? h`<span class="tag ok">✓ Sepadan</span>` : h`<span class="tag ba">${b > 0 ? 'Lebih' : 'Kurang'} ${rm(Math.abs(b))}</span>`; };
+          const db = v('debit'), kr = v('kredit'), kad = db === null && kr === null ? null : (db || 0) + (kr || 0);
+          for (const [kk, x] of [['duitnow', v('duitnow')], ['kad', kad], ['ewallet', v('ewallet')]]) { const row = $(`[data-sm="${kk}"]`, f), b = x === null || isNaN(x) ? null : x - (k0.kaedah[kk] || 0);
+            $('.sm-st', row).innerHTML = tag(x, k0.kaedah[kk] || 0); row.classList.toggle('ok', b === 0); row.classList.toggle('beza', !!b); }
+          const K = $('[data-sm="kad"] .sm-st', f); if (kad !== null && !isNaN(kad)) K.insertAdjacentHTML('beforeend', h`<span class="sub" style="display:block">Jumlah ${rm(kad)}</span>`); };
         f.addEventListener('input', e => { if (e.target.dataset.nota) f.kira.value = (jumlahDenom(f) / 100).toFixed(2); kemas(); semak(); }); semak();
         kemas(); f.querySelector('[data-nota]').focus();
       },
