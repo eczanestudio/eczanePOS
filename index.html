@@ -571,6 +571,7 @@ dialog:has(.sj-kepala) .badan{display:flex;flex-direction:column;gap:.9rem}dialo
 .dk-pantas .btn{min-width:0;display:grid;gap:.1rem;padding:.45rem .3rem;line-height:1.2}.dk-pantas .btn span{font-size:.7rem;font-weight:500;color:var(--dakwat-2)}.dk-pantas .btn.dk-kunci{border-style:dashed}
 .dk-sebab{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.35rem}.dk-sebab label{margin:0!important;display:inline-flex!important;padding:.4rem .75rem!important;border:1.5px solid var(--garis);border-radius:999px;font-size:.82rem;cursor:pointer;background:#fff}.dk-sebab input{position:absolute;opacity:0;pointer-events:none}.dk-sebab label:has(:checked){border-color:var(--utama);background:#eeecff;color:var(--utama);font-weight:600}
 .tiga.dk-satu{grid-template-columns:1fr}
+.bp-kf{padding:.5rem .65rem;border-radius:10px;background:#fdecea;margin:.5rem 0 0}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -1586,7 +1587,7 @@ async function bayar() {
     const IKB = { tunai: 'bTunai', kad: 'bKad', duitnow: 'bQr', ewallet: 'bDompet' }, cP = D.customers.get(S.troli.customerId);
     const sale = await modal({
       tajuk: 'Terima bayaran', hantar: 'Selesaikan jualan', lebar: true,
-      badan: h`<div class="bayar-grid"><aside class="bayar-ringkas"><div class="bayar-plg"><span class="avatar">${cP ? inisial(cP.name) : ikon('orang')}</span><div><b>${cP ? cP.name : 'Pelanggan biasa'}</b><div class="sub">${S.troli.items.length} item · ${jumlah(S.troli.items, i => i.qty)} unit</div></div></div>
+      badan: h`<div class="bayar-grid"><aside class="bayar-ringkas"><div class="bayar-plg" id="bpPlg"></div><div id="bpKf"></div>
           <div class="bayar-item">${S.troli.items.map(i => { const p = D.products.get(i.productId); return h`<div class="row"><span class="grow">${p.name} <span class="sub">× ${i.qty}</span></span><span class="num">${rm(p.price * i.qty)}</span></div>`; })}</div>
           <div class="row sub"><span>Subtotal</span><span class="num">${rm(k.subtotal)}</span></div>
           ${k.diskaun ? h`<div class="row sub"><span>Diskaun ${k.peratus.toFixed(1)}%</span><span class="num">-${rm(k.diskaun)}</span></div>` : ''}
@@ -1600,6 +1601,10 @@ async function bayar() {
           <div id="plain" class="bayar-lain"><p class="sub">Pastikan bayaran sudah diluluskan pada terminal atau aplikasi sebelum menyelesaikan jualan.</p>
             <label class="f">No. rujukan transaksi (pilihan)<input name="ref" maxlength="40" autocomplete="off" placeholder="Contoh: 4821 atau ID DuitNow"></label></div></div></div>`,
       sedia(f, d) {
+        const plg = () => { const c = D.customers.get(S.troli.customerId), kf = c ? [...new Set(S.troli.items.flatMap(it => { const p = D.products.get(it.productId); return p ? konflikAlahan(p, c) : []; }))] : [];
+          $('#bpPlg', d).innerHTML = h`<span class="avatar">${c ? inisial(c.name) : ikon('orang')}</span><div class="grow"><b>${c ? c.name : 'Pelanggan biasa'}</b><div class="sub">${c ? (c.phone || 'Tiada telefon') + ' · ' : ''}${S.troli.items.length} item · ${jumlah(S.troli.items, i => i.qty)} unit</div></div><button type="button" class="btn kecil" data-tukarplg>${c ? 'Tukar' : 'Pilih'}</button>`;
+          $('#bpKf', d).innerHTML = kf.length ? h`<div class="pp-kf bp-kf">${ikon('amaran')} Alahan bercanggah: ${kf.join(', ')}. Sahkan dengan farmasi.</div>` : ''; };
+        plg(); d.addEventListener('click', async e => { if (e.target.closest('[data-tukarplg]')) { await pilihPelanggan(); plg(); } });
         const btn = $('footer .btn.utama', d), baru = true; let mulaTaip = true;
         const kemas = () => {
           const tn = f.kaedah.value === 'tunai', jum = tunai;
