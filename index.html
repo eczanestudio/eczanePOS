@@ -107,7 +107,7 @@ label.c{display:flex;gap:.6rem;align-items:center;min-height:44px}
 .kepala h1{margin-right:auto}
 .kepala input[type=search]{width:270px}
 .jejak{font-size:.88rem;color:var(--dakwat-2);margin-top:.25rem}.jejak b{color:var(--teal);font-weight:600}
-.menu-btn,.atas .menu-btn{display:none}
+.menu-btn,.atas .menu-btn,.tirai{display:none}
 
 /* Jualan */
 .jual{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:1.2rem;padding:1.4rem 1.6rem;overflow:hidden}
@@ -294,11 +294,20 @@ dialog footer{display:flex;gap:.6rem;justify-content:flex-end;padding:.9rem 1.3r
   .atas .menu-btn{display:grid}.kolum{height:auto}.kpi{grid-template-columns:1fr}.atas{padding:.6rem 1rem}.atas .siapa div{display:none}
   .sisi{position:fixed;inset:0 auto 0 0;width:260px;z-index:30;transform:translateX(-100%);visibility:hidden}
   .buka .sisi{transform:none;visibility:visible}
+  .buka .tirai{display:block;position:fixed;inset:0;z-index:25;background:#14122e80}
   .isi{padding:1.2rem 1rem 2rem}.jual{display:block;height:auto;padding:1rem}.katalog{margin-bottom:1rem}
   .katalog .grid{max-height:48vh;overflow:auto}.troli{border:0;border-top:1px solid var(--garis)}
   .login{grid-template-columns:1fr}.login aside{padding:1.5rem}.hias{display:none}.siapa{grid-template-columns:1fr}.kepala input[type=search]{width:100%}
   .kaedah{grid-template-columns:1fr 1fr}
   .empat{grid-template-columns:1fr 1fr}.bhead{display:none}.brow{grid-template-columns:1fr 1fr}.brow>label:first-child{grid-column:1/-1}
+}
+@media(max-width:820px){
+  .kpi,.kpi.empat-kpi{grid-template-columns:1fr 1fr;gap:.6rem}.kpi>div,.kpi .kpibtn{padding:.7rem .8rem;gap:.5rem}.kpi .lam{display:none!important}.kpi b,.kpi .kpibtn b{font-size:1.1rem}
+  .katalog .kpi{display:none}
+  .panel[style*="overflow:hidden"]{overflow-x:auto!important}.panel .row>input[type=search]{width:100%;flex:1 1 100%}
+  .panel.row{flex-wrap:wrap}.panel.row>.lam{display:none!important}
+  .hero-isi{justify-content:center}.mini{grid-template-columns:1fr 1fr 1fr;gap:.4rem}.mini>div{padding:.6rem}
+  .kepala{gap:.5rem}.kepala .btn{min-height:40px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media print{@page{size:80mm auto;margin:0}body{background:#fff}body>*:not(#cetak){display:none!important}#cetak{display:block}}
@@ -650,7 +659,7 @@ function lukis() {
   const lencana = { inventori: stokRendah().length, belian: semua('purchases').filter(menungguPO).length, luput: batchLuput(tetapan().luputHari).length };
   const u = S.user, peranan = PERANAN[u.role] + (u.pharmacist ? ', ahli farmasi' : '');
   $('#root').innerHTML = h`<div class="app">
-    <div class="sisi"><div class="jenama"><span>e</span>eczanePOS</div>
+    <div class="tirai" data-a="menu" aria-hidden="true"></div><div class="sisi"><div class="jenama"><span>e</span>eczanePOS</div>
       <nav aria-label="Menu utama">${Object.entries(KUMPULAN).map(([g, nama]) => { const a = Object.entries(LAMAN).filter(([, v]) => v[0] === g && boleh(v[2])); return a.length ? h`<h3>${nama.toUpperCase()}</h3>${a.map(([k, v]) =>
         h`<button data-a="pergi" data-id="${k}" ${S.laman === k ? new Raw('aria-current="page"') : ''}>${ikon(v[3])}<span>${v[1]}</span>${lencana[k] ? h`<i>${lencana[k]}</i>` : ''}</button>`)}` : ''; })}</nav>
       <div class="akaun"><span class="avatar">${inisial(u.name)}</span><div><b>${u.name}</b><div class="sub">${PERANAN[u.role]} · Online</div></div><button data-a="keluar" aria-label="Log keluar" title="Log keluar">${ikon('keluar')}</button></div>
