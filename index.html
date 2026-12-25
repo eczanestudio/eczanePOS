@@ -226,6 +226,9 @@ table.tx th{background:#f8f9fc;padding-block:.7rem}table.tx td{padding-block:.7r
 .kpibtn{font:inherit;color:inherit;text-align:left;background:#fff;border:1px solid var(--garis);border-radius:16px;padding:.85rem 1rem;display:flex;gap:.75rem;align-items:center;cursor:pointer}
 .kpibtn:hover{border-color:#b9b1fb;box-shadow:0 8px 24px #6c5ce71a}
 .kpi .kpibtn b{display:block;font-size:1.3rem;font-weight:750}
+.panel.row>.lam svg{width:24px;height:24px}
+.gerakan{list-style:none;padding:0;margin:.4rem 0 0;display:grid;gap:.2rem;overflow:auto;max-height:300px}
+.gerakan li{display:flex;gap:.7rem;align-items:center;padding:.55rem 0;border-bottom:1px dashed var(--garis)}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -695,12 +698,22 @@ const PAPAR = {
   },
   syif() {
     const s = syifBuka(), lama = semua('shifts').filter(x => x.closedAt).sort((a, b) => b.closedAt - a.closedAt).slice(0, 40), m = boleh('lulus');
-    const k = s && kiraSyif(s);
-    return h`${kepala('Syif & tunai')}<div class="panel">${s ? h`<div class="row"><div class="grow"><h2>Syif sedang dibuka</h2><p class="sub">Dibuka oleh ${s.openedBy} pada ${tunjukMasa(s.openedAt)}. Tunai permulaan ${rm(s.float)}, ${k.bil} transaksi.</p>${m && h`<p>Tunai dijangka dalam laci: <b>${rm(k.tunai)}</b></p>`}</div>
-      <button class="btn" data-a="tunaiGerak">Tunai masuk / keluar</button><button class="btn utama" data-a="tutupSyif">Tutup syif</button></div>
-      ${s.cash.length ? h`<table style="margin-top:.8rem"><tbody>${s.cash.map(c => h`<tr><td>${tunjukMasa(c.at)}</td><td>${c.reason}</td><td>${c.by}</td><td class="r">${rm(c.amount)}</td></tr>`)}</tbody></table>` : ''}`
-      : h`<div class="row"><div class="grow"><h2>Tiada syif dibuka</h2><p class="sub">Kira wang permulaan dalam laci, kemudian buka syif untuk mula menjual.</p></div><button class="btn utama" data-a="bukaSyif">Buka syif</button></div>`}</div>
-      ${m && h`<h2 style="margin:1.2rem 0 .6rem">Syif terdahulu</h2>${jadual(['Tutup', 'Oleh', '>Jualan', '>Refund', '>Tunai dijangka', '>Tunai dikira', '>Beza'], lama.map(x => h`<tr><td>${tunjukMasa(x.closedAt)}</td><td>${x.closedBy}</td><td class="r">${rm(x.ringkasan.jualan)}</td><td class="r">${rm(x.ringkasan.refund)}</td><td class="r">${rm(x.expected)}</td><td class="r">${rm(x.counted)}</td><td class="r">${x.counted === x.expected ? rm(0) : h`<span class="tag ${x.counted < x.expected ? 'ba' : 'am'}">${rm(x.counted - x.expected)}</span>`}</td></tr>`), 'Belum ada syif yang ditutup.')}`}`;
+    const k = s && kiraSyif(s), WARNA = { tunai: '#c8f03c', kad: '#8b7cff', duitnow: '#2ec4b6', ewallet: '#ff9f43' };
+    const masuk = s ? jumlah(s.cash.filter(c => c.amount > 0), c => c.amount) : 0, keluar = s ? -jumlah(s.cash.filter(c => c.amount < 0), c => c.amount) : 0;
+    const beza = lama.filter(x => x.counted !== x.expected).length, bersih = jumlah(lama, x => x.counted - x.expected);
+    const tempoh = s ? Math.floor((Date.now() - s.openedAt) / 6e4) : 0;
+    return h`${kepala('Cash Management', s ? h`<button class="btn" data-a="tunaiGerak">Tunai masuk / keluar</button><button class="btn utama" data-a="tutupSyif">Tutup syif</button>` : h`<button class="btn utama" data-a="bukaSyif">Buka syif</button>`)}
+      ${s ? h`<div class="papan" style="grid-template-columns:1.3fr 1fr">
+        <section class="hero"><div class="row"><span class="titik"></span><h2>Syif sedang dibuka</h2><span class="sub">${tunjukMasa(s.openedAt)}</span><span class="grow"></span><span class="lencana">${Math.floor(tempoh / 60)}j ${tempoh % 60}m</span></div>
+          <div class="hero-isi"><div class="grow"><span class="sub">${m ? 'Tunai dijangka dalam laci' : 'Jualan syif ini'}</span><b class="mega" style="display:block">${m ? rm(k.tunai) : rm(k.jualan - k.refund)}</b><span class="sub">Dibuka oleh ${s.openedBy} · ${k.bil} transaksi</span></div>
+            <ul class="kaedahs" style="min-width:220px">${Object.keys(KAEDAH).map(x => h`<li><span style="background:${WARNA[x]}"></span>${KAEDAH[x]}<b>${rm(k.kaedah[x] || 0)}</b></li>`)}</ul></div>
+          <div class="mini"><div>${ikon('tunai')}<b>${rm(s.float)}</b><span>Tunai permulaan</span></div><div>${ikon('gerak')}<b>+${rm(masuk)}</b><span>Tunai masuk</span></div><div>${ikon('keluar')}<b>−${rm(keluar)}</b><span>Tunai keluar</span></div></div></section>
+        <section class="kad"><div class="row"><span class="lam" style="background:#eeecff;color:#6c5ce7">${ikon('gerak')}</span><h2 class="grow">Pergerakan tunai</h2><span class="lencana ungu">${s.cash.length}</span></div>
+          ${s.cash.length ? h`<ul class="gerakan">${s.cash.slice().reverse().map(c => h`<li><span class="lam kecil" style="background:${c.amount < 0 ? '#fde7e4' : '#e3f8d2'};color:${c.amount < 0 ? '#b3261e' : '#3f8a17'}">${ikon(c.amount < 0 ? 'keluar' : 'gerak')}</span><div class="grow"><b>${c.reason}</b><div class="sub">${c.by} · ${tunjukMasa(c.at)}</div></div><b class="num" style="color:${c.amount < 0 ? 'var(--bahaya)' : '#2f6a12'}">${c.amount > 0 ? '+' : ''}${rm(c.amount)}</b></li>`)}</ul>`
+            : h`<div class="kosong">Belum ada tunai masuk atau keluar dalam syif ini.</div>`}</section></div>`
+      : h`<section class="panel row" style="padding:1.4rem"><span class="lam" style="display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:#eeecff;color:#6c5ce7">${ikon('tunai')}</span><div class="grow"><h2>Tiada syif dibuka</h2><p class="sub">Kira wang permulaan dalam laci, kemudian buka syif untuk mula menjual.</p></div><button class="btn utama" data-a="bukaSyif">Buka syif</button></section>`}
+      ${m && h`<section class="panel" style="padding:0;overflow:hidden"><div class="row" style="padding:1rem 1.2rem;border-bottom:1px solid var(--garis)"><div class="grow"><h2>Syif terdahulu</h2><p class="sub">${lama.length} syif terakhir · ${beza} ada perbezaan tunai</p></div><span class="tag ${bersih < 0 ? 'ba' : bersih > 0 ? 'am' : 'ok'}">Beza bersih ${rm(bersih)}</span></div>
+        ${lama.length ? h`<table class="tx"><thead><tr><th>Ditutup</th><th>Oleh</th><th class="r">Jualan</th><th class="r">Refund</th><th class="r">Tunai dijangka</th><th class="r">Tunai dikira</th><th class="r">Beza</th></tr></thead><tbody>${lama.map(x => h`<tr><td style="white-space:nowrap">${tunjukMasa(x.closedAt)}</td><td><div class="row" style="flex-wrap:nowrap;gap:.45rem"><span class="avatar kecil">${inisial(x.closedBy)}</span>${x.closedBy}</div></td><td class="r"><b>${rm(x.ringkasan.jualan)}</b></td><td class="r sub">${rm(x.ringkasan.refund)}</td><td class="r">${rm(x.expected)}</td><td class="r">${rm(x.counted)}</td><td class="r">${x.counted === x.expected ? h`<span class="tag ok">Tepat</span>` : h`<span class="tag ${x.counted < x.expected ? 'ba' : 'am'}">${rm(x.counted - x.expected)}</span>`}</td></tr>`)}</tbody></table>` : h`<div class="kosong">Belum ada syif yang ditutup.</div>`}</section>`}`;
   },
   stok() { return jadualStok(false); },
   kategori() {
