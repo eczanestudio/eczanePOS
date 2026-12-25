@@ -483,7 +483,7 @@ dialog:has(.ph-jadual) .badan{display:flex;flex-direction:column}dialog:has(.ph-
 .ph-naik{color:#3f8a17}.ph-turun{color:var(--bahaya)}
 @media(max-width:820px){.ph-atas{grid-template-columns:1fr}.ph-jadual .tx th:nth-child(3),.ph-jadual .tx td:nth-child(3),.ph-jadual .tx th:nth-child(6),.ph-jadual .tx td:nth-child(6){display:none}.ph-jadual .tx{font-size:.8rem}.ph-jadual .tx td,.ph-jadual .tx th{padding:.5rem .35rem;font-size:.8rem!important}.ph-jadual .tx td.r .sub{display:none}.ph-jadual .tx td.r{white-space:nowrap}.ph-jadual td .sub{display:block;font-size:.7rem}}
 .pe-ring{display:flex;gap:1.4rem;flex-wrap:wrap;align-items:center;padding:.7rem 1rem;border-radius:14px;background:var(--latar)}.pe-ring>div{display:grid}.pe-ring .sub{font-size:.72rem}.pe-ring b{font-size:.95rem}.pe-ring .merah{color:var(--bahaya)}.pe-ring .btn{margin-left:auto}
-.pe-diubah{position:relative}.pe-diubah input,.pe-diubah select,.pe-diubah textarea,.pe-diubah .terima-kotak,.pe-diubah .pb-tel,.pe-diubah .pb-alah{border-color:#ffa94d!important;background:#fffaf0!important}.f.pe-diubah{color:#a35a00}
+.pe-diubah{position:relative}.pe-diubah input,.pe-diubah select,.pe-diubah textarea,.pe-diubah .terima-kotak,.pe-diubah .pb-tel,.pe-diubah .pb-alah{border-color:#ffa94d!important;background:#fffaf0!important}.f.pe-diubah{color:inherit}.f.pe-diubah>span:first-child,.f.pe-diubah{--x:0}.pe-diubah .btn{color:inherit}.pe-diubah input[type=radio]{background:none!important}
 .rf-cip.pe-diubah::after{content:'Diubah';position:absolute;top:0;right:0;font-size:.65rem;font-weight:700;color:#a35a00;background:#ffe2ad;padding:.05rem .4rem;border-radius:6px}
 .rf-cip.pe-diubah{padding-top:1.2rem}
 .pe-ubah{display:grid;gap:.35rem;padding:.8rem 1rem;border-radius:14px;background:#fff6e5;border:1.5px solid #ffd28a;font-size:.88rem}.pe-ubah .row{justify-content:space-between;flex-wrap:nowrap;gap:.8rem}.pe-ubah s{color:var(--dakwat-2)}.pe-ubah p{margin:0}
@@ -567,6 +567,7 @@ dialog:has(.sj-kepala) .badan{display:flex;flex-direction:column;gap:.9rem}dialo
 .pb-st{margin:.35rem 0 .5rem;grid-template-columns:repeat(3,1fr)}.pb-st label{font-size:.82rem;text-align:center}.pb-st label:has(input[value=ada]:checked){color:var(--bahaya)}.pb-st label:has(input[value=tiada]:checked){color:#2f8a3a}
 .pb-adaB{display:grid;gap:.5rem}.pb-adaB[hidden]{display:none}
 @media(max-width:600px){.pb-st label{font-size:.72rem;padding:.45rem .2rem}}
+.pc-sej{justify-self:start;align-self:flex-start;gap:.4rem}.pc-sej svg{width:15px;height:15px}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -1817,7 +1818,7 @@ async function borangPelanggan(id) {
     tajuk: c ? 'Edit pelanggan' : 'Pelanggan baharu', hantar: c ? 'Simpan perubahan' : 'Simpan pelanggan',
     badan: h`<div class="pb-kepala"><span class="avatar" id="pbAv">${c ? inisial(c.name) : ikon('orang')}</span><div class="grow"><b id="pbNm">${c?.name || 'Pelanggan baharu'}</b><span class="sub" id="pbRk">${c ? 'Kemas kini maklumat dan rekod alahan' : 'Rekod pelanggan untuk sejarah pembelian dan semakan alahan'}</span></div></div>
       ${c ? (() => { const js = semua('sales').filter(x => x.customerId === c.id && !x.voidedAt), akhir = js.reduce((m, x) => Math.max(m, x.at), 0);
-        return h`<div class="pe-ring"><div><span class="sub">Pelanggan sejak</span><b>${tunjukTkh(tkh(c.at || Date.now()))}</b></div><div><span class="sub">Pembelian</span><b>${js.length} kali</b></div><div><span class="sub">Jumlah belanja</span><b>${rm(jumlah(js, x => x.total))}</b></div><div><span class="sub">Terakhir</span><b>${akhir ? tunjukMasa(akhir) : '-'}</b></div></div>`; })() : ''}
+        return h`<div class="pe-ring"><div><span class="sub">Pelanggan sejak</span><b>${tunjukTkh(tkh(c.at || Date.now()))}</b></div><div><span class="sub">Pembelian</span><b>${js.length} kali</b></div><div><span class="sub">Jumlah belanja</span><b>${rm(jumlah(js, x => x.total))}</b></div><div><span class="sub">Terakhir</span><b>${akhir ? tunjukMasa(akhir) : '-'}</b></div></div>`; })() : ''}${c ? h`<button type="button" class="btn kecil pc-sej" data-sej>${ikon('resit')}Lihat sejarah pembelian</button>` : ''}
       <div class="duo pb-duo"><label class="f">Nama penuh <span class="wajib">*</span><input name="name" value="${c?.name}" required autocomplete="off" placeholder="Contoh: Siti Aminah"></label>
         <p class="sub pb-dup" id="pbDupN" hidden style="grid-column:1/-1"></p><label class="f">No. telefon<span class="pb-tel"><i>${ikon('telefon')}</i><input name="phone" inputmode="tel" value="${c?.phone}" autocomplete="off" placeholder="012-345 6789"></span><span class="sub pb-dup" id="pbDup" hidden></span></label></div>
       <div class="f"><span>Alahan ubat <span class="wajib">*</span></span>
@@ -1853,11 +1854,13 @@ async function borangPelanggan(id) {
         const nt = e.target.closest('[data-nota]'); if (nt) { const v = nt.dataset.nota, a = f.note.value.trim(); f.note.value = a.toLowerCase().includes(v.toLowerCase()) ? a.split(/,\s*/).filter(x => x.toLowerCase() !== v.toLowerCase()).join(', ') : (a ? a + ', ' : '') + v; papar(); }
         if (e.target.closest('[data-tambah]')) { pecah($('#pbIn', d).value).forEach(tambah); $('#pbIn', d).value = ''; }
       });
+      d.addEventListener('click', e => { if (e.target.closest('[data-sej]')) { d.close(); A.sejarahPelanggan(c.id); } });
       const btnS = $('footer .btn.utama', d);
       const ubah = () => { if (!c) return; const LBL = { name: 'Nama', phone: 'Telefon', allergies: 'Alahan', note: 'Nota' };
-        const asal = { name: c.name, phone: c.phone, allergies: (c.allergies || []).join(', '), note: c.note || '' }, kini = { name: f.name.value.trim(), phone: f.phone.value.trim(), allergies: alah.join(', '), note: f.note.value.trim() };
+        const stA = c.allergies.length ? 'ada' : c.nkda ? 'tiada' : 'belum', stK = f.querySelector('[name=alst]:checked').value, ST = { ada: 'Ada alahan', tiada: 'Tiada alahan diketahui', belum: 'Belum ditanya' }; LBL.alst = 'Status alahan';
+        const asal = { name: c.name, phone: c.phone, alst: ST[stA], allergies: (c.allergies || []).join(', '), note: c.note || '' }, kini = { name: f.name.value.trim(), phone: f.phone.value.trim(), alst: ST[stK], allergies: alah.join(', '), note: f.note.value.trim() };
         const beza = Object.keys(asal).filter(k => asal[k] !== kini[k]);
-        f.querySelectorAll('.pe-diubah').forEach(x => x.classList.remove('pe-diubah')); beza.forEach(k => (k === 'allergies' ? $('#pbAl', d).closest('.f') : f.elements[k].closest('.f'))?.classList.add('pe-diubah'));
+        f.querySelectorAll('.pe-diubah').forEach(x => x.classList.remove('pe-diubah')); beza.forEach(k => (k === 'allergies' || k === 'alst' ? $('#pbAl', d).closest('.f') : f.elements[k].closest('.f'))?.classList.add('pe-diubah'));
         const dulu = (c.allergies || []), tb = alah.filter(a => !dulu.includes(a)), bg = dulu.filter(a => !alah.includes(a)), U = $('#pcU', d); U.hidden = !beza.length;
         U.innerHTML = h`<b>${beza.length} perubahan</b>${beza.map(k => k === 'allergies' ? h`<div class="row"><span class="sub">Alahan</span><span>${tb.map(a => h`<span class="tag ba">+ ${a}</span> `)}${bg.map(a => h`<span class="tag"><s>${a}</s></span> `)}</span></div>` : h`<div class="row"><span class="sub">${LBL[k]}</span><span><s>${asal[k] || '(kosong)'}</s> → <b>${kini[k] || '(kosong)'}</b></span></div>`)}${bg.length ? h`<p class="sub" style="color:var(--bahaya)">Membuang alahan bermakna amaran tidak lagi dipaparkan untuk ubat berkaitan. Pastikan ini disahkan.</p>` : ''}`;
         btnS.disabled = !beza.length; btnS.textContent = beza.length ? `Simpan ${beza.length} perubahan` : 'Tiada perubahan'; };
