@@ -616,6 +616,19 @@ dialog:has(.bi-kepala) .badan{display:flex;flex-direction:column;gap:.85rem}dial
 .dl-tindak{display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap}.dl-sek,.dl-utama{display:flex;gap:.4rem;flex-wrap:wrap}
 .dl-bayaran{display:grid;gap:.4rem;padding:.8rem .9rem;border:1.5px solid var(--garis);border-radius:12px}.dl-byr{display:flex;gap:.6rem;align-items:center;font-size:.9rem}.dl-byr .sub{display:block;font-size:.76rem}.dl-titik{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#e3f8d2;color:#2f8a3a;flex:none}.dl-titik svg{width:14px;height:14px}
 @media(max-width:600px){.dl-tindak{flex-direction:column-reverse}.dl-utama{display:grid;gap:.4rem}.dl-sek{display:grid;grid-template-columns:repeat(3,1fr);gap:.4rem}.dl-sek .btn{padding-inline:.3rem;font-size:.82rem}.dl-jum{font-size:1.3rem}.dl-meta{gap:.4rem 1rem}}
+.dk-kpi{all:unset;box-sizing:border-box;cursor:pointer;background:#fff;border:1px solid var(--garis);border-radius:16px;padding:.85rem 1rem;display:flex;gap:.75rem;align-items:center}.dk-kpi .sub{display:block}.dk-kpi b{display:block;font-size:1.25rem}.dk-kpis>.dk-kpi:hover{box-shadow:0 0 0 2px #c9c3ff}
+.dk-banner{display:flex;gap:.8rem;align-items:center;padding:.8rem 1rem;border-radius:14px;background:#fde7e4;color:#7a1a14;margin-bottom:1rem}.dk-banner>svg{width:22px;height:22px;flex:none}.dk-banner .sub{display:block;color:#9a3a32;font-size:.8rem}
+.dk-alat{display:flex;gap:.8rem;justify-content:space-between;align-items:center;flex-wrap:wrap;padding:1rem 1.2rem;border-bottom:1px solid var(--garis)}
+.dk-bar{padding:.7rem 1.2rem;border-bottom:1px solid var(--garis)}.dk-tapis{display:flex;gap:.35rem;flex-wrap:wrap}.dk-tapis .cip span{opacity:.6;margin-left:.2rem}.dk-tapis .cip.merah{color:var(--bahaya)}
+.dk-av{width:32px;height:32px;font-size:.72rem;flex:none}.dk-plgsel{display:flex;gap:.6rem;align-items:center}
+.dk-hk{font-size:.74rem;color:var(--dakwat-2)}.dk-hk.dekat{color:#a35a00;font-weight:600}.dk-hk.lewat{color:var(--bahaya);font-weight:700}
+.dk-mini{height:6px;border-radius:99px;background:#ececf3;overflow:hidden;margin-bottom:.25rem}.dk-mini span{display:block;height:100%;background:#3fb950}.dk-baris.lewat .dk-mini span{background:#e5484d}
+.dk-baris.batal td{opacity:.55}.dk-baris.lewat td:first-child{box-shadow:inset 3px 0 0 var(--bahaya)}
+.dk-umur{display:grid;gap:.5rem}.dk-ubar{display:flex;height:12px;border-radius:99px;overflow:hidden;background:#ececf3}.dk-uleg{display:flex;gap:.4rem 1.2rem;flex-wrap:wrap;font-size:.82rem}.dk-uleg span{display:flex;gap:.35rem;align-items:center}.dk-uleg i{width:9px;height:9px;border-radius:50%}.dk-uleg b{margin-left:.2rem}
+.dk-kosong2{display:grid;justify-items:center;text-align:center;gap:.4rem;padding:2.5rem 1rem}.dk-kosong2 .lam{display:grid;place-items:center;width:52px;height:52px;border-radius:16px;background:#eeecff;color:#6c5ce7}.dk-kosong2 h3{margin:.3rem 0 0}.dk-kosong2 p{max-width:380px;margin:0 0 .5rem}
+.kepala .btn svg{width:15px;height:15px;margin-right:.3rem;vertical-align:-2px}
+@media(max-width:820px){.dk-alat{flex-direction:column;align-items:stretch}.dk-jadual thead{display:none}.dk-jadual,.dk-jadual tbody,.dk-jadual tr,.dk-jadual td{display:block;width:100%}.dk-jadual tr{padding:.8rem 1rem;border-bottom:1px solid var(--garis);display:grid;grid-template-columns:1fr 1fr;gap:.45rem .8rem}.dk-jadual td{padding:0!important;border:0!important;text-align:left!important}
+  .dk-jadual td[data-l="Pelanggan"],.dk-jadual td.akt{grid-column:1/-1}.dk-jadual td[data-l]:not([data-l="Pelanggan"]):not([data-l="Dokumen"])::before{content:attr(data-l);display:block;font-size:.68rem;text-transform:uppercase;color:var(--dakwat-2);letter-spacing:.04em}.dk-jadual td.akt{display:flex;gap:.4rem;justify-content:flex-end}.dk-baris.lewat td:first-child{box-shadow:none}.dk-baris.lewat{box-shadow:inset 3px 0 0 var(--bahaya)}}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -2876,41 +2889,56 @@ function resitBayarInv(x, p) { const t = tetapan(); $('#cetak').innerHTML = h`<d
 function cetakA4(html) { $('#cetak').innerHTML = html; document.body.classList.add('cetak-a4'); window.print(); setTimeout(() => document.body.classList.remove('cetak-a4'), 500); }
 
 PAPAR.dokumen = function () {
-  S.dk ||= 'inv';
-  const sm = semua('docs'), qs = sm.filter(d => d.jenis === 'q'), invs = sm.filter(d => d.jenis === 'inv' && d.status !== 'batal');
+  S.dk ||= 'inv'; S.dks ||= 'semua';
+  const sm = semua('docs'), qs = sm.filter(d => d.jenis === 'q'), invA = sm.filter(d => d.jenis === 'inv'), invs = invA.filter(d => d.status !== 'batal');
   const hutang = jumlah(invs, dokBaki), lewat = invs.filter(d => dokStatus(d) === 'lewat'), qAktif = qs.filter(d => ['draf', 'dihantar'].includes(dokStatus(d)));
   const putus = qs.filter(d => ['diterima', 'ditolak', 'ditukar', 'luput'].includes(dokStatus(d))), terima = putus.filter(d => ['diterima', 'ditukar'].includes(d.status)).length;
-  const kpi = (ik, bg, wr, t, v, bw) => h`<div><span class="lam" style="background:${bg};color:${wr}">${ikon(ik)}</span><div><span class="sub">${t}</span><b>${v}</b><span class="sub">${bw}</span></div></div>`;
-  const tab = [['inv', 'Invois', sm.filter(d => d.jenis === 'inv').length], ['q', 'Sebut harga', qs.length], ['aging', 'Tertunggak', new Set(invs.filter(d => dokBaki(d) > 0).map(d => d.customerId)).size]];
-  let isi;
+  const bln = tkh().slice(0, 7), kutip = jumlah(invA.flatMap(d => d.payments || []).filter(p => tkh(p.at).startsWith(bln)), p => p.amount);
+  const kpi = (ik, bg, wr, t, v, bw, tab, st) => h`<button type="button" class="dk-kpi" data-a="dkPergi" data-id="${tab}:${st}"><span class="lam" style="background:${bg};color:${wr}">${ikon(ik)}</span><div><span class="sub">${t}</span><b>${v}</b><span class="sub">${bw}</span></div></button>`;
+  const tab = [['inv', 'Invois', invA.length], ['q', 'Sebut harga', qs.length], ['aging', 'Tertunggak', new Set(invs.filter(d => dokBaki(d) > 0).map(d => d.customerId)).size]];
+  const AV = ['#c8f03c', '#b9b0ff', '#8fe3d9', '#ffc98a', '#ffb3cf'], av = n => h`<span class="avatar dk-av" style="background:${AV[[...(n || '?')].reduce((x, c) => x + c.charCodeAt(0), 0) % AV.length]}">${inisial(n || '?')}</span>`;
+  let isi, bar = '', kaki = '';
   if (S.dk === 'aging') {
-    const pc = {}; for (const d of invs) { const b = dokBaki(d); if (b <= 0) continue; const r = pc[d.customerId] ??= { c: d.cust, id: d.customerId, u: [0, 0, 0, 0], n: 0 }; r.u[umurHutang(d)] += b; r.n++; }
-    const rows = Object.values(pc).filter(r => padan(S.q, r.c?.name, r.c?.company)).sort((a, b) => jumlah(b.u, x => x) - jumlah(a.u, x => x)), tot = [0, 1, 2, 3].map(i => jumlah(rows, r => r.u[i]));
-    isi = rows.length ? h`<table class="tx dk-jadual"><thead><tr><th>Pelanggan</th><th class="r">Invois</th><th class="r">Belum tempoh</th><th class="r">1–30 hari</th><th class="r">31–60 hari</th><th class="r">&gt;60 hari</th><th class="r">Jumlah</th><th></th></tr></thead><tbody>
-      ${rows.map(r => h`<tr><td><b>${r.c?.company || r.c?.name}</b>${r.c?.company ? h`<div class="sub">${r.c.name}</div>` : ''}</td><td class="r">${r.n}</td>${r.u.map((v, i) => h`<td class="r ${v && i >= 2 ? 'dk-merah' : ''}">${v ? rm(v) : '-'}</td>`)}<td class="r"><b>${rm(jumlah(r.u, x => x))}</b></td>
-        <td class="akt"><button class="btn kecil" data-a="penyata" data-id="${r.id}">Penyata</button></td></tr>`)}
-      <tr class="dk-jum"><td>Jumlah</td><td></td>${tot.map(v => h`<td class="r">${rm(v)}</td>`)}<td class="r">${rm(jumlah(tot, x => x))}</td><td></td></tr></tbody></table>` : h`<div class="kosong">Tiada invois tertunggak.</div>`;
+    const pc = {}; for (const d of invs) { const b = dokBaki(d); if (b <= 0) continue; const r = pc[d.customerId] ??= { c: d.cust, id: d.customerId, u: [0, 0, 0, 0], n: 0, lama: d.dueDate }; r.u[umurHutang(d)] += b; r.n++; if (d.dueDate < r.lama) r.lama = d.dueDate; }
+    const rows = Object.values(pc).filter(r => padan(S.q, r.c?.name, r.c?.company)).sort((a, b) => jumlah(b.u, x => x) - jumlah(a.u, x => x)), tot = [0, 1, 2, 3].map(i => jumlah(rows, r => r.u[i])), jt = jumlah(tot, x => x) || 1;
+    const WU = ['#8fe3d9', '#ffc98a', '#ff9f7a', '#e5484d'], NU = ['Belum tempoh', '1–30 hari', '31–60 hari', '> 60 hari'];
+    bar = rows.length ? h`<div class="dk-umur"><div class="dk-ubar">${tot.map((v, i) => v ? h`<span style="width:${v / jt * 100}%;background:${WU[i]}" title="${NU[i]}: ${rm(v)}"></span>` : '')}</div><div class="dk-uleg">${tot.map((v, i) => h`<span><i style="background:${WU[i]}"></i>${NU[i]}<b>${rm(v)}</b></span>`)}</div></div>` : '';
+    isi = rows.length ? h`<table class="tx dk-jadual"><thead><tr><th>Pelanggan</th><th class="r">Invois</th>${NU.map(n => h`<th class="r">${n}</th>`)}<th class="r">Jumlah</th><th></th></tr></thead><tbody>
+      ${rows.map(r => h`<tr><td data-l="Pelanggan"><div class="dk-plgsel">${av(r.c?.company || r.c?.name)}<div><b>${r.c?.company || r.c?.name}</b><div class="sub">${r.c?.company ? r.c.name + ' · ' : ''}tertua ${tunjukTkh(r.lama)}</div></div></div></td><td class="r" data-l="Invois">${r.n}</td>${r.u.map((v, i) => h`<td class="r ${v && i >= 2 ? 'dk-merah' : ''}" data-l="${NU[i]}">${v ? rm(v) : '-'}</td>`)}<td class="r" data-l="Jumlah"><b>${rm(jumlah(r.u, x => x))}</b></td>
+        <td class="akt"><button class="btn kecil" data-a="penyata" data-id="${r.id}">Penyata</button></td></tr>`)}</tbody></table>` : h`<div class="dk-kosong2"><span class="lam">${ikon('semak')}</span><h3>Tiada hutang tertunggak</h3><p class="sub">Semua invois sudah dibayar.</p></div>`;
+    kaki = rows.length ? `${rows.length} pelanggan · jumlah ${rm(jumlah(tot, x => x))}` : '';
   } else {
-    const a = sm.filter(d => d.jenis === S.dk && padan(S.q, d.no, d.cust?.name, d.cust?.company, ST_DOK[dokStatus(d)][0])).sort((x, y) => y.at - x.at), inv = S.dk === 'inv';
-    isi = a.length ? h`<table class="tx dk-jadual"><thead><tr><th>No.</th><th>Tarikh</th><th>Pelanggan</th><th>${inv ? 'Tarikh akhir' : 'Sah hingga'}</th><th class="r">Jumlah</th>${inv ? h`<th class="r">Baki</th>` : ''}<th>Status</th><th></th></tr></thead><tbody>
-      ${a.map(d => { const tg = inv ? d.dueDate : d.validUntil, hk = hariKe(tg), st = dokStatus(d); return h`<tr class="dk-baris" data-a="lihatDok" data-id="${d.id}"><td><b>${d.no}</b>${d.fromNo ? h`<div class="sub">dari ${d.fromNo}</div>` : ''}</td><td class="sub" style="white-space:nowrap">${tunjukTkh(d.date)}</td>
-        <td><b>${d.cust?.company || d.cust?.name || '-'}</b>${d.cust?.company ? h`<div class="sub">${d.cust.name}</div>` : ''}</td>
-        <td style="white-space:nowrap">${tunjukTkh(tg)}${['belum', 'separa', 'lewat', 'draf', 'dihantar'].includes(st) ? h`<div class="sub ${hk < 0 ? 'dk-merah' : ''}">${hk < 0 ? `${-hk} hari lalu` : hk === 0 ? 'hari ini' : `${hk} hari lagi`}</div>` : ''}</td>
-        <td class="r"><b>${rm(d.total)}</b></td>${inv ? h`<td class="r">${dokBaki(d) > 0 ? h`<b class="${st === 'lewat' ? 'dk-merah' : ''}">${rm(dokBaki(d))}</b>` : '-'}</td>` : ''}<td>${tagDok(d)}</td>
-        <td class="akt"><button class="btn kecil" data-a="lihatDok" data-id="${d.id}">Lihat</button></td></tr>`; })}</tbody></table>`
-      : h`<div class="kosong">${S.q ? 'Tiada dokumen sepadan.' : inv ? 'Belum ada invois. Cipta invois baharu atau tukar sebut harga yang diterima.' : 'Belum ada sebut harga.'}</div>`;
+    const inv = S.dk === 'inv', asas = inv ? invA : qs, ST = inv ? ['belum', 'separa', 'lewat', 'dibayar', 'batal'] : ['draf', 'dihantar', 'diterima', 'ditukar', 'ditolak', 'luput'];
+    if (S.dks !== 'semua' && !ST.includes(S.dks)) S.dks = 'semua';
+    const a = asas.filter(d => (S.dks === 'semua' || dokStatus(d) === S.dks) && padan(S.q, d.no, d.cust?.name, d.cust?.company, ST_DOK[dokStatus(d)][0])).sort((x, y) => y.at - x.at);
+    bar = h`<div class="dk-tapis">${[['semua', 'Semua', asas.length], ...ST.map(k => [k, ST_DOK[k][0], asas.filter(d => dokStatus(d) === k).length])].filter(x => x[0] === 'semua' || x[2]).map(([k, t, n]) => h`<button type="button" class="cip ${k === 'lewat' && n ? 'merah' : ''}" data-a="dkSt" data-id="${k}" aria-pressed="${S.dks === k}">${t} <span>${n}</span></button>`)}</div>`;
+    isi = a.length ? h`<table class="tx dk-jadual"><thead><tr><th>Dokumen</th><th>Pelanggan</th><th>${inv ? 'Tarikh akhir' : 'Sah hingga'}</th><th class="r">Jumlah</th>${inv ? h`<th style="width:150px">Bayaran</th>` : ''}<th>Status</th><th></th></tr></thead><tbody>
+      ${a.map(d => { const tg = inv ? d.dueDate : d.validUntil, hk = hariKe(tg), st = dokStatus(d), byr = dokBayar(d), pct = d.total ? Math.min(100, byr / d.total * 100) : 0, buka = ['belum', 'separa', 'lewat', 'draf', 'dihantar'].includes(st);
+        return h`<tr class="dk-baris ${st}" data-a="lihatDok" data-id="${d.id}"><td data-l="Dokumen"><b>${d.no}</b><div class="sub">${tunjukTkh(d.date)}${d.fromNo ? ` · dari ${d.fromNo}` : d.invNo ? ` · → ${d.invNo}` : ''}</div></td>
+        <td data-l="Pelanggan"><div class="dk-plgsel">${av(d.cust?.company || d.cust?.name)}<div><b>${d.cust?.company || d.cust?.name || '-'}</b>${d.cust?.company ? h`<div class="sub">${d.cust.name}</div>` : ''}</div></div></td>
+        <td data-l="${inv ? 'Tarikh akhir' : 'Sah hingga'}" style="white-space:nowrap">${tunjukTkh(tg)}${buka ? h`<div class="dk-hk ${hk < 0 ? 'lewat' : hk <= 7 ? 'dekat' : ''}">${hk < 0 ? `lewat ${-hk} hari` : hk === 0 ? 'hari ini' : `${hk} hari lagi`}</div>` : ''}</td>
+        <td class="r" data-l="Jumlah"><b>${rm(d.total)}</b><div class="sub">${d.items.length} item</div></td>
+        ${inv ? h`<td data-l="Bayaran">${st === 'batal' ? h`<span class="sub">-</span>` : h`<div class="dk-mini"><span style="width:${pct}%"></span></div><div class="sub">${dokBaki(d) > 0 ? h`baki <b class="${st === 'lewat' ? 'dk-merah' : ''}">${rm(dokBaki(d))}</b>` : 'Selesai'}</div>`}</td>` : ''}
+        <td data-l="Status">${tagDok(d)}</td>
+        <td class="akt">${inv && dokBaki(d) > 0 ? h`<button class="btn kecil utama" data-a="bayarInvois" data-id="${d.id}">Bayar</button>` : !inv && ['draf', 'dihantar'].includes(st) ? h`<button class="btn kecil" data-a="tukarInv" data-id="${d.id}">Ke invois</button>` : ''} <button class="btn kecil" data-a="lihatDok" data-id="${d.id}">Lihat</button></td></tr>`; })}</tbody></table>`
+      : h`<div class="dk-kosong2"><span class="lam">${ikon(inv ? 'resit' : 'po')}</span><h3>${S.q || S.dks !== 'semua' ? 'Tiada dokumen sepadan' : inv ? 'Belum ada invois' : 'Belum ada sebut harga'}</h3><p class="sub">${S.q || S.dks !== 'semua' ? 'Cuba tukar carian atau penapis.' : inv ? 'Keluarkan invois kredit untuk pelanggan syarikat, atau tukar sebut harga yang diterima.' : 'Sediakan sebut harga untuk klinik, syarikat atau pembelian pukal.'}</p>${S.q || S.dks !== 'semua' ? '' : h`<button class="btn utama" data-a="borangDok" data-id="${S.dk}">${inv ? 'Invois baharu' : 'Sebut harga baharu'}</button>`}</div>`;
+    kaki = a.length ? `${a.length} dokumen · jumlah ${rm(jumlah(a, d => d.total))}${inv ? ` · baki ${rm(jumlah(a, dokBaki))}` : ''}` : '';
   }
-  return h`${kepala('Quotations & Invoices', h`<span class="dk-cari">${kotakCari('Cari no. atau pelanggan')}</span><button class="btn" data-a="borangDok" data-id="q">Sebut harga baharu</button><button class="btn utama" data-a="borangDok" data-id="inv">Invois baharu</button>`)}
-    <div class="kpi empat-kpi">${kpi('tunai', '#eeecff', '#6c5ce7', 'Jumlah tertunggak', rm(hutang), `${invs.filter(d => dokBaki(d) > 0).length} invois belum selesai`)}
-      ${kpi('amaran', '#fde7e4', '#b3261e', 'Lewat bayar', rm(jumlah(lewat, dokBaki)), `${lewat.length} invois melepasi tarikh akhir`)}
-      ${kpi('resit', '#fff1dc', '#d9822b', 'Sebut harga aktif', rm(jumlah(qAktif, d => d.total)), `${qAktif.length} menunggu keputusan`)}
-      ${kpi('laporan', '#e3f8d2', '#3f8a17', 'Kadar diterima', putus.length ? Math.round(terima / putus.length * 100) + '%' : '-', `${terima} daripada ${putus.length} sebut harga`)}</div>
-    <section class="panel" style="padding:0;overflow:hidden"><div class="row" style="padding:1rem 1.2rem;border-bottom:1px solid var(--garis)"><div class="pil" style="margin:0">${tab.map(([k, t, n]) => h`<button data-a="dkTab" data-id="${k}" aria-pressed="${S.dk === k}">${t} <span class="sub">${n}</span></button>`)}</div></div>
-    <div class="dk-skrol">${isi}</div></section>`;
+  return h`${kepala('Quotations & Invoices', h`<button class="btn" data-a="borangDok" data-id="q">${ikon('tambah')}Sebut harga</button><button class="btn utama" data-a="borangDok" data-id="inv">${ikon('tambah')}Invois baharu</button>`)}
+    ${lewat.length ? h`<div class="dk-banner">${ikon('amaran')}<div class="grow"><b>${lewat.length} invois lewat bayar · ${rm(jumlah(lewat, dokBaki))}</b><span class="sub">Paling lama: ${lewat.sort((a, b) => a.dueDate.localeCompare(b.dueDate))[0].cust.company || lewat[0].cust.name}, lewat ${-hariKe(lewat[0].dueDate)} hari</span></div><button class="btn kecil" data-a="dkPergi" data-id="inv:lewat">Lihat</button></div>` : ''}
+    <div class="kpi empat-kpi dk-kpis">${kpi('tunai', '#eeecff', '#6c5ce7', 'Jumlah tertunggak', rm(hutang), `${invs.filter(d => dokBaki(d) > 0).length} invois belum selesai`, 'aging', 'semua')}
+      ${kpi('amaran', '#fde7e4', '#b3261e', 'Lewat bayar', rm(jumlah(lewat, dokBaki)), `${lewat.length} invois melepasi tarikh akhir`, 'inv', 'lewat')}
+      ${kpi('semak', '#e3f8d2', '#3f8a17', 'Dikutip bulan ini', rm(kutip), 'bayaran invois diterima', 'inv', 'dibayar')}
+      ${kpi('po', '#fff1dc', '#d9822b', 'Sebut harga aktif', rm(jumlah(qAktif, d => d.total)), `${qAktif.length} menunggu · ${putus.length ? Math.round(terima / putus.length * 100) + '% diterima' : 'tiada keputusan lagi'}`, 'q', 'semua')}</div>
+    <section class="panel" style="padding:0;overflow:hidden"><div class="dk-alat"><div class="pil" style="margin:0">${tab.map(([k, t, n]) => h`<button data-a="dkTab" data-id="${k}" aria-pressed="${S.dk === k}">${t} <span class="sub">${n}</span></button>`)}</div><span class="dk-cari">${kotakCari(S.dk === 'aging' ? 'Cari pelanggan' : 'Cari no. atau pelanggan')}</span></div>
+    ${bar ? h`<div class="dk-bar">${bar}</div>` : ''}<div class="dk-skrol">${isi}</div>${kaki ? h`<div class="row sub" style="padding:.8rem 1.2rem;border-top:1px solid var(--garis)">${kaki}</div>` : ''}</section>`;
 };
 
 Object.assign(A, {
-  dkTab: id => { S.dk = id; lukisLaman(); },
+  dkTab: id => { S.dk = id; S.dks = 'semua'; lukisLaman(); },
+  dkSt: id => { S.dks = id; lukisLaman(); },
+  dkPergi: id => { const [t, st] = id.split(':'); S.dk = t; S.dks = st; S.q = ''; lukisLaman(); },
+  tukarInv: id => A.borangDok('inv', null, D.docs.get(id)),
   async borangDok(jenis, id, dari) {
     const lama = D.docs.get(id), asal = lama || dari, inv = jenis === 'inv', t = tetapan();
     if (lama && (lama.jenis === 'inv' || !['draf', 'dihantar', 'luput'].includes(dokStatus(lama)))) return toast('Dokumen ini tidak boleh diedit lagi.', true);
