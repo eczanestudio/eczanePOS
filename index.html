@@ -2439,6 +2439,7 @@ async function kemasPO(id, { tajuk, teks, hantar, bahaya, sebab, ubah, tindakan 
   if (ok) { lukis(); return true; }
 }
 const PO_AKSI = {
+  cetak: id => { cetakA4(poHtml(D.purchases.get(id))); },
   edit: id => editorPO(D.purchases.get(id)),
   terima: terimaPO,
   async hantar(id) {
@@ -2981,7 +2982,7 @@ const A = {
         ${po.receipts.length ? h`<h3>Barang diterima</h3><table><tbody>${po.receipts.map(r => h`<tr><td>${tunjukTkh(r.invDate)}</td><td>Invois ${r.invoice}<div class="sub">${r.lines.map(l => `${po.lines[l.idx].name} x${l.qty}, batch ${l.batchNo}, luput ${tunjukTkh(l.expiry)}`).join('; ')}</div></td><td>${r.by}</td><td class="r">${rm(jumlah(r.lines, l => l.qty * l.cost))}</td><td class="r"><button type="button" class="btn kecil" data-grn="${r.id}" title="Cetak nota penerimaan">${ikon('resit')}GRN</button></td></tr>`)}</tbody></table>` : ''}
         ${nilaiTerima(po) ? h`<h3>Bayaran</h3><table><tbody>${po.payments.map(p => h`<tr><td>${tunjukTkh(p.date)}</td><td>${KAEDAH_BELI[p.method]} ${p.ref}</td><td>${p.by}</td><td class="r">${rm(p.amount)}</td></tr>`)}<tr><td colspan="3"><b>Baki belum dibayar</b></td><td class="r"><b>${rm(hut)}</b></td></tr></tbody></table>` : ''}
         <div class="row">${!po.sentAt && !po.cancelledAt ? [b('hantar', 'Hantar kepada pembekal', 'utama'), b('edit', 'Edit pesanan')] : ''}${tunggu && b('terima', 'Terima barang', 'utama')}
-          ${!po.cancelledAt && b('teks', 'Salin teks pesanan')}${tunggu && po.receipts.length ? b('tutup', 'Tutup baki pesanan') : ''}${hut > 0 && boleh('kos') ? b('bayar', 'Rekod bayaran') : ''}
+          ${b('cetak', 'Cetak / PDF')}${!po.cancelledAt && b('teks', 'Salin teks pesanan')}${tunggu && po.receipts.length ? b('tutup', 'Tutup baki pesanan') : ''}${hut > 0 && boleh('kos') ? b('bayar', 'Rekod bayaran') : ''}
           ${!po.cancelledAt && !po.receipts.length ? b('batal', 'Batalkan', 'bahaya') : ''}</div>`,
       sedia(f, d) { d.addEventListener('click', e => { const g = e.target.closest('[data-grn]'); if (g) return cetakA4(grnHtml(po, po.receipts.find(x => x.id === g.dataset.grn))); const x = e.target.closest('[data-po]')?.dataset.po; if (x) { aksi = x; d.close(); } }); }
     });
@@ -3347,6 +3348,23 @@ function htmlBayarInv(x, p) {
 }
 function resitBayarInv(x, p) { $('#cetak').innerHTML = htmlBayarInv(x, p); window.print(); }
 
+function poHtml(po) {
+  const t = tetapan(), sp = D.suppliers.get(po.supplierId) || {}, unit = jumlah(po.lines, l => l.qty), nilai = nilaiPO(po);
+  return h`<div class="a4 a4x po4">
+    <div class="a4x-band"><div class="a4x-brand"><span class="a4x-logo">${(t.nama || 'F').trim().charAt(0)}</span><div><b class="a4-nama">${t.nama}</b><div>${t.alamat}</div><div>Tel ${t.telefon}${t.ssm ? ` · ${t.ssm}` : ''}</div></div></div>
+      <div class="a4x-jenis"><span>PESANAN BELIAN</span><b>${po.no}</b><em>${tunjukTkh(tkh(po.at))}</em></div></div>
+    ${po.cancelledAt ? h`<div class="a4-cop batal">DIBATALKAN</div>` : ''}
+    <div class="a4x-info"><div class="a4x-kad"><span class="a4x-lbl">Kepada pembekal</span><b class="a4x-cust">${namaP(po)}</b>${sp.contact ? h`<div>u.p. ${sp.contact}</div>` : ''}${sp.phone ? h`<div>Tel ${sp.phone}</div>` : ''}${sp.email ? h`<div>${sp.email}</div>` : ''}</div>
+      <div class="a4x-kad"><span class="a4x-lbl">Hantar ke</span><b class="a4x-cust">${t.nama}</b><div class="a4-alamat">${t.alamat}</div><div>Tel ${t.telefon}</div></div>
+      <div class="a4x-kad a4x-meta"><div><span class="a4x-lbl">Tarikh</span><b>${tunjukTkh(tkh(po.at))}</b></div><div><span class="a4x-lbl">Terma</span><b>${sp.terms || '—'}</b></div><div><span class="a4x-lbl">Dipesan oleh</span><b>${po.by}</b></div><div><span class="a4x-lbl">Item</span><b>${po.lines.length} · ${unit} unit</b></div></div></div>
+    <table class="a4-item a4x-item"><thead><tr><th>#</th><th>Produk</th><th class="r">Kuantiti</th><th>Unit</th><th class="r">Harga seunit</th><th class="r">Jumlah</th></tr></thead>
+      <tbody>${po.lines.map((l, x) => h`<tr><td class="a4x-no">${String(x + 1).padStart(2, '0')}</td><td><b>${l.name}</b><div class="a4x-kecil">${l.strength}</div></td><td class="r"><b>${l.qty}</b></td><td>${l.unit || ''}</td><td class="r">${rm(l.cost)}</td><td class="r"><b>${rm(l.qty * l.cost)}</b></td></tr>`)}</tbody></table>
+    <div class="a4x-bawah"><div class="a4x-nota">${po.note ? h`<div><span class="a4x-lbl">Nota</span><p>${po.note}</p></div>` : ''}
+        <div><span class="a4x-lbl">Arahan kepada pembekal</span><p>1. Sila nyatakan no. <b>${po.no}</b> pada invois dan nota hantaran (DO).\n2. Tarikh luput setiap batch hendaklah sekurang-kurangnya 12 bulan dari tarikh hantaran.\n3. Sila sertakan no. batch dan tarikh luput pada invois / DO.\n4. Sila maklumkan segera jika mana-mana item tiada stok.</p></div></div>
+      <div class="a4x-jum"><div class="l"><span>Produk</span><span>${po.lines.length}</span></div><div class="l"><span>Unit</span><span>${unit}</span></div><div class="l a4x-tot"><span>Jumlah</span><span>${rm(nilai)}</span></div><div class="a4x-kata">${wangKata(nilai)}</div></div></div>
+    <div class="a4-tt"><div><span></span>Disediakan oleh: ${po.by}</div><div><span></span>Diluluskan oleh (nama & cop)</div></div>
+    <div class="a4x-kaki"><span>Terima kasih atas kerjasama anda.</span><span>Dijana oleh komputer · ${tunjukMasa(Date.now())}</span></div></div>`;
+}
 function grnHtml(po, rc) {
   const t = tetapan(), sp = D.suppliers.get(po.supplierId) || {}, k = po.receipts.findIndex(x => x.id === rc.id), no = `GRN-${po.no}-${k + 1}`, kos = boleh('kos');
   const baris = rc.lines.map(l => { const L = po.lines[l.idx], sblm = jumlah(po.receipts.slice(0, k), x => jumlah(x.lines.filter(y => y.idx === l.idx), y => y.qty)); return { L, l, baki: L.qty - sblm - l.qty, hk: hariKe(l.expiry) }; });
