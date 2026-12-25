@@ -293,6 +293,31 @@ table.tx th{background:#f8f9fc;padding-block:.7rem}table.tx td{padding-block:.7r
 .jumlah .btn.utama:disabled{background:#ffffff14;border-color:#ffffff1f;color:#9b99bd;opacity:1}
 .jumlah .btn:disabled{opacity:.45}
 .ada-tahan{position:relative}.lencana-tahan{font-style:normal;margin-left:.4rem;display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 .35rem;border-radius:10px;background:#ffc14d;color:#4a2a00;font-size:.75rem;font-weight:800}
+.bayar-grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:1.2rem}
+.bayar-ringkas{background:var(--latar);border-radius:14px;padding:1rem;display:grid;gap:.45rem;align-content:start}
+.bayar-item{display:grid;gap:.4rem;padding:.4rem 0 .7rem;border-bottom:1px dashed var(--garis);max-height:260px;overflow:auto;font-size:.92rem}
+.bayar-jumlah{margin-top:.4rem;padding-top:.6rem;border-top:1px solid var(--garis);font-size:1.15rem}.bayar-jumlah .num{font-size:1.5rem;color:var(--teal)}
+.bayar-kanan{display:grid;gap:.9rem;align-content:start}
+.bayar-kanan .kaedah{grid-template-columns:repeat(4,1fr)}
+.bayar-kanan .kaedah label{position:relative;display:grid;gap:.3rem;place-items:center;min-height:84px;border:1.5px solid var(--garis);border-radius:14px;font-size:.86rem;background:#fff}
+.bayar-kanan .kaedah label svg{width:24px;height:24px}
+.bayar-kanan .kaedah label kbd{position:absolute;top:.35rem;right:.4rem;font-size:.68rem;opacity:.55}
+.bayar-kanan .kaedah label:has(:checked){background:var(--teal);color:#fff;border-color:var(--teal);box-shadow:0 8px 20px #6c5ce744}
+.bayar-tunai,.bayar-lain{display:grid;gap:.7rem}.bayar-tunai[hidden],.bayar-lain[hidden],#pbundar[hidden]{display:none}
+.bayar-tunai input[name=terima]{font-size:1.4rem;font-weight:700;text-align:right}
+.pantas{display:grid;grid-template-columns:repeat(5,1fr);gap:.4rem}.pantas .btn{justify-content:center;padding:.5rem .2rem;font-size:.85rem;white-space:nowrap;display:grid;line-height:1.2;text-align:center}.pantas .btn small{font-size:.7rem;color:var(--teal);font-weight:700}
+a.btn{text-decoration:none;color:inherit;justify-content:center}
+.numpad.kecil{gap:.45rem;margin:0}.numpad.kecil button{height:48px;border-radius:12px;background:#f4f5fa;border:1px solid var(--garis);color:var(--dakwat);font-size:1.15rem}
+.numpad.kecil button:hover{background:#eceefa}.numpad.kecil button:active{background:var(--teal);color:#fff}
+.baki{display:flex;justify-content:space-between;align-items:center;padding:.8rem 1rem;border-radius:14px;background:#e3f8d2;color:#2f6e10}.baki b{font-size:1.6rem;font-variant-numeric:tabular-nums}
+.baki.kurang{background:#fde7e4;color:#b3261e}
+dialog footer .btn.utama:disabled{opacity:.5;cursor:not-allowed}
+.berjaya{display:grid;justify-items:center;text-align:center;gap:.3rem;padding:.6rem 0}
+.berjaya .ok{display:grid;place-items:center;width:72px;height:72px;border-radius:50%;background:#e3f8d2;color:#3f8a17;margin-bottom:.4rem;animation:muncul .35s ease}.berjaya .ok svg{width:40px;height:40px}
+.baki-besar{font-size:2.6rem;color:var(--dakwat);margin:.2rem 0}
+@keyframes muncul{from{transform:scale(.6);opacity:0}}
+@media(max-width:820px){.bayar-grid{grid-template-columns:1fr}.bayar-item{max-height:120px}.bayar-kanan .kaedah{grid-template-columns:repeat(2,1fr)}.bayar-kanan .kaedah label{min-height:60px}.pantas{grid-template-columns:repeat(3,1fr)}.numpad.kecil button{height:42px}}
+@media(prefers-reduced-motion:reduce){.berjaya .ok{animation:none}}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -646,6 +671,11 @@ const sahkan = (tajuk, teks, hantar, bahaya) => modal({ tajuk, badan: h`<p>${tek
    ============================================================ */
 const LOGO = new Raw('<svg class="fa-desktop" viewBox="0 0 576 512" fill="currentColor" aria-hidden="true"><path d="M64 0C28.7 0 0 28.7 0 64L0 352c0 35.3 28.7 64 64 64l176 0-10.7 32L160 448c-17.7 0-32 14.3-32 32s14.3 32 32 32l256 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-69.3 0L336 416l176 0c35.3 0 64-28.7 64-64l0-288c0-35.3-28.7-64-64-64L64 0zM512 64l0 224L64 288 64 64l448 0z"/></svg>');
 const IKON = {
+  bTunai: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 10v4M18 10v4"/>',
+  bKad: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/>',
+  bQr: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/>',
+  bDompet: '<path d="M4 7a2 2 0 0 1 2-2h12v4"/><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M16 13.5h2"/>',
+  semak: '<circle cx="12" cy="12" r="10"/><path d="m7.5 12.5 3 3 6-6.5"/>',
   dashboard: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
   pos: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4M7 9h4"/>',
   resit: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
@@ -1216,18 +1246,40 @@ async function bayar() {
     }
     const tunai = bundar5(k.total);
     const pilihan = [...new Set([tunai, ...[500, 1000, 2000, 5000, 10000].map(n => Math.ceil(tunai / n) * n)])].slice(0, 5);
+    const IKB = { tunai: 'bTunai', kad: 'bKad', duitnow: 'bQr', ewallet: 'bDompet' }, cP = D.customers.get(S.troli.customerId);
     const sale = await modal({
-      tajuk: 'Terima bayaran', hantar: 'Selesaikan jualan',
-      badan: h`<div class="besar" id="pt"></div><div class="kaedah">${Object.entries(KAEDAH).map(([v, t], i) => h`<label><input type="radio" name="kaedah" value="${v}" ${i ? '' : new Raw('checked')}>${t}</label>`)}</div>
-        <div id="ptunai" style="display:grid;gap:.7rem"><label class="f">Tunai diterima (RM)<input name="terima" inputmode="decimal" autocomplete="off" value="${(tunai / 100).toFixed(2)}"></label><div class="row">${pilihan.map(n => h`<button type="button" class="btn kecil" data-n="${n}">${rm(n)}</button>`)}</div><div>Baki: <b id="pbaki"></b></div></div>
-        <p id="plain" class="sub">Pastikan bayaran sudah diluluskan pada terminal atau aplikasi sebelum menyelesaikan jualan.</p>`,
-      sedia(f) {
+      tajuk: 'Terima bayaran', hantar: 'Selesaikan jualan', lebar: true,
+      badan: h`<div class="bayar-grid"><aside class="bayar-ringkas"><div class="sub">${cP ? `Pelanggan: ${cP.name}` : 'Pelanggan biasa'}</div>
+          <div class="bayar-item">${S.troli.items.map(i => { const p = D.products.get(i.productId); return h`<div class="row"><span class="grow">${p.name} <span class="sub">× ${i.qty}</span></span><span class="num">${rm(p.price * i.qty)}</span></div>`; })}</div>
+          <div class="row sub"><span>Subtotal</span><span class="num">${rm(k.subtotal)}</span></div>
+          ${k.diskaun ? h`<div class="row sub"><span>Diskaun ${k.peratus.toFixed(1)}%</span><span class="num">-${rm(k.diskaun)}</span></div>` : ''}
+          <div class="row sub" id="pbundar"><span>Pelarasan sen</span><span class="num">${rm(tunai - k.total)}</span></div>
+          <div class="row bayar-jumlah"><b>Perlu dibayar</b><b class="num" id="pt"></b></div></aside>
+        <div class="bayar-kanan"><div class="kaedah">${Object.entries(KAEDAH).map(([v, t], i) => h`<label><input type="radio" name="kaedah" value="${v}" ${i ? '' : new Raw('checked')}>${ikon(IKB[v])}<span>${t}</span><kbd>${i + 1}</kbd></label>`)}</div>
+          <div id="ptunai" class="bayar-tunai"><label class="f">Tunai diterima (RM)<input name="terima" inputmode="decimal" autocomplete="off" value="${(tunai / 100).toFixed(2)}"></label>
+            <div class="pantas">${pilihan.map((n, x) => h`<button type="button" class="btn" data-n="${n}">${x ? rm(n) : h`<small>Tepat</small>${rm(n)}`}</button>`)}</div>
+            <div class="numpad kecil">${['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'x'].map(n => h`<button type="button" data-k="${n}" ${n === 'x' ? new Raw('aria-label="Padam satu digit"') : ''}>${n === 'x' ? '⌫' : n}</button>`)}</div>
+            <div class="baki" id="pbakiK"><span>Baki</span><b id="pbaki"></b></div></div>
+          <div id="plain" class="bayar-lain"><p class="sub">Pastikan bayaran sudah diluluskan pada terminal atau aplikasi sebelum menyelesaikan jualan.</p>
+            <label class="f">No. rujukan transaksi (pilihan)<input name="ref" maxlength="40" autocomplete="off" placeholder="Contoh: 4821 atau ID DuitNow"></label></div></div></div>`,
+      sedia(f, d) {
+        const btn = $('footer .btn.utama', d), baru = true; let mulaTaip = true;
         const kemas = () => {
-          const tn = f.kaedah.value === 'tunai'; $('#pt', f).textContent = rm(tn ? tunai : k.total); $('#ptunai', f).hidden = !tn; $('#plain', f).hidden = tn;
-          let b; try { b = sen(f.terima.value) - tunai; } catch { b = NaN; } $('#pbaki', f).textContent = isNaN(b) ? '-' : b < 0 ? `kurang ${rm(-b)}` : rm(b);
+          const tn = f.kaedah.value === 'tunai', jum = tn ? tunai : k.total;
+          $('#pt', f).textContent = rm(jum); $('#ptunai', f).hidden = !tn; $('#plain', f).hidden = tn; $('#pbundar', f).hidden = !tn || tunai === k.total;
+          let b; try { b = sen(f.terima.value) - tunai; } catch { b = NaN; }
+          const cukup = !tn || b >= 0; $('#pbakiK', f).classList.toggle('kurang', tn && !cukup);
+          $('#pbaki', f).textContent = isNaN(b) ? '-' : b < 0 ? `Kurang ${rm(-b)}` : rm(b);
+          btn.disabled = !cukup; btn.textContent = tn ? (cukup ? `Terima ${rm(tunai + b)} · Baki ${rm(b)}` : 'Tunai belum cukup') : `Sahkan ${KAEDAH[f.kaedah.value]} ${rm(jum)}`;
         };
-        f.addEventListener('input', kemas);
-        f.addEventListener('click', e => { const n = e.target.dataset?.n; if (n) { f.terima.value = (n / 100).toFixed(2); kemas(); } });
+        f.addEventListener('input', e => { if (e.target.name === 'terima') mulaTaip = false; kemas(); });
+        f.addEventListener('change', () => { kemas(); if (f.kaedah.value === 'tunai') f.terima.select(); else f.ref.focus(); });
+        f.addEventListener('click', e => {
+          const n = e.target.closest('[data-n]')?.dataset.n, q = e.target.closest('[data-k]')?.dataset.k;
+          if (n) { f.terima.value = (n / 100).toFixed(2); mulaTaip = true; kemas(); }
+          if (q) { let v = mulaTaip ? '' : f.terima.value; mulaTaip = false; v = q === 'x' ? v.slice(0, -1) : (q === '.' && v.includes('.')) || /\.\d\d$/.test(v) ? v : v + q; f.terima.value = v; kemas(); }
+        });
+        d.addEventListener('keydown', e => { if (/^[1-4]$/.test(e.key) && !['INPUT'].includes(document.activeElement.tagName)) { const r = f.querySelectorAll('[name=kaedah]')[e.key - 1]; r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); e.preventDefault(); } });
         kemas(); f.terima.select();
       },
       async buat(f) {
@@ -1238,7 +1290,7 @@ async function bayar() {
         const items = t.items.map(i => { const p = D.products.get(i.productId); return { productId: p.id, name: p.name, strength: p.strength, cls: p.cls, price: p.price, qty: i.qty, allocs: agih(p.id, i.qty) }; });
         bersihBaris(items, k.subtotal, k.total).forEach((n, x) => items[x].net = n);
         for (const i of items) for (const a of i.allocs) { const b = salin(D.batches.get(a.batchId)); b.qty -= a.qty; ops.push(['batches', b], gerak(b, -a.qty, 'Jualan', no)); }
-        const s = { id: uid(), no, at: Date.now(), shiftId: syif.id, userId: S.user.id, user: S.user.name, customerId: c?.id || null, customer: c?.name || '', items, subtotal: k.subtotal, discount: k.diskaun, rounding: total - k.total, total, method: f.kaedah, received: terima, change: terima - total, refunds: [], discountBy: pd?.name || '',
+        const s = { id: uid(), no, at: Date.now(), shiftId: syif.id, userId: S.user.id, user: S.user.name, customerId: c?.id || null, customer: c?.name || '', items, subtotal: k.subtotal, discount: k.diskaun, rounding: total - k.total, total, method: f.kaedah, ref: tn ? '' : (f.ref || '').trim(), received: terima, change: terima - total, refunds: [], discountBy: pd?.name || '',
           clinical: klin.by ? { by: klin.by.name, byId: klin.by.id, nota: klin.nota, alahan: klin.alahan, rx: klin.rx } : null };
         ops.push(['sales', s], ['settings', { ...tetapan(), resit: tetapan().resit + 1 }]);
         if (pd) ops.push(audit('Diskaun melebihi had', `${no}, ${rm(k.diskaun)} (${k.peratus.toFixed(1)}%)`, pd));
@@ -1248,7 +1300,7 @@ async function bayar() {
     });
     if (!sale) return;
     S.troli = trolibaru(); lukisLaman();
-    await paparResit(sale, true);
+    await jualanBerjaya(sale);
     $('#cari')?.focus();
   } catch (e) { toast(e.message, true); } finally { membayar = false; }
 }
@@ -1257,10 +1309,22 @@ function resit(s) {
   return h`<div class="resit"><div class="t"><b style="font-size:15px">${t.nama}</b><br>${t.alamat}<br>${t.telefon}${t.ssm && h`<br>${t.ssm}`}</div><hr><div class="l"><span>${s.no}</span><span>${tunjukMasa(s.at)}</span></div><div>Staf: ${s.user}</div>${s.customer && h`<div>Pelanggan: ${s.customer}</div>`}<hr>
     ${s.items.map(i => h`<div>${i.name} ${i.strength}</div><div class="l"><span>${i.qty} x ${rm(i.price)}</span><span>${rm(i.price * i.qty)}</span></div>`)}<hr>
     ${s.discount ? h`<div class="l"><span>Diskaun</span><span>-${rm(s.discount)}</span></div>` : ''}${s.rounding ? h`<div class="l"><span>Pelarasan sen</span><span>${rm(s.rounding)}</span></div>` : ''}
-    <div class="l" style="font-size:15px"><b>Jumlah</b><b>${rm(s.total)}</b></div><div class="l"><span>${KAEDAH[s.method]}</span><span>${rm(s.received)}</span></div>${s.method === 'tunai' && h`<div class="l"><span>Baki</span><span>${rm(s.change)}</span></div>`}
+    <div class="l" style="font-size:15px"><b>Jumlah</b><b>${rm(s.total)}</b></div><div class="l"><span>${KAEDAH[s.method]}</span><span>${rm(s.received)}</span></div>${s.ref && h`<div class="l"><span>Rujukan</span><span>${s.ref}</span></div>`}${s.method === 'tunai' && h`<div class="l"><span>Baki</span><span>${rm(s.change)}</span></div>`}
     ${s.refunds.map(r => h`<div class="l"><span>${r.void ? 'Dibatalkan' : 'Refund'} ${tunjukTkh(tkh(r.at))}</span><span>-${rm(r.amount)}</span></div>`)}<hr><div class="t">${t.kaki}</div></div>`;
 }
 function cetak(s) { $('#cetak').innerHTML = resit(s); window.print(); }
+function jualanBerjaya(s) {
+  const c = D.customers.get(s.customerId), tel = (c?.phone || '').replace(/\D/g, '').replace(/^0/, '60');
+  const teks = `${tetapan().nama}\nResit ${s.no}, ${tunjukMasa(s.at)}\n` + s.items.map(i => `${i.name} x${i.qty}  ${rm(i.price * i.qty)}`).join('\n') + `\nJumlah ${rm(s.total)} (${KAEDAH[s.method]})\nTerima kasih.`;
+  return modal({
+    tajuk: 'Jualan berjaya', hantar: 'Jualan baharu', batal: null,
+    badan: h`<div class="berjaya"><span class="ok">${ikon('semak')}</span><div class="sub">${s.no} · ${KAEDAH[s.method]}${s.ref ? ` · Rujukan ${s.ref}` : ''}</div>
+      ${s.method === 'tunai' ? h`<div class="sub">Pulangkan baki kepada pelanggan</div><div class="besar baki-besar">${rm(s.change)}</div><div class="sub">Diterima ${rm(s.received)} · Jumlah ${rm(s.total)}</div>` : h`<div class="besar baki-besar">${rm(s.total)}</div><div class="sub">Bayaran diterima</div>`}</div>
+      <div class="duo"><button type="button" class="btn" data-cetak>Cetak resit</button><a class="btn" target="_blank" rel="noopener" href="${`https://wa.me/${tel}?text=${encodeURIComponent(teks)}`}">Hantar WhatsApp</a></div>
+      <p class="sub" style="text-align:center">Tekan Enter untuk jualan baharu. Pelanggan dikosongkan untuk jualan seterusnya.</p>`,
+    sedia(f, d) { $('[data-cetak]', d).onclick = () => cetak(s); $('footer .btn.utama', d).focus(); }
+  });
+}
 const paparResit = (s, baru) => modal({
   tajuk: baru ? 'Jualan selesai' : 'Resit ' + s.no, hantar: baru ? 'Jualan baharu' : '', batal: baru ? null : 'Tutup',
   badan: h`${baru && s.method === 'tunai' && h`<div>Baki untuk pelanggan<div class="besar">${rm(s.change)}</div></div>`}<div style="background:var(--latar);padding:1rem;border-radius:8px">${resit(s)}</div>
