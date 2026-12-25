@@ -808,6 +808,9 @@ dialog:has(.tq-kepala) .badan{gap:.75rem}.tq-sebab{display:grid;grid-template-co
 .rs-jum{font-size:15px;font-weight:800;border-top:1.5px solid #000;border-bottom:1.5px solid #000;padding:4px 0!important;margin:4px 0}.rs .l.b{font-weight:700}
 .rs-jimat{margin-top:6px;text-align:center;border:1px dashed #000;padding:3px;font-weight:700}.rs-kaki{font-weight:700;margin-bottom:2px}.rs-kod{margin-top:6px;font-size:13px;letter-spacing:.2em}
 .rs-batal{position:absolute;top:40%;left:50%;transform:translate(-50%,-50%) rotate(-18deg);border:3px solid #000;padding:4px 10px;font-size:20px;font-weight:800;opacity:.35;pointer-events:none}
+.rs.rq .rq-status{display:grid;gap:1px;border:2px solid #000;padding:5px}.rs.rq .rq-status span{font-size:10.5px;font-weight:400}.rs.rq .rq-status.x{border-style:double;border-width:4px}
+.rs.rq .rq-tj{border:0;border-bottom:1.5px solid #000;margin:10px 0 4px;padding:0 0 2px;letter-spacing:.08em;font-size:11px}
+.rs.rq .l.bsr{font-size:13px;border:1.5px solid #000;padding:3px 4px;margin:3px 0}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -1136,13 +1139,15 @@ function resitSyif(r, o = {}) {
   const t = tetapan(), g = r.ringkasan, sm = r.semakan || {}, dn = r.denom || {}, l = (a, b, k = '') => h`<div class="l ${k}"><span>${a}</span><span>${b}</span></div>`, tj = s => h`<div class="rq-tj">${s}</div>`;
   const masuk = jumlah((r.cash || []).filter(c => c.amount > 0), c => c.amount), keluar = -jumlah((r.cash || []).filter(c => c.amount < 0), c => c.amount);
   const kad = sm.debit === undefined && sm.kredit === undefined ? null : (sm.debit || 0) + (sm.kredit || 0), d0 = r.counted - r.expected;
-  const KD = [['Tunai', r.expected, r.counted], ['Kad', g.kaedah.kad || 0, kad], ['DuitNow QR', g.kaedah.duitnow || 0, sm.duitnow ?? null], ['Bank transfer', g.kaedah.ewallet || 0, sm.ewallet ?? null]];
+  const KD = [['Tunai', r.expected, r.counted], ['Kad', g.kaedah.kad || 0, kad], ['DuitNow QR', g.kaedah.duitnow || 0, sm.duitnow ?? null], ['Bank trf', g.kaedah.ewallet || 0, sm.ewallet ?? null]];
   const st = (a, b) => a === null ? '-' : a === b ? 'OK' : (a > b ? '+' : '') + ((a - b) / 100).toFixed(2);
   const rx = (v, n) => h`<div class="rq3"><span>${v >= 100 ? 'RM ' + v / 100 : v + ' sen'}</span><span>× ${n}</span><span>${rm(v * n)}</span></div>`;
   const tak = KD.filter(([, a, b]) => b !== null && a !== b).length;
-  return h`<div class="resit rq"><div class="t"><b style="font-size:15px">${t.nama}</b><br>LAPORAN TUTUP SYIF${o.salinan ? h`<br><span class="rq-k">— SALINAN ${o.salinan.toUpperCase()} —</span>` : ''}</div>
-    <div class="rq-status">${tak ? `${tak} KAEDAH TIDAK SEPADAN` : 'SYIF SEIMBANG'}</div>
-    ${l('Staf', r.openedBy)}${r.closedBy !== r.openedBy ? l('Ditutup oleh', r.closedBy) : ''}${l('Tarikh', tunjukTkh(tkh(r.openedAt)))}${l('Masa', `${new Date(r.openedAt).toTimeString().slice(0, 5)} - ${new Date(r.closedAt).toTimeString().slice(0, 5)}`)}
+  const dur = r.closedAt - r.openedAt;
+  return h`<div class="resit rq rs"><div class="t"><b class="rs-nama">${t.nama}</b><div class="rs-kecil">${t.alamat}</div></div><div class="rs-tajuk">LAPORAN TUTUP SYIF${o.salinan ? h`<br><span class="rq-k">— SALINAN ${o.salinan.toUpperCase()} —</span>` : ''}</div>
+
+    <div class="rq-status ${tak ? 'x' : ''}"><b>${tak ? `${tak} KAEDAH TIDAK SEPADAN` : 'SYIF SEIMBANG'}</b>${d0 ? h`<span>Tunai ${d0 > 0 ? 'lebih' : 'kurang'} ${rm(Math.abs(d0))}</span>` : h`<span>Tunai dikira tepat</span>`}</div>
+    ${l('Staf', r.openedBy)}${r.closedBy !== r.openedBy ? l('Ditutup oleh', r.closedBy) : ''}${l('Tarikh', tunjukTkh(tkh(r.openedAt)))}${l('Masa', `${new Date(r.openedAt).toTimeString().slice(0, 5)} - ${new Date(r.closedAt).toTimeString().slice(0, 5)}`)}${l('Tempoh', `${Math.floor(dur / 3600000)}j ${Math.floor(dur / 60000) % 60}m`)}
     ${tj('1. Jualan')}${l('Bilangan bil', g.bil)}${l('Jualan kasar', rm(g.jualan))}${l('Refund', '- ' + rm(g.refund))}${l('Jualan bersih', rm(g.jualan - g.refund), 'b')}
     ${tj('2. Semakan kaedah bayaran')}<div class="rq4 rq-th"><span>Kaedah</span><span>Sistem</span><span>Sebenar</span><span>Beza</span></div>
       ${KD.map(([n, a, b]) => h`<div class="rq4"><span>${n}</span><span>${(a / 100).toFixed(2)}</span><span>${b === null ? '-' : (b / 100).toFixed(2)}</span><span>${st(b, a)}</span></div>`)}
