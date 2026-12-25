@@ -564,6 +564,9 @@ dialog:has(.sj-kepala) .badan{display:flex;flex-direction:column;gap:.9rem}dialo
 .sj-item{display:flex;flex-wrap:wrap;gap:.2rem .7rem;font-size:.9rem}.sj-item .sub{font-size:.78rem}.sj-baris>.grow>.sub{font-size:.74rem}
 .sj-baris .grow{text-align:left;min-width:0}.sj-jum{display:grid;justify-items:end;gap:.2rem;white-space:nowrap}
 @media(max-width:820px){.sd-ring{grid-template-columns:1fr 1fr}}
+.pb-st{margin:.35rem 0 .5rem;grid-template-columns:repeat(3,1fr)}.pb-st label{font-size:.82rem;text-align:center}.pb-st label:has(input[value=ada]:checked){color:var(--bahaya)}.pb-st label:has(input[value=tiada]:checked){color:#2f8a3a}
+.pb-adaB{display:grid;gap:.5rem}.pb-adaB[hidden]{display:none}
+@media(max-width:600px){.pb-st label{font-size:.72rem;padding:.45rem .2rem}}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -1812,24 +1815,34 @@ async function borangPelanggan(id) {
   let alah = [...(c?.allergies || [])];
   return modal({
     tajuk: c ? 'Edit pelanggan' : 'Pelanggan baharu', hantar: c ? 'Simpan perubahan' : 'Simpan pelanggan',
-    badan: h`<div class="pb-kepala"><span class="avatar" id="pbAv">${c ? inisial(c.name) : ikon('orang')}</span><div><b id="pbNm">${c?.name || 'Pelanggan baharu'}</b><span class="sub">${c ? 'Kemas kini maklumat dan rekod alahan' : 'Rekod pelanggan untuk sejarah pembelian dan semakan alahan'}</span></div></div>
+    badan: h`<div class="pb-kepala"><span class="avatar" id="pbAv">${c ? inisial(c.name) : ikon('orang')}</span><div class="grow"><b id="pbNm">${c?.name || 'Pelanggan baharu'}</b><span class="sub" id="pbRk">${c ? 'Kemas kini maklumat dan rekod alahan' : 'Rekod pelanggan untuk sejarah pembelian dan semakan alahan'}</span></div></div>
       ${c ? (() => { const js = semua('sales').filter(x => x.customerId === c.id && !x.voidedAt), akhir = js.reduce((m, x) => Math.max(m, x.at), 0);
         return h`<div class="pe-ring"><div><span class="sub">Pelanggan sejak</span><b>${tunjukTkh(tkh(c.at || Date.now()))}</b></div><div><span class="sub">Pembelian</span><b>${js.length} kali</b></div><div><span class="sub">Jumlah belanja</span><b>${rm(jumlah(js, x => x.total))}</b></div><div><span class="sub">Terakhir</span><b>${akhir ? tunjukMasa(akhir) : '-'}</b></div></div>`; })() : ''}
       <div class="duo pb-duo"><label class="f">Nama penuh <span class="wajib">*</span><input name="name" value="${c?.name}" required autocomplete="off" placeholder="Contoh: Siti Aminah"></label>
-        <label class="f">No. telefon<span class="pb-tel"><i>${ikon('telefon')}</i><input name="phone" inputmode="tel" value="${c?.phone}" autocomplete="off" placeholder="012-345 6789"></span><span class="sub pb-dup" id="pbDup" hidden></span></label></div>
-      <div class="f"><span>Alahan ubat</span><div class="pb-alah" id="pbAl"></div>
+        <p class="sub pb-dup" id="pbDupN" hidden style="grid-column:1/-1"></p><label class="f">No. telefon<span class="pb-tel"><i>${ikon('telefon')}</i><input name="phone" inputmode="tel" value="${c?.phone}" autocomplete="off" placeholder="012-345 6789"></span><span class="sub pb-dup" id="pbDup" hidden></span></label></div>
+      <div class="f"><span>Alahan ubat <span class="wajib">*</span></span>
+        <div class="dk-tog pb-st" role="radiogroup" aria-label="Status alahan">${[['ada', 'Ada alahan'], ['tiada', 'Tiada alahan diketahui'], ['belum', 'Belum ditanya']].map(([v, t]) => h`<label><input type="radio" name="alst" value="${v}" ${v === (c ? (c.allergies.length ? 'ada' : c.nkda ? 'tiada' : 'belum') : 'belum') ? new Raw('checked') : ''}>${t}</label>`)}</div>
+        <div class="pb-adaB"><div class="pb-alah" id="pbAl"></div>
         <div class="pb-tambah"><input id="pbIn" placeholder="Taip alahan lain dan tekan Enter" aria-label="Tambah alahan" autocomplete="off"><button type="button" class="btn kecil" data-tambah>Tambah</button></div>
         <div class="pb-lazim"><span class="sub">Lazim:</span>${lazim.map(x => h`<button type="button" class="btn kecil" data-lazim="${x}">${x}</button>`)}</div>
-        <p class="sub">Amaran dipaparkan di troli jika ejaan sepadan dengan bahan aktif atau kumpulan alahan pada produk.</p><input type="hidden" name="allergies"></div>
-      <label class="f">Nota (pilihan)<textarea name="note" rows="2" placeholder="Contoh: hamil, pesakit buah pinggang, ubat tetap">${c?.note}</textarea></label>${c ? h`<div class="pe-ubah" id="pcU" hidden></div>` : ''}`,
+        <p class="sub">Amaran dipaparkan di troli jika ejaan sepadan dengan bahan aktif atau kumpulan alahan pada produk.</p></div><input type="hidden" name="allergies"></div>
+      <label class="f">Nota kesihatan (pilihan)<textarea name="note" rows="2" placeholder="Contoh: hamil, pesakit buah pinggang, ubat tetap">${c?.note}</textarea>
+        <span class="pb-lazim"><span class="sub">Pantas:</span>${['Hamil', 'Menyusukan', 'Diabetes', 'Darah tinggi', 'Penyakit buah pinggang', 'Asma'].map(x => h`<button type="button" class="btn kecil" data-nota="${x}">${x}</button>`)}</span></label>${c ? h`<div class="pe-ubah" id="pcU" hidden></div>` : ''}`,
     sedia(f, d) {
-      if (!c && S.isiPc) { const v = S.isiPc; S.isiPc = null; (/^[\d\s+-]+$/.test(v) ? f.phone : f.name).value = v; f.dispatchEvent(new Event('input')); }
+      if (!c && S.isiPc) { const v = S.isiPc; S.isiPc = null; const el = /^[\d\s+-]+$/.test(v) ? f.phone : f.name; el.value = v; setTimeout(() => el.dispatchEvent(new Event('input', { bubbles: true }))); }
       let papar = () => {
-        f.allergies.value = alah.join(', ');
+        f.allergies.value = alah.join(', '); if (alah.length) f.querySelector('[name=alst][value=ada]').checked = true;
+        const st = f.querySelector('[name=alst]:checked').value; $('.pb-adaB', d).hidden = st !== 'ada';
+        $('#pbRk', d).innerHTML = (f.name.value.trim() || f.phone.value.trim()) ? h`${f.phone.value.trim() || 'Tiada telefon'} · ${alah.length ? h`<span class="tag ba">${alah.length} alahan</span>` : st === 'tiada' ? 'Tiada alahan diketahui' : 'Alahan belum ditanya'}` : (c ? 'Kemas kini maklumat dan rekod alahan' : 'Rekod pelanggan untuk sejarah pembelian dan semakan alahan');
+        f.querySelectorAll('[data-nota]').forEach(x => x.classList.toggle('pilih', f.note.value.toLowerCase().includes(x.dataset.nota.toLowerCase())));
         $('#pbAl', d).innerHTML = alah.length ? alah.map((x, i) => h`<span class="tag ba pb-cip">${x}<button type="button" data-buang="${i}" aria-label="Buang ${x}">×</button></span>`).join('') : h`<span class="sub">Tiada alahan direkod</span>`;
         f.querySelectorAll('[data-lazim]').forEach(x => x.classList.toggle('pilih', alah.some(a => a.toLowerCase() === x.dataset.lazim.toLowerCase())));
       };
       const tambah = v => { v = v.trim(); if (v && !alah.some(a => a.toLowerCase() === v.toLowerCase())) alah.push(v); papar(); };
+      f.addEventListener('change', e => { if (e.target.name === 'alst') { if (e.target.value !== 'ada') alah = []; papar(); if (e.target.value === 'ada') $('#pbIn', d).focus(); } });
+      f.addEventListener('input', e => { if (e.target.name === 'phone' || e.target.name === 'note' || e.target.name === 'name') papar(); });
+      f.phone.addEventListener('blur', () => { const t = f.phone.value.replace(/\D/g, ''); if (/^01\d{8,9}$/.test(t)) f.phone.value = `${t.slice(0, 3)}-${t.slice(3, t.length - 4)} ${t.slice(-4)}`; papar(); });
+      f.name.addEventListener('input', () => { const dn = f.name.value.trim().toLowerCase(), sm = dn.length > 2 && semua('customers').find(x => x.id !== c?.id && x.name.toLowerCase() === dn), E = $('#pbDupN', d); E.hidden = !sm; if (sm) E.textContent = `Nama ini sudah wujud (${sm.phone || 'tiada telefon'}). Pastikan bukan pelanggan yang sama.`; });
       f.name.addEventListener('input', () => { const n = f.name.value.trim(); $('#pbNm', d).textContent = n || 'Pelanggan baharu'; $('#pbAv', d).innerHTML = n ? h`${inisial(n)}` : ikon('orang'); });
       f.phone.addEventListener('input', () => { const t = f.phone.value.replace(/\D/g, ''), sama = t.length >= 7 && semua('customers').find(x => x.id !== c?.id && x.phone.replace(/\D/g, '').endsWith(t.replace(/^6?0/, ''))); const e = $('#pbDup', d); e.hidden = !sama; if (sama) e.textContent = `No. ini sudah digunakan oleh ${sama.name}.`; });
       $('#pbIn', d).addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); pecah(e.target.value).forEach(tambah); e.target.value = ''; } });
@@ -1837,6 +1850,7 @@ async function borangPelanggan(id) {
         const l = e.target.closest('[data-lazim]'), bu = e.target.closest('[data-buang]');
         if (l) { const i = alah.findIndex(a => a.toLowerCase() === l.dataset.lazim.toLowerCase()); i < 0 ? alah.push(l.dataset.lazim) : alah.splice(i, 1); papar(); }
         if (bu) { alah.splice(+bu.dataset.buang, 1); papar(); }
+        const nt = e.target.closest('[data-nota]'); if (nt) { const v = nt.dataset.nota, a = f.note.value.trim(); f.note.value = a.toLowerCase().includes(v.toLowerCase()) ? a.split(/,\s*/).filter(x => x.toLowerCase() !== v.toLowerCase()).join(', ') : (a ? a + ', ' : '') + v; papar(); }
         if (e.target.closest('[data-tambah]')) { pecah($('#pbIn', d).value).forEach(tambah); $('#pbIn', d).value = ''; }
       });
       const btnS = $('footer .btn.utama', d);
@@ -1853,7 +1867,8 @@ async function borangPelanggan(id) {
     },
     async buat(f) {
       pecah($('#pbIn').value).forEach(v => { if (!alah.some(a => a.toLowerCase() === v.toLowerCase())) alah.push(v); });
-      const r = { ...(c || { id: uid(), at: Date.now() }), name: f.name.trim(), phone: f.phone.trim(), allergies: alah, note: f.note.trim() };
+      if (f.alst === 'ada' && !alah.length) throw Error('Masukkan sekurang-kurangnya satu alahan, atau pilih "Tiada alahan diketahui".');
+      const r = { ...(c || { id: uid(), at: Date.now() }), name: f.name.trim(), phone: f.phone.trim(), allergies: f.alst === 'ada' ? alah : [], nkda: f.alst === 'tiada', note: f.note.trim() };
       const dl = c?.allergies || [], al = [...alah.filter(a => !dl.includes(a)).map(a => '+' + a), ...dl.filter(a => !alah.includes(a)).map(a => '-' + a)];
       await DB.commit([['customers', r], audit(c ? 'Edit pelanggan' : 'Tambah pelanggan', r.name + (al.length ? `, alahan ${al.join(' ')}` : ''))]); return r.id;
     }
