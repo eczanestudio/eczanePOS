@@ -692,6 +692,17 @@ dialog:has(.tq-kepala) .badan{gap:.75rem}.tq-sebab{display:grid;grid-template-co
 .py-tabiat{display:flex;flex-wrap:wrap;gap:.4rem .9rem;align-items:center;padding:.55rem .8rem;border:1.5px solid var(--garis);border-radius:12px;font-size:.84rem}.py-tabiat>span:not(.tag){display:inline-flex;gap:.35rem;align-items:center;color:var(--dakwat-2)}.py-tabiat svg{width:15px;height:15px}.py-tabiat b{color:var(--dakwat)}
 .py-alat .btn{display:inline-flex;gap:.4rem;align-items:center}.py-alat .btn svg{width:16px;height:16px}
 .py-mini{display:flex;gap:.35rem;align-items:center;font-size:.72rem;color:var(--dakwat-2);margin-top:.15rem}.py-pbar{display:inline-block;width:60px;height:5px;border-radius:99px;background:var(--garis);overflow:hidden}.py-pbar i{display:block;height:100%;background:var(--teal)}
+.pl-amaran{margin-bottom:1rem}.pl-kpi .dk-kpi[aria-pressed]{outline:2px solid var(--teal)}.pl-alat{display:flex;gap:.8rem;align-items:center;justify-content:space-between;padding:1rem 1.2rem;border-bottom:1px solid var(--garis);flex-wrap:wrap}
+.pl-pil{flex-wrap:wrap}.pl-n{margin-left:.35rem;font-size:.7rem;padding:0 .4rem;border-radius:99px;background:#0000000d}.pl-pil [aria-pressed=true] .pl-n{background:#ffffff40}
+.pl-susun{display:inline-flex;align-items:center;gap:.3rem;padding:0 .5rem;border:1.5px solid var(--garis);border-radius:10px;background:#fff}.pl-susun svg{width:15px;height:15px;color:var(--dakwat-2)}.pl-susun select{border:0;background:none;padding:.55rem .2rem;font:inherit;font-size:.86rem}
+.pl-syk{display:flex!important;gap:.3rem;align-items:center;font-size:.76rem}.pl-syk svg{width:12px;height:12px}.pl-nota{display:block;font-size:.74rem;margin-top:.2rem;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl-seg.vip{background:linear-gradient(90deg,#c8f03c,#8fe3d8);color:#16300c}.pl-kbar{display:block;width:70px;margin:.25rem 0 0 auto}.pl-jadual mark{background:#fff3a3;border-radius:3px;padding:0 1px}
+.pl-kosong{display:grid;justify-items:center;gap:.5rem;padding:2.5rem 1rem}.pl-kosong>svg{width:36px;height:36px;color:var(--dakwat-2)}
+@media screen and (max-width:820px){.pl-alat>.row{width:100%}.pl-alat .cari-kotak,.pl-alat>.row>:first-child{flex:1}.pl-jadual td[data-l="Segmen"]{text-align:left}.pl-nota{max-width:none}}
+.pl-nm{gap:.4rem;flex-wrap:nowrap}.pl-nm b{white-space:nowrap}.pl-seg{font-size:.66rem;padding:.05rem .45rem}.pl-jadual td,.pl-jadual th{padding-left:.7rem;padding-right:.7rem}
+@media screen and (max-width:820px){.pl-pil{flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none}.pl-pil button{white-space:nowrap;flex:none}.pl-kpi .dk-kpi .lam{display:none}}
+.pl-sub{display:block;font-size:.74rem}.pl-jadual td[data-l=Alahan]{max-width:170px}.pl-jadual .akt{white-space:nowrap}
+.pl-ik{display:inline-grid;place-items:center;width:34px;height:34px;padding:0}.pl-ik svg{width:16px;height:16px}.pl-jadual .akt{text-align:right}.pl-jadual .akt .pl-ik+.pl-ik{margin-left:.3rem}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -1430,26 +1441,37 @@ const PAPAR = {
       <section class="panel" style="padding:0;overflow:hidden"><div class="row" style="padding:1rem 1.2rem;border-bottom:1px solid var(--garis)">${tab}<span class="grow"></span>${kotakCari(S.sm === 'log' ? 'Cari produk, batch atau rujukan' : 'Cari produk atau barcode')}</div>${isi}</section>`;
   },
   pelanggan() {
-    S.pl ||= 'semua';
-    const jual = semua('sales'), st = {};
-    for (const x of jual) if (x.customerId) { const o = st[x.customerId] ??= { bil: 0, jum: 0, akhir: 0 }; o.bil++; o.jum += x.total; o.akhir = Math.max(o.akhir, x.at); }
-    const semuaC = semua('customers'), alah = semuaC.filter(c => c.allergies.length), bulan = tkh().slice(0, 7);
-    const aktifBulan = new Set(jual.filter(x => x.customerId && tkh(x.at).startsWith(bulan)).map(x => x.customerId)).size;
+    S.pl ||= 'semua'; S.pls ||= 'akhir';
+    const jual = semua('sales'), st = {}, now = Date.now(), bulan = tkh().slice(0, 7);
+    for (const x of jual) if (x.customerId) { const o = st[x.customerId] ??= { bil: 0, jum: 0, akhir: 0, inv: 0, hutang: 0, lewat: 0, bln: 0 }; o.bil++; o.jum += x.total; o.akhir = Math.max(o.akhir, x.at); if (tkh(x.at).startsWith(bulan)) o.bln += x.total; }
+    for (const d of semua('docs')) if (d.jenis === 'inv' && d.customerId && d.status !== 'batal') { const o = st[d.customerId] ??= { bil: 0, jum: 0, akhir: 0, inv: 0, hutang: 0, lewat: 0, bln: 0 }; o.inv++; o.jum += d.total; o.akhir = Math.max(o.akhir, d.at); o.hutang += dokBaki(d); if (dokStatus(d) === 'lewat') o.lewat += dokBaki(d); }
+    const semuaC = semua('customers'), alah = semuaC.filter(c => c.allergies.length), hutangC = semuaC.filter(c => st[c.id]?.hutang > 0), jumHutang = jumlah(hutangC, c => st[c.id].hutang), jumLewat = jumlah(hutangC, c => st[c.id].lewat);
+    const aktifBulan = semuaC.filter(c => st[c.id]?.akhir && tkh(st[c.id].akhir).startsWith(bulan)).length, baruBulan = semuaC.filter(c => c.at && tkh(c.at).startsWith(bulan)).length;
     const berdaftar = jual.filter(x => tkh(x.at).startsWith(bulan)), pctD = berdaftar.length ? berdaftar.filter(x => x.customerId).length / berdaftar.length * 100 : 0;
-    const a = semuaC.filter(c => (S.pl === 'semua' || (S.pl === 'alahan' ? c.allergies.length : st[c.id]?.akhir && tkh(st[c.id].akhir).startsWith(bulan))) && padan(S.q, c.name, c.phone, c.allergies)).sort((x, y) => (st[y.id]?.akhir || 0) - (st[x.id]?.akhir || 0) || x.name.localeCompare(y.name));
-    const kpi = (ik, bg, wr, t, v, bw) => h`<div><span class="lam" style="background:${bg};color:${wr}">${ikon(ik)}</span><div><span class="sub">${t}</span><b>${v}</b><span class="sub">${bw}</span></div></div>`;
-    const AV = ['#c8f03c', '#b9b1fb', '#8fe3d8', '#ffc78a', '#ffb3cf'];
-    return h`${kepala('Customers', h`<button class="btn utama" data-a="borangPelanggan">Tambah pelanggan</button>`)}
-      <div class="kpi empat-kpi">${kpi('orang', '#eeecff', '#6c5ce7', 'Jumlah pelanggan', semuaC.length, 'berdaftar')}${kpi('amaran', '#fde7e4', '#b3261e', 'Ada alahan', alah.length, 'disemak semasa jualan')}
-        ${kpi('resit', '#e3f8d2', '#3f8a17', 'Aktif bulan ini', aktifBulan, 'pelanggan membeli')}${kpi('laporan', '#dcf6f3', '#137a70', 'Jualan berdaftar', pctD.toFixed(0) + '%', 'bil bulan ini ada pelanggan')}</div>
-      <section class="panel" style="padding:0;overflow:hidden"><div class="row" style="padding:1rem 1.2rem;border-bottom:1px solid var(--garis)"><div class="pil" style="margin:0">${[['semua', 'Semua'], ['aktif', 'Aktif bulan ini'], ['alahan', 'Ada alahan']].map(([k, t]) => h`<button data-a="plTapis" data-id="${k}" aria-pressed="${S.pl === k}">${t}</button>`)}</div><span class="grow"></span>${kotakCari('Cari nama, telefon atau alahan')}</div>
-      ${a.length ? h`<table class="tx"><thead><tr><th>Pelanggan</th><th>Telefon</th><th>Alahan</th><th>Nota</th><th class="r">Bil</th><th class="r">Jumlah belian</th><th>Lawatan terakhir</th><th></th></tr></thead><tbody>${a.map((c, i) => { const o = st[c.id]; return h`<tr>
-        <td><div class="row" style="flex-wrap:nowrap;gap:.6rem"><span class="avatar" style="width:34px;height:34px;font-size:.8rem;background:${AV[[...c.name].reduce((n, ch) => n + ch.charCodeAt(0), 0) % AV.length]}">${inisial(c.name)}</span><b>${c.name}</b></div></td>
-        <td class="sub" style="white-space:nowrap">${c.phone || '-'}</td><td>${c.allergies.length ? c.allergies.map(x => h`<span class="tag ba">${x}</span> `) : h`<span class="sub">Tiada direkod</span>`}</td>
-        <td class="sub">${c.note || '-'}</td><td class="r">${o?.bil || 0}</td><td class="r"><b>${rm(o?.jum || 0)}</b></td><td class="sub" style="white-space:nowrap">${o ? tunjukTkh(tkh(o.akhir)) : '-'}</td>
-        <td class="akt"><button class="btn kecil" data-a="sejarahPelanggan" data-id="${c.id}">Sejarah</button> <button class="btn kecil" data-a="borangPelanggan" data-id="${c.id}">Edit</button></td></tr>`; })}</tbody></table>`
-        : h`<div class="kosong">Tiada pelanggan ditemui. Tambah pelanggan untuk merekod alahan.</div>`}
-      <div class="row sub" style="padding:.8rem 1.2rem;border-top:1px solid var(--garis)">${a.length} pelanggan dipaparkan</div></section>`;
+    const jums = Object.values(st).map(o => o.jum).sort((x, y) => y - x), vipAmbang = jums[Math.max(0, Math.ceil(jums.length * .2) - 1)] || Infinity;
+    const seg = c => { const o = st[c.id], hr = o?.akhir ? (now - o.akhir) / 864e5 : null; if (!o?.akhir) return ['Belum membeli', '']; if (o.jum >= vipAmbang && o.jum > 0 && jums.length >= 5) return ['VIP', 'vip']; if (hr > 90) return ['Tidak aktif', 'ba']; if (o.bil + o.inv >= 5) return ['Kerap', 'ok']; return ['Biasa', 'am']; };
+    const TAPIS = [['semua', 'Semua', semuaC.length], ['aktif', 'Aktif bulan ini', aktifBulan], ['hutang', 'Berhutang', hutangC.length], ['alahan', 'Ada alahan', alah.length], ['syarikat', 'Syarikat', semuaC.filter(c => c.company).length], ['senyap', 'Tidak aktif 90 hari', semuaC.filter(c => seg(c)[0] === 'Tidak aktif').length]];
+    const lulus = c => ({ semua: 1, aktif: st[c.id]?.akhir && tkh(st[c.id].akhir).startsWith(bulan), hutang: st[c.id]?.hutang > 0, alahan: c.allergies.length, syarikat: c.company, senyap: seg(c)[0] === 'Tidak aktif' })[S.pl];
+    const SUSUN = { akhir: ['Lawatan terakhir', (x, y) => (st[y.id]?.akhir || 0) - (st[x.id]?.akhir || 0)], jum: ['Jumlah belian', (x, y) => (st[y.id]?.jum || 0) - (st[x.id]?.jum || 0)], hutang: ['Tertunggak', (x, y) => (st[y.id]?.hutang || 0) - (st[x.id]?.hutang || 0)], nama: ['Nama A-Z', (x, y) => x.name.localeCompare(y.name)] };
+    const a = semuaC.filter(c => lulus(c) && padan(S.q, c.name, c.phone, c.company, c.allergies)).sort((x, y) => SUSUN[S.pls][1](x, y) || x.name.localeCompare(y.name));
+    const kpi = (ik, bg, wr, t, v, bw, k) => h`<button type="button" class="dk-kpi" data-a="plTapis" data-id="${k}"><span class="lam" style="background:${bg};color:${wr}">${ikon(ik)}</span><div><span class="sub">${t}</span><b>${v}</b><span class="sub">${bw}</span></div></button>`;
+    const AV = ['#c8f03c', '#b9b1fb', '#8fe3d8', '#ffc78a', '#ffb3cf'], serlah = x => { const q = (S.q || '').trim(); if (!q || !x) return x || ''; const i = x.toLowerCase().indexOf(q.toLowerCase()); return i < 0 ? x : h`${x.slice(0, i)}<mark>${x.slice(i, i + q.length)}</mark>${x.slice(i + q.length)}`; };
+    const lalu = t => { const d = Math.floor((now - t) / 864e5); return d <= 0 ? 'Hari ini' : d === 1 ? 'Semalam' : d < 30 ? `${d} hari lalu` : d < 365 ? `${Math.floor(d / 30)} bulan lalu` : `${Math.floor(d / 365)} tahun lalu`; };
+    return h`${kepala('Customers', h`<button class="btn utama" data-a="borangPelanggan">${ikon('tambah')}Tambah pelanggan</button>`)}
+      ${jumLewat ? h`<div class="dk-banner pl-amaran">${ikon('amaran')}<span class="grow"><b>${rm(jumLewat)} lewat bayar</b> daripada ${hutangC.filter(c => st[c.id].lewat).length} pelanggan.</span><button class="btn kecil" data-a="plTapis" data-id="hutang">Lihat</button></div>` : ''}
+      <div class="kpi empat-kpi pl-kpi">${kpi('orang', '#eeecff', '#6c5ce7', 'Jumlah pelanggan', semuaC.length, baruBulan ? `+${baruBulan} bulan ini` : 'berdaftar', 'semua')}${kpi('resit', '#e3f8d2', '#3f8a17', 'Aktif bulan ini', aktifBulan, `${pctD.toFixed(0)}% bil berdaftar`, 'aktif')}
+        ${kpi('tunai', '#fff0d2', '#8a4b00', 'Tertunggak', rm(jumHutang), `${hutangC.length} pelanggan`, 'hutang')}${kpi('amaran', '#fde7e4', '#b3261e', 'Ada alahan', alah.length, 'disemak semasa jualan', 'alahan')}</div>
+      <section class="panel" style="padding:0;overflow:hidden"><div class="dk-alat pl-alat"><div class="pil pl-pil" style="margin:0">${TAPIS.map(([k, t, n]) => h`<button data-a="plTapis" data-id="${k}" aria-pressed="${S.pl === k}">${t}<span class="pl-n">${n}</span></button>`)}</div>
+        <div class="row" style="gap:.5rem;flex-wrap:nowrap">${kotakCari('Cari nama, syarikat, telefon, alahan')}<label class="pl-susun">${ikon('gerak')}<select data-plsusun aria-label="Susun">${Object.entries(SUSUN).map(([k, [t]]) => h`<option value="${k}" ${S.pls === k ? SEL : ''}>${t}</option>`)}</select></label></div></div>
+      ${a.length ? h`<div class="dk-skrol"><table class="tx dk-jadual pl-jadual"><thead><tr><th>Pelanggan</th><th>Alahan & nota</th><th class="r">Jumlah belian</th><th class="r">Tertunggak</th><th>Terakhir</th><th></th></tr></thead><tbody>${a.map(c => { const o = st[c.id], [sg, sk] = seg(c); return h`<tr class="dk-baris" data-a="sejarahPelanggan" data-id="${c.id}">
+        <td data-l="Pelanggan"><div class="row" style="flex-wrap:nowrap;gap:.65rem"><span class="avatar" style="width:38px;height:38px;font-size:.82rem;background:${AV[[...c.name].reduce((n, ch) => n + ch.charCodeAt(0), 0) % AV.length]}">${inisial(c.name)}</span><div style="min-width:0"><div class="row pl-nm"><b>${serlah(c.name)}</b><span class="tag pl-seg ${sk}">${sg}</span></div>${c.company ? h`<span class="sub pl-syk">${ikon('pembekal')}${serlah(c.company)}</span>` : ''}<span class="sub" style="display:block;white-space:nowrap">${serlah(c.phone) || 'Tiada telefon'}</span></div></div></td>
+        <td data-l="Alahan">${c.allergies.length ? c.allergies.map(x => h`<span class="tag ba">${serlah(x)}</span> `) : c.nkda ? h`<span class="tag ok">Tiada alahan (NKDA)</span>` : h`<span class="tag">Belum disemak</span>`}${c.note ? h`<span class="sub pl-nota">${c.note}</span>` : ''}</td>
+        <td data-l="Jumlah belian" class="r"><b>${rm(o?.jum || 0)}</b><span class="sub pl-sub">${o?.bil || 0} bil${o?.inv ? ` · ${o.inv} invois` : ''}</span>${o?.bln ? h`<span class="sub pl-sub">${rm(o.bln)} bulan ini</span>` : ''}</td>
+        <td data-l="Tertunggak" class="r">${o?.hutang ? h`<b class="${o.lewat ? 'dk-merah' : ''}">${rm(o.hutang)}</b>${o.lewat ? h`<span class="sub" style="display:block">${rm(o.lewat)} lewat</span>` : ''}${c.hadKredit ? h`<span class="py-pbar pl-kbar"><i style="width:${Math.min(100, o.hutang / c.hadKredit * 100)}%;${o.hutang > c.hadKredit ? 'background:var(--bahaya)' : ''}"></i></span>` : ''}` : h`<span class="sub">-</span>`}</td>
+        <td data-l="Lawatan terakhir" class="sub" style="white-space:nowrap">${o?.akhir ? h`${lalu(o.akhir)}<span style="display:block;font-size:.72rem">${tunjukTkh(tkh(o.akhir))}</span>` : '-'}</td>
+        <td class="akt">${o?.hutang ? h`<button class="btn kecil pl-ik" data-a="penyata" data-id="${c.id}" title="Penyata" aria-label="Penyata ${c.name}">${ikon('laporan')}</button>` : ''}<button class="btn kecil pl-ik" data-a="borangPelanggan" data-id="${c.id}" title="Edit" aria-label="Edit ${c.name}">${ikon('gear')}</button></td></tr>`; })}</tbody></table></div>`
+        : h`<div class="kosong pl-kosong">${ikon('orang')}<b>${S.q ? `Tiada padanan untuk "${S.q}"` : 'Tiada pelanggan dalam tapisan ini'}</b><span class="sub">Tambah pelanggan untuk merekod alahan, sejarah dan kredit.</span><button class="btn utama" data-a="borangPelanggan">${ikon('tambah')}Tambah pelanggan</button></div>`}
+      <div class="row sub" style="padding:.8rem 1.2rem;border-top:1px solid var(--garis);justify-content:space-between"><span>${a.length} daripada ${semuaC.length} pelanggan · disusun ikut ${SUSUN[S.pls][0].toLowerCase()}</span><span>Klik baris untuk sejarah pembelian</span></div></section>`;
   },
   dashboard() {
     const t = metrik(tkh(), tkh()), rendah = stokRendah(), had = tetapan().luputHari, dekat = batchLuput(had), kos = boleh('kos');
@@ -2877,6 +2899,7 @@ $('#root').addEventListener('click', async e => {
   if (!el) { if (!e.target.closest('.sisi')) $('.app')?.classList.remove('buka'); return; }
   try { await A[el.dataset.a](el.dataset.id, el); } catch (x) { toast(x.message, true); }
 });
+$('#root').addEventListener('change', e => { if (e.target.matches('[data-plsusun]')) { S.pls = e.target.value; lukisLaman(); } });
 $('#root').addEventListener('input', e => {
   if (e.target.id === 'cari') lukisGrid();
   if (e.target.matches('[data-cari]')) { S.q = e.target.value; const p = e.target.selectionStart; lukisLaman(); const n = $('[data-cari]'); n.focus(); n.setSelectionRange(p, p); }
