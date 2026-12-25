@@ -484,6 +484,11 @@ dialog:has(.ph-jadual) .badan{display:flex;flex-direction:column}dialog:has(.ph-
 .ph-jadual{max-height:320px;overflow:auto;border:1.5px solid var(--garis);border-radius:14px}.ph-jadual thead th{position:sticky;top:0;background:#fff;z-index:1}.ph-off td{opacity:.55}.ph-off td:first-child{opacity:1}
 .ph-naik{color:#3f8a17}.ph-turun{color:var(--bahaya)}
 @media(max-width:820px){.ph-atas{grid-template-columns:1fr}.ph-jadual .tx th:nth-child(3),.ph-jadual .tx td:nth-child(3),.ph-jadual .tx th:nth-child(6),.ph-jadual .tx td:nth-child(6){display:none}.ph-jadual .tx{font-size:.8rem}.ph-jadual .tx td,.ph-jadual .tx th{padding:.5rem .35rem;font-size:.8rem!important}.ph-jadual .tx td.r .sub{display:none}.ph-jadual .tx td.r{white-space:nowrap}.ph-jadual td .sub{display:block;font-size:.7rem}}
+.pe-ring{display:flex;gap:1.4rem;flex-wrap:wrap;align-items:center;padding:.7rem 1rem;border-radius:14px;background:var(--latar)}.pe-ring>div{display:grid}.pe-ring .sub{font-size:.72rem}.pe-ring b{font-size:.95rem}.pe-ring .merah{color:var(--bahaya)}.pe-ring .btn{margin-left:auto}
+.pe-diubah{position:relative}.pe-diubah input,.pe-diubah select,.pe-diubah .terima-kotak,.pe-diubah .pb-tel{border-color:#ffa94d!important;background:#fffaf0!important}
+.f.pe-diubah::after,.pr-kelas.pe-diubah::after,.rf-cip.pe-diubah::after{content:'Diubah';position:absolute;top:0;right:0;font-size:.65rem;font-weight:700;color:#a35a00;background:#ffe2ad;padding:.05rem .4rem;border-radius:6px}
+.pr-kelas.pe-diubah,.rf-cip.pe-diubah{padding-top:1.2rem}
+.pe-ubah{display:grid;gap:.35rem;padding:.8rem 1rem;border-radius:14px;background:#fff6e5;border:1.5px solid #ffd28a;font-size:.88rem}.pe-ubah .row{justify-content:space-between;flex-wrap:nowrap;gap:.8rem}.pe-ubah s{color:var(--dakwat-2)}.pe-ubah p{margin:0}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -2169,6 +2174,8 @@ const A = {
     const ok = await modal({
       tajuk: p ? 'Edit produk' : 'Produk baharu', lebar: true, hantar: p ? 'Simpan perubahan' : 'Tambah produk',
       badan: h`<div class="sb-kepala ls-kepala"><div class="grow"><b id="prN">${p?.name || 'Produk baharu'}</b><span class="sub" id="prS"></span><div class="row" style="gap:.3rem;margin-top:.4rem" id="prT"></div></div><div class="sb-angka"><div><span class="sub">Harga jual</span><b id="prH">RM 0.00</b><span class="sub" id="prM"></span></div></div></div>
+        ${p ? (() => { const m = metrik(tambahHari(-29), tkh()).produk[p.id], bs = batchOf(p.id), b0 = bolehJual(p.id)[0], n = baki(p.id);
+          return h`<div class="pe-ring"><div><span class="sub">Baki stok</span><b class="${n <= p.min ? 'merah' : ''}">${n} ${p.unit}</b></div><div><span class="sub">Batch</span><b>${bs.length}</b></div><div><span class="sub">Luput terdekat</span><b>${b0 ? tunjukTkh(b0.expiry) : '-'}</b></div><div><span class="sub">Terjual 30 hari</span><b>${m?.qty || 0} · ${rm(m?.net || 0)}</b></div><button type="button" class="btn kecil" data-pe-batch>Lihat batch</button></div>`; })() : ''}
         <div class="pr-grid">
         <section class="pr-sek"><h3>Maklumat asas</h3>
           <div class="duo"><label class="f">Nama produk<input name="name" value="${p?.name}" required placeholder="Contoh: Paracetamol"></label><label class="f">Kekuatan / saiz<input name="strength" value="${p?.strength}" placeholder="500mg, 10 biji"></label>
@@ -2184,7 +2191,8 @@ const A = {
           ${boleh('kos') && h`<label class="f">Kos semasa<span class="terima-kotak"><i>RM</i><input name="cost" inputmode="decimal" value="${p ? (p.cost / 100).toFixed(2) : '0.00'}" required></span></label>`}
           <label class="f">Unit jualan<input name="unit" value="${p?.unit || 'kotak'}" required list="prUnit"><datalist id="prUnit">${['kotak', 'papan', 'botol', 'tiub', 'sachet', 'biji', 'pek', 'unit'].map(u => h`<option value="${u}">`)}</datalist></label>
           <label class="f">Paras stok minimum<input name="min" inputmode="numeric" value="${p?.min ?? 5}" required></label></div>
-          <label class="rf-togol"><input type="checkbox" name="active" ${!p || p.active ? new Raw('checked') : ''}><span><b>Aktif dan boleh dijual</b><span class="sub">Produk tidak aktif disembunyikan daripada katalog POS.</span></span></label></section></div>`,
+          <label class="rf-togol"><input type="checkbox" name="active" ${!p || p.active ? new Raw('checked') : ''}><span><b>Aktif dan boleh dijual</b><span class="sub">Produk tidak aktif disembunyikan daripada katalog POS.</span></span></label></section></div>
+        ${p ? h`<div class="pe-ubah" id="peU" hidden></div>` : ''}`,
       sedia(f) {
         const kemas = () => { const v = x => { const n = Number(x); return isFinite(n) ? Math.round(n * 100) : 0; }, hg = v(f.price.value), ks = f.cost ? v(f.cost.value) : null, cls = f.cls.value;
           $('#prN', f).textContent = f.name.value.trim() || 'Produk baharu'; $('#prS', f).textContent = [f.strength.value.trim(), f.category.value, f.unit.value.trim() && `per ${f.unit.value.trim()}`].filter(Boolean).join(' · ');
@@ -2193,7 +2201,19 @@ const A = {
           $('#prM', f).textContent = ks !== null && hg ? `Margin ${((hg - ks) / hg * 100).toFixed(0)}% · untung ${rm(hg - ks)}` : '';
           $('#prM', f).style.color = ks !== null && hg && hg < ks ? '#ff8a80' : '';
           const bc = f.barcode.value.trim(), dup = bc && semua('products').find(x => x.id !== p?.id && x.barcode === bc); $('#prDup', f).hidden = !dup; if (dup) $('#prDup', f).textContent = `Barcode ini sudah digunakan oleh ${dup.name} ${dup.strength}.`; };
-        f.addEventListener('input', kemas); f.addEventListener('change', kemas); kemas(); f.name.focus();
+        const btnS = $('footer .btn.utama', f.closest('dialog'));
+        const ubah = () => { if (!p) return; const sen2 = x => Math.round(Number(x) * 100), asal = { name: p.name, strength: p.strength, barcode: p.barcode, mal: p.mal, category: p.category, cls: p.cls, ingredients: p.ingredients.join(', '), allergy: p.allergy.join(', '), price: p.price, cost: p.cost, unit: p.unit, min: p.min, active: p.active };
+          const kini = { name: f.name.value.trim(), strength: f.strength.value.trim(), barcode: f.barcode.value.trim(), mal: f.mal.value.trim(), category: f.category.value, cls: f.cls.value, ingredients: pecah(f.ingredients.value).join(', '), allergy: pecah(f.allergy.value).join(', '), price: sen2(f.price.value), cost: f.cost ? sen2(f.cost.value) : p.cost, unit: f.unit.value.trim(), min: Number(f.min.value), active: f.active.checked };
+          const LBL = { name: 'Nama', strength: 'Kekuatan', barcode: 'Barcode', mal: 'No. MAL', category: 'Kategori', cls: 'Kelas', ingredients: 'Bahan aktif', allergy: 'Alahan', price: 'Harga jual', cost: 'Kos', unit: 'Unit', min: 'Paras minimum', active: 'Status' };
+          const tunjuk = (k, v) => k === 'price' || k === 'cost' ? rm(v) : k === 'cls' ? KELAS[v] : k === 'active' ? (v ? 'Aktif' : 'Tidak aktif') : v || '(kosong)';
+          const beza = Object.keys(asal).filter(k => String(asal[k] ?? '') !== String(kini[k] ?? ''));
+          f.querySelectorAll('.pe-diubah').forEach(x => x.classList.remove('pe-diubah'));
+          beza.forEach(k => { const el = f.elements[k]; (el?.closest?.('.f, .pr-kelas, .rf-cip, .rf-togol') || (el instanceof RadioNodeList ? el[0]?.closest('.pr-kelas, .rf-cip') : null))?.classList.add('pe-diubah'); });
+          const U = $('#peU', f); U.hidden = !beza.length;
+          U.innerHTML = h`<b>${beza.length} perubahan</b>${beza.map(k => h`<div class="row"><span class="sub">${LBL[k]}</span><span><s>${tunjuk(k, asal[k])}</s> → <b>${tunjuk(k, kini[k])}</b></span></div>`)}${beza.includes('price') ? h`<p class="sub">Harga baharu digunakan untuk jualan seterusnya; resit lama tidak berubah.</p>` : ''}${beza.includes('cls') ? h`<p class="sub" style="color:#a35a00">Perubahan kelas racun direkod dalam Audit Log.</p>` : ''}`;
+          btnS.disabled = !beza.length; btnS.textContent = beza.length ? `Simpan ${beza.length} perubahan` : 'Tiada perubahan'; };
+        f.addEventListener('click', e => { if (e.target.closest('[data-pe-batch]')) { f.closest('dialog').close(); A.batch(p.id); } });
+        f.addEventListener('input', () => { kemas(); ubah(); }); f.addEventListener('change', () => { kemas(); ubah(); }); kemas(); ubah(); f.name.focus();
       },
       async buat(f) {
         const r = { ...(p || { id: uid(), cost: 0 }), name: f.name.trim(), strength: f.strength.trim(), barcode: f.barcode.trim(), mal: f.mal.trim(), category: f.category, cls: f.cls, ingredients: pecah(f.ingredients), allergy: pecah(f.allergy), price: sen(f.price, 'Harga jual'), unit: f.unit.trim(), min: bulat(f.min, 'Paras minimum'), active: !!f.active };
