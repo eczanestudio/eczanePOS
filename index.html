@@ -273,7 +273,7 @@ table.tx th{background:#f8f9fc;padding-block:.7rem}table.tx td{padding-block:.7r
 .splash b{font-size:2rem;font-weight:800;letter-spacing:-.03em}
 .splash span{color:#b4b2d3}
 .splash-bar{width:200px;height:5px;border-radius:3px;background:#ffffff1a;margin-top:1.6rem;overflow:hidden}
-.splash-bar i{display:block;height:100%;width:100%;background:var(--lime);border-radius:3px;transform-origin:left;animation:splashIsi 4s linear both}
+.splash-bar i{display:block;height:100%;width:100%;background:var(--lime);border-radius:3px;transform-origin:left;animation:splashIsi 2.5s linear both}
 .splash small{position:absolute;bottom:2rem;color:#8b8aa8;font-size:.82rem}
 @keyframes splashMasuk{from{opacity:0;transform:translateY(12px)}}
 @keyframes splashDenyut{50%{box-shadow:0 0 0 18px #6c5ce711,0 20px 50px #6c5ce755}}
@@ -1859,7 +1859,7 @@ async function benih() {
 (async () => {
   try {
     if (!crypto.subtle) throw Error('Buka fail ini terus dari komputer atau melalui HTTPS. PIN tidak dapat disemak pada sambungan HTTP biasa.');
-    const tunggu = new Promise(r => setTimeout(r, 4000));
+    const tunggu = new Promise(r => setTimeout(r, 2500));
     await DB.open(); await DB.load(); if (!D.users.size) await benih();
     navigator.storage?.persist?.();
     try { const t = JSON.parse(sessionStorage.getItem('troli')); if (t?.items?.every(i => D.products.has(i.productId))) S.troli = t; } catch { }
