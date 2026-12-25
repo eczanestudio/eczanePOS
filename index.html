@@ -390,6 +390,14 @@ dialog:has(.bt-amaran) footer .btn.bahaya{background:var(--bahaya);color:#fff;bo
 .bs-kira{border:1px solid var(--garis);border-radius:14px;padding:.2rem .9rem}.bs-kira summary{cursor:pointer;font-weight:600;padding:.6rem 0;color:var(--teal)}
 .bs-nota{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;padding-bottom:.6rem}.bs-nota label{display:grid;gap:.2rem;font-size:.78rem;color:var(--dakwat-2)}.bs-nota input{text-align:right}
 .bs-jum{justify-content:space-between;border-top:1px dashed var(--garis);padding:.6rem 0}.bs-jum b{font-size:1.1rem}
+.dn{display:grid;gap:.6rem}.dn-kump>.sub{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;font-weight:700;display:block;margin-bottom:.3rem}
+.bs-nota.empat{grid-template-columns:repeat(4,1fr)}.bs-nota small{font-size:.7rem;color:var(--teal);font-weight:650;min-height:1em;text-align:right}
+.ts-grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:1.2rem;align-items:start}.ts-kiri,.ts-kanan{display:grid;gap:.8rem}
+.empat-mini{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}.empat-mini>div{padding:.6rem .8rem;border:1px solid var(--garis);border-radius:12px}.empat-mini .sub{display:block;font-size:.75rem}.empat-mini b{font-size:1.05rem}
+.ts-hasil{display:grid;justify-items:center;text-align:center;gap:.2rem;padding:1.8rem 1rem 1.4rem;color:#fff;background:radial-gradient(90% 120% at 100% 0,#2c2770 0,var(--botol) 70%)}
+.ts-hasil .ok{display:grid;place-items:center;width:60px;height:60px;border-radius:50%;background:var(--lime);color:var(--botol);margin-bottom:.4rem}.ts-hasil .ok svg{width:32px;height:32px}
+.ts-hasil.kurang .ok{background:#ff8a80}.ts-hasil.lebih .ok{background:#ffc14d}.ts-hasil .baki-besar{font-size:2.6rem;font-weight:800;color:var(--lime)}.ts-hasil.kurang .baki-besar{color:#ff8a80}.ts-hasil.lebih .baki-besar{color:#ffc14d}.ts-hasil .sub{color:#b4b2d3;font-size:.82rem}
+@media(max-width:820px){.ts-grid{grid-template-columns:1fr}.ts-kanan{order:-1}.bs-nota.empat{grid-template-columns:repeat(2,1fr)}}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -666,6 +674,11 @@ async function simpanRefund(sale, { qtys, kaedah, restock, sebab, isVoid, pelulu
     audit(isVoid ? 'Batal jualan' : 'Refund', `${s.no}, ${rm(amount)} (${KAEDAH[kaedah]}). ${sebab}`, pelulus)]);
   return amount;
 }
+const DENOM = { nota: [10000, 5000, 2000, 1000, 500, 100], syiling: [50, 20, 10, 5] };
+const labelDenom = n => n >= 100 ? `RM ${n / 100}` : `${n} sen`;
+const widgetDenom = () => h`<div class="dn"><div class="dn-kump"><span class="sub">Wang kertas</span><div class="bs-nota">${DENOM.nota.map(n => h`<label><span>${labelDenom(n)}</span><input type="number" min="0" inputmode="numeric" data-nota="${n}" placeholder="0" aria-label="Bilangan ${labelDenom(n)}"><small data-sub="${n}"></small></label>`)}</div></div>
+  <div class="dn-kump"><span class="sub">Syiling</span><div class="bs-nota empat">${DENOM.syiling.map(n => h`<label><span>${labelDenom(n)}</span><input type="number" min="0" inputmode="numeric" data-nota="${n}" placeholder="0" aria-label="Bilangan ${labelDenom(n)}"><small data-sub="${n}"></small></label>`)}</div></div></div>`;
+function jumlahDenom(f) { let t = 0; f.querySelectorAll('[data-nota]').forEach(x => { const v = (+x.value || 0) * +x.dataset.nota; t += v; const sb = f.querySelector(`[data-sub="${x.dataset.nota}"]`); if (sb) sb.textContent = v ? rm(v) : ''; }); return t; }
 function kiraSyif(sy) {
   const r = { jualan: 0, bil: 0, refund: 0, kaedah: {}, tunai: sy.float };
   for (const s of semua('sales')) {
@@ -1831,19 +1844,18 @@ const A = {
   async bukaSyif() {
     if (syifBuka()) return true;
     const lepas = semua('shifts').filter(x => x.closedAt).sort((a, b) => b.closedAt - a.closedAt)[0], awal = lepas?.float ?? 10000;
-    const NOTA = [10000, 5000, 2000, 1000, 500, 100, 50, 20, 10];
     const ok = await modal({ tajuk: 'Buka syif', hantar: 'Buka syif',
       badan: h`<div class="bs-kepala"><span class="lam">${ikon('jam')}</span><div><b>${S.user.name}</b><span class="sub">${PERANAN[S.user.role]} · ${tunjukMasa(Date.now())}</span></div></div>
         ${lepas ? h`<div class="bs-lepas"><span class="sub">Syif lepas ditutup oleh ${lepas.closedBy}, ${tunjukMasa(lepas.closedAt)}</span><div class="row"><span>Tunai dikira</span><b>${rm(lepas.counted)}</b></div>${lepas.counted !== lepas.expected ? h`<div class="row sub"><span>Beza berbanding dijangka</span><span class="${lepas.counted < lepas.expected ? 'merah' : ''}">${rm(lepas.counted - lepas.expected)}</span></div>` : ''}</div>` : ''}
         <label class="f">Tunai permulaan dalam laci<span class="terima-kotak"><i>RM</i><input name="float" inputmode="decimal" value="${(awal / 100).toFixed(2)}" required autocomplete="off"></span></label>
         <div class="pantas bs-pantas">${[...new Set([5000, 10000, 20000, 30000, awal])].sort((a, b) => a - b).map(n => h`<button type="button" class="btn" data-n="${n}">${rm(n)}</button>`)}</div>
-        <details class="bs-kira"><summary>Kira mengikut nota dan syiling</summary><div class="bs-nota">${NOTA.map(n => h`<label><span>${n >= 100 ? `RM ${n / 100}` : `${n} sen`}</span><input type="number" min="0" inputmode="numeric" data-nota="${n}" placeholder="0" aria-label="Bilangan ${n >= 100 ? `RM ${n / 100}` : `${n} sen`}"></label>`)}</div><div class="row bs-jum"><span>Jumlah dikira</span><b id="bsJ">RM 0.00</b></div></details>
+        <details class="bs-kira"><summary>Kira mengikut nota dan syiling</summary>${widgetDenom()}<div class="row bs-jum"><span>Jumlah dikira</span><b id="bsJ">RM 0.00</b></div></details>
         <p class="sub">Kira tunai dalam laci sebelum mula. Jumlah ini menjadi asas semakan semasa syif ditutup.</p>`,
       sedia(f) {
         const pilih = () => { let v; try { v = sen(f.float.value); } catch { v = NaN; } f.querySelectorAll('.bs-pantas [data-n]').forEach(x => x.classList.toggle('pilih', +x.dataset.n === v)); };
         f.addEventListener('click', e => { const n = e.target.closest('[data-n]')?.dataset.n; if (n) { f.float.value = (n / 100).toFixed(2); pilih(); } });
         f.addEventListener('input', e => {
-          if (e.target.dataset.nota) { const t = [...f.querySelectorAll('[data-nota]')].reduce((a, x) => a + (+x.value || 0) * +x.dataset.nota, 0); $('#bsJ', f).textContent = rm(t); f.float.value = (t / 100).toFixed(2); }
+          if (e.target.dataset.nota) { const t = jumlahDenom(f); $('#bsJ', f).textContent = rm(t); f.float.value = (t / 100).toFixed(2); }
           pilih();
         });
         pilih(); f.float.select();
@@ -1865,13 +1877,33 @@ const A = {
   },
   async tutupSyif() {
     if (S.troli.items.length) return toast('Selesaikan atau tahan bil semasa sebelum menutup syif.', true);
-    const r = await modal({ tajuk: 'Tutup syif', hantar: 'Tutup syif', badan: h`<label class="f">Jumlah tunai dikira dalam laci (RM)<input name="kira" inputmode="decimal" required></label><label class="f">Nota (pilihan)<input name="nota"></label><p class="sub">Beza dengan jumlah dijangka akan dipaparkan selepas syif ditutup.</p>`, async buat(f) {
-      const s = salin(syifBuka()), k = kiraSyif(s);
-      Object.assign(s, { closedAt: Date.now(), closedBy: S.user.name, counted: sen(f.kira, 'Tunai dikira'), expected: k.tunai, ringkasan: k, nota: f.nota.trim() });
-      await DB.commit([['shifts', s], audit('Tutup syif', `Dijangka ${rm(s.expected)}, dikira ${rm(s.counted)}, beza ${rm(s.counted - s.expected)}. ${s.nota}`)]); return s;
-    } });
-    if (!r) return; lukisLaman(); const b = r.counted - r.expected;
-    await modal({ tajuk: 'Syif ditutup', hantar: 'Selesai', batal: null, badan: h`<div>${b === 0 ? 'Tunai seimbang' : b < 0 ? 'Tunai kurang' : 'Tunai lebih'}<div class="besar">${rm(Math.abs(b))}</div></div><table><tbody><tr><td>Tunai dijangka</td><td class="r">${rm(r.expected)}</td></tr><tr><td>Tunai dikira</td><td class="r">${rm(r.counted)}</td></tr>${Object.entries(r.ringkasan.kaedah).map(([k, v]) => h`<tr><td>Terimaan bersih ${KAEDAH[k]}</td><td class="r">${rm(v)}</td></tr>`)}</tbody></table>` });
+    const sy = syifBuka(), k0 = kiraSyif(sy), lama = Date.now() - sy.openedAt, jam = `${Math.floor(lama / 3600000)}j ${Math.floor(lama / 60000) % 60}m`;
+    const masuk = jumlah(sy.cash.filter(c => c.amount > 0), c => c.amount), keluar = -jumlah(sy.cash.filter(c => c.amount < 0), c => c.amount);
+    const r = await modal({ tajuk: 'Tutup syif', hantar: 'Tutup syif', lebar: true,
+      badan: h`<div class="ts-grid"><aside class="ts-kiri"><div class="bs-kepala"><span class="lam">${ikon('jam')}</span><div><b>Syif ${sy.openedBy}</b><span class="sub">Dibuka ${tunjukMasa(sy.openedAt)} · ${jam}</span></div></div>
+          <div class="empat-mini"><div><span class="sub">Bil</span><b>${k0.bil}</b></div><div><span class="sub">Jualan</span><b>${rm(k0.jualan)}</b></div><div><span class="sub">Refund</span><b>${rm(k0.refund)}</b></div><div><span class="sub">Tunai permulaan</span><b>${rm(sy.float)}</b></div></div>
+          <div class="bs-lepas">${Object.entries(KAEDAH).map(([kk, t]) => h`<div class="row"><span>${t}</span><b>${rm(k0.kaedah[kk] || 0)}</b></div>`)}${masuk ? h`<div class="row sub"><span>Tunai masuk</span><span>+${rm(masuk)}</span></div>` : ''}${keluar ? h`<div class="row sub"><span>Tunai keluar</span><span>-${rm(keluar)}</span></div>` : ''}</div>
+          <p class="sub">Tunai dijangka tidak dipaparkan supaya kiraan dibuat secara bebas. Beza dipaparkan selepas syif ditutup.</p></aside>
+        <div class="ts-kanan"><b>Kira tunai dalam laci</b>${widgetDenom()}
+          <label class="f">Jumlah tunai dikira<span class="terima-kotak"><i>RM</i><input name="kira" inputmode="decimal" required autocomplete="off" placeholder="0.00"></span></label>
+          <label class="f">Nota (pilihan)<input name="nota" placeholder="Contoh: duit syiling RM 2 dalam beg berasingan"></label></div></div>`,
+      sedia(f, d) {
+        const btn = $('footer .btn.utama', d);
+        const kemas = () => { let v; try { v = sen(f.kira.value); } catch { v = NaN; } btn.textContent = isNaN(v) ? 'Masukkan tunai dikira' : `Tutup syif · ${rm(v)}`; btn.disabled = isNaN(v); };
+        f.addEventListener('input', e => { if (e.target.dataset.nota) f.kira.value = (jumlahDenom(f) / 100).toFixed(2); kemas(); });
+        kemas(); f.querySelector('[data-nota]').focus();
+      },
+      async buat(f) {
+        const s = salin(syifBuka()), k = kiraSyif(s);
+        Object.assign(s, { closedAt: Date.now(), closedBy: S.user.name, counted: sen(f.kira, 'Tunai dikira'), expected: k.tunai, ringkasan: k, nota: f.nota.trim() });
+        await DB.commit([['shifts', s], audit('Tutup syif', `Dijangka ${rm(s.expected)}, dikira ${rm(s.counted)}, beza ${rm(s.counted - s.expected)}. ${s.nota}`)]); return s;
+      } });
+    if (!r) return; lukisLaman(); const b = r.counted - r.expected, jenis = b === 0 ? 'ok' : b < 0 ? 'kurang' : 'lebih';
+    await modal({ tajuk: 'Syif ditutup', hantar: 'Selesai', batal: null,
+      badan: h`<div class="ts-hasil ${jenis}"><span class="ok">${ikon(b === 0 ? 'semak' : 'amaran')}</span><b>${b === 0 ? 'Tunai seimbang' : b < 0 ? 'Tunai kurang' : 'Tunai lebih'}</b><div class="baki-besar">${b === 0 ? rm(0) : `${b < 0 ? '−' : '+'}${rm(Math.abs(b))}`}</div><span class="sub">${b === 0 ? 'Kiraan sepadan dengan jumlah dijangka.' : 'Beza direkod dalam Audit Log dan laporan syif.'}</span></div>
+        <dl class="berjaya-butir"><div><dt>Tunai dijangka</dt><dd>${rm(r.expected)}</dd></div><div><dt>Tunai dikira</dt><dd>${rm(r.counted)}</dd></div><div><dt>Bil</dt><dd>${r.ringkasan.bil}</dd></div><div><dt>Jualan</dt><dd>${rm(r.ringkasan.jualan)}</dd></div>
+        ${Object.entries(r.ringkasan.kaedah).map(([kk, v]) => h`<div><dt>Bersih ${KAEDAH[kk]}</dt><dd>${rm(v)}</dd></div>`)}</dl>`,
+      sedia(f, d) { d.classList.add('dlg-berjaya'); $('header', d).style.display = 'none'; } });
   },
   async borangPelanggan(id) { if (await borangPelanggan(id)) { toast('Pelanggan disimpan.'); lukisLaman(); } },
   sejarahPelanggan(id) {
