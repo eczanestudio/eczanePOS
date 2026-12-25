@@ -764,6 +764,9 @@ dialog:has(.tq-kepala) .badan{gap:.75rem}.tq-sebab{display:grid;grid-template-co
 .ls-jam{display:flex;gap:3px;align-items:flex-end;height:96px;margin-top:.5rem}.ls-jam span{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%}.ls-jam i{display:block;width:100%;background:#dcd8ff;border-radius:4px 4px 1px 1px;max-height:calc(100% - 14px)}.ls-jam i.pk{background:var(--teal)}.ls-jam em{font-style:normal;font-size:.6rem;color:var(--dakwat-2);height:14px}
 .ls-cek{display:flex;flex-wrap:wrap;gap:.3rem;margin-top:.3rem}
 @media(max-width:600px){.ls-dua{grid-template-columns:1fr}}
+.cs-grid{display:grid;grid-template-columns:1fr 330px;gap:1rem;align-items:start}.cs-pil{display:grid;gap:.8rem}.cs-pil .pe-cek{margin-bottom:.35rem}.cs-pil .pe-cek .sub{display:block;font-size:.76rem}.cs-pil .pe-cek:has(:disabled){opacity:.55}
+.cs-pratonton{display:grid;gap:.35rem}.cs-kertas{max-height:430px;overflow:auto;padding:14px;background:#eceaf3;border-radius:12px}.cs-kertas .resit{background:#fff;margin:0 auto;box-shadow:0 2px 10px #0002;padding:12px;width:280px;max-width:100%;box-sizing:border-box}
+@media(max-width:700px){.cs-grid{grid-template-columns:1fr}.cs-kertas{max-height:320px}}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -1087,7 +1090,8 @@ const semakHasil = r => { const m = r.semakan, k = r.ringkasan, o = [];
 const semakStatus = x => { if (!x.semakan) return 'belum'; const m = x.semakan, g = x.ringkasan.kaedah, kad = m.debit === undefined && m.kredit === undefined ? null : (m.debit || 0) + (m.kredit || 0);
   const c = [[m.duitnow, g.duitnow], [kad, g.kad], [m.ewallet, g.ewallet]].filter(([a]) => a !== undefined && a !== null); return c.some(([a, b]) => a !== (b || 0)) ? 'beza' : 'ok'; };
 const syifBeza = x => x.counted !== x.expected || semakStatus(x) === 'beza';
-function resitSyif(r) {
+function resitSyif(r, o = {}) {
+  o = { denom: true, gerak: true, ttd: true, salinan: '', ...o };
   const t = tetapan(), g = r.ringkasan, sm = r.semakan || {}, dn = r.denom || {}, l = (a, b, k = '') => h`<div class="l ${k}"><span>${a}</span><span>${b}</span></div>`, tj = s => h`<div class="rq-tj">${s}</div>`;
   const masuk = jumlah((r.cash || []).filter(c => c.amount > 0), c => c.amount), keluar = -jumlah((r.cash || []).filter(c => c.amount < 0), c => c.amount);
   const kad = sm.debit === undefined && sm.kredit === undefined ? null : (sm.debit || 0) + (sm.kredit || 0), d0 = r.counted - r.expected;
@@ -1095,7 +1099,7 @@ function resitSyif(r) {
   const st = (a, b) => a === null ? '-' : a === b ? 'OK' : (a > b ? '+' : '') + ((a - b) / 100).toFixed(2);
   const rx = (v, n) => h`<div class="rq3"><span>${v >= 100 ? 'RM ' + v / 100 : v + ' sen'}</span><span>× ${n}</span><span>${rm(v * n)}</span></div>`;
   const tak = KD.filter(([, a, b]) => b !== null && a !== b).length;
-  return h`<div class="resit rq"><div class="t"><b style="font-size:15px">${t.nama}</b><br>LAPORAN TUTUP SYIF</div>
+  return h`<div class="resit rq"><div class="t"><b style="font-size:15px">${t.nama}</b><br>LAPORAN TUTUP SYIF${o.salinan ? h`<br><span class="rq-k">— SALINAN ${o.salinan.toUpperCase()} —</span>` : ''}</div>
     <div class="rq-status">${tak ? `${tak} KAEDAH TIDAK SEPADAN` : 'SYIF SEIMBANG'}</div>
     ${l('Staf', r.openedBy)}${r.closedBy !== r.openedBy ? l('Ditutup oleh', r.closedBy) : ''}${l('Tarikh', tunjukTkh(tkh(r.openedAt)))}${l('Masa', `${new Date(r.openedAt).toTimeString().slice(0, 5)} - ${new Date(r.closedAt).toTimeString().slice(0, 5)}`)}
     ${tj('1. Jualan')}${l('Bilangan bil', g.bil)}${l('Jualan kasar', rm(g.jualan))}${l('Refund', '- ' + rm(g.refund))}${l('Jualan bersih', rm(g.jualan - g.refund), 'b')}
@@ -1103,15 +1107,30 @@ function resitSyif(r) {
       ${KD.map(([n, a, b]) => h`<div class="rq4"><span>${n}</span><span>${(a / 100).toFixed(2)}</span><span>${b === null ? '-' : (b / 100).toFixed(2)}</span><span>${st(b, a)}</span></div>`)}
       ${kad !== null ? h`<div class="rq-k">Kad: debit ${rm(sm.debit || 0)} + kredit ${rm(sm.kredit || 0)}</div>` : ''}<div class="rq-k">- = belum disemak · OK = sepadan</div>
     ${tj('3. Tunai dalam laci')}${l('Tunai permulaan', rm(r.float))}${l('+ Jualan tunai bersih', rm(g.kaedah.tunai || 0))}${masuk ? l('+ Tunai masuk', rm(masuk)) : ''}${keluar ? l('- Tunai keluar', rm(keluar)) : ''}
-      ${l('= Tunai dijangka', rm(r.expected), 'b gar')}${l('Tunai dikira', rm(r.counted), 'b')}${l('Beza', d0 === 0 ? 'TEPAT' : `${d0 > 0 ? 'LEBIH ' : 'KURANG '}${rm(Math.abs(d0))}`, 'b bsr')}
-    ${Object.keys(dn).length ? h`${tj('4. Kiraan laci')}${DENOM.nota.filter(v => dn[v]).map(v => rx(v, dn[v]))}${DENOM.syiling.some(v => dn[v]) ? h`<div class="rq-garis"></div>${DENOM.syiling.filter(v => dn[v]).map(v => rx(v, dn[v]))}` : ''}
+      ${l('= Tunai dijangka', rm(r.expected), 'b gar')}${l('Tunai dikira', rm(r.counted), 'b')}${l('Beza', d0 === 0 ? 'TEPAT' : `${d0 > 0 ? 'LEBIH ' : 'KURANG '}${rm(Math.abs(d0))}`, 'b bsr')}${r.tinggal !== undefined ? h`${l('Tinggal dalam laci', rm(r.tinggal), 'gar')}${l('Diserah / disimpan', rm(r.counted - r.tinggal), 'b')}` : ''}
+    ${o.denom && Object.keys(dn).length ? h`${tj('4. Kiraan laci')}${DENOM.nota.filter(v => dn[v]).map(v => rx(v, dn[v]))}${DENOM.syiling.some(v => dn[v]) ? h`<div class="rq-garis"></div>${DENOM.syiling.filter(v => dn[v]).map(v => rx(v, dn[v]))}` : ''}
       ${l('Wang kertas', rm(jumlah(DENOM.nota, v => v * (dn[v] || 0))))}${l('Syiling', rm(jumlah(DENOM.syiling, v => v * (dn[v] || 0))))}${l('Jumlah laci', rm(jumlah([...DENOM.nota, ...DENOM.syiling], v => v * (dn[v] || 0))), 'b gar')}` : ''}
-    ${r.cash?.length ? h`${tj(`${Object.keys(dn).length ? 5 : 4}. Tunai masuk / keluar`)}${r.cash.map(c => h`${l(new Date(c.at).toTimeString().slice(0, 5) + ' ' + c.by, (c.amount > 0 ? '+' : '-') + rm(Math.abs(c.amount)))}<div class="rq-k">${c.reason}</div>`)}` : ''}
-    ${r.nota ? h`${tj('Nota')}<div>${r.nota}</div>` : ''}
-    <div class="rq-ttd"><div><span></span>Staf</div><div><span></span>Penyelia</div></div>
+    ${o.gerak && r.cash?.length ? h`${tj(`${o.denom && Object.keys(dn).length ? 5 : 4}. Tunai masuk / keluar`)}${r.cash.map(c => h`${l(new Date(c.at).toTimeString().slice(0, 5) + ' ' + c.by, (c.amount > 0 ? '+' : '-') + rm(Math.abs(c.amount)))}<div class="rq-k">${c.reason}</div>`)}` : ''}
+    ${r.notaBuka ? h`${tj('Nota buka syif')}<div>${r.notaBuka}</div>` : ''}${r.nota ? h`${tj('Nota tutup syif')}<div>${r.nota}</div>` : ''}
+    ${o.ttd ? h`<div class="rq-ttd"><div><span></span>Staf</div><div><span></span>Penyelia</div></div>` : ''}
     <div class="t rq-k" style="margin-top:6px">Dicetak ${tunjukMasa(Date.now())}</div></div>`;
 }
-function cetakSyif(r) { $('#cetak').innerHTML = resitSyif(r); window.print(); }
+async function cetakSyif(r) {
+  const ada = { denom: !!Object.keys(r.denom || {}).length, gerak: !!r.cash?.length };
+  await modal({ tajuk: 'Cetak ringkasan syif', hantar: 'Cetak', lebar: true,
+    badan: h`<div class="cs-grid"><div class="cs-pil">
+      <div class="f"><span>Kandungan</span>
+        <label class="pe-cek"><input type="checkbox" name="denom" ${ada.denom ? new Raw('checked') : new Raw('disabled')}><span><b>Kiraan nota & syiling</b><span class="sub">${ada.denom ? 'Pecahan wang dalam laci' : 'Tiada kiraan pecahan direkod'}</span></span></label>
+        <label class="pe-cek"><input type="checkbox" name="gerak" ${ada.gerak ? new Raw('checked') : new Raw('disabled')}><span><b>Tunai masuk / keluar</b><span class="sub">${ada.gerak ? `${r.cash.length} pergerakan` : 'Tiada pergerakan'}</span></span></label>
+        <label class="pe-cek"><input type="checkbox" name="ttd" checked><span><b>Ruang tandatangan</b><span class="sub">Staf dan penyelia</span></span></label></div>
+      <div class="f"><span>Salinan</span><div class="dk-tog"><label><input type="radio" name="sal" value="1" checked>1 salinan</label><label><input type="radio" name="sal" value="2">Staf + pengurus</label></div></div>
+      <p class="sub" style="font-size:.78rem">Dicetak pada pencetak resit 80mm.</p></div>
+      <div class="cs-pratonton"><span class="sub">Pratonton</span><div class="cs-kertas" id="csP"></div></div></div>`,
+    sedia(f) { const u = () => { $('#csP', f).innerHTML = resitSyif(r, { denom: f.denom.checked, gerak: f.gerak.checked, ttd: f.ttd.checked, salinan: f.sal.value === '2' ? 'staf' : '' }); }; f.addEventListener('change', u); u(); },
+    buat(f) { const o = { denom: !!f.denom, gerak: !!f.gerak, ttd: !!f.ttd };
+      $('#cetak').innerHTML = f.sal === '2' ? resitSyif(r, { ...o, salinan: 'staf' }) + '<div style="break-before:page"></div>' + resitSyif(r, { ...o, salinan: 'pengurus' }) : resitSyif(r, o);
+      window.print(); return true; } });
+}
 async function laporanSyif(r, baru) {
   const b = r.counted - r.expected;
   const g = r.ringkasan, sm = r.semakan || {}, durasi = r.closedAt - r.openedAt;
