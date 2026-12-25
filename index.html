@@ -440,7 +440,7 @@ dialog:has(.sb-kepala) .badan{display:flex;flex-direction:column}dialog:has(.sb-
 .sb-b1{display:flex;gap:.35rem;align-items:center;flex-wrap:wrap}.sb-b1 b{margin-right:auto}.sb-b2{display:flex;justify-content:space-between;align-items:baseline;gap:.5rem}.sb-b2 .sub{font-size:.8rem}.sb-b2>b{font-size:1.1rem;white-space:nowrap}
 .sb-batch .trek{margin:0}.sb-b3{display:flex;justify-content:flex-end}
 .sb-gerak{display:grid;gap:.1rem;margin-top:.5rem;max-height:260px;overflow:auto}.sb-gerak .row{flex-wrap:nowrap;padding:.5rem 0;border-bottom:1px solid var(--garis);font-size:.88rem}.sb-gerak .sub{font-size:.78rem}
-.sb-ik{display:grid;place-items:center;width:28px;height:28px;border-radius:8px;font-weight:800;flex:none}.sb-ik.m{background:#e3f8d2;color:#3f8a17}.sb-ik.k{background:var(--bahaya-bg);color:var(--bahaya)}
+.sb-ik{display:grid;place-items:center;width:28px;height:28px;border-radius:8px;font-weight:800;flex:none}.sb-ik{background:var(--latar);color:var(--dakwat-2)}.sb-ik.m{background:#e3f8d2;color:#3f8a17}.sb-ik.k{background:var(--bahaya-bg);color:var(--bahaya)}
 .sb-gerak .hijau{color:#3f8a17}.sb-gerak .merah{color:var(--bahaya)}
 @media(max-width:820px){.sb-angka{width:100%;justify-content:space-between}.sb-angka>div{text-align:left}}
 dialog:has(.ls-step) .badan{display:flex;flex-direction:column}dialog:has(.ls-step) .badan>*{flex:none}
@@ -505,6 +505,10 @@ dialog:has(.bl-ring) .badan{display:flex;flex-direction:column}dialog:has(.bl-ri
 .lp-amaran{background:#fdecea!important;color:#9b1c17!important}
 .dlg-lupus .sb-kepala{background:radial-gradient(90% 120% at 100% 0,#5a1a24 0,#2a0f16 70%)}.dlg-lupus footer .btn.bahaya:not(:disabled){background:var(--bahaya);color:#fff;border-color:var(--bahaya)}
 @media(max-width:820px){.lp-kaedah{grid-template-columns:1fr}}
+dialog:has(.el-banding) .badan{display:flex;flex-direction:column}dialog:has(.el-banding) .badan>*{flex:none}
+.el-banding{display:grid;grid-template-columns:1fr auto 1fr;gap:.8rem;align-items:center;padding:.9rem 1rem;border-radius:14px;background:var(--latar)}.el-banding>div,.el-banding .f{display:grid;gap:.3rem;margin:0;justify-items:start}.el-banding b{font-size:1.2rem}.el-banding .sub{font-size:.75rem}.el-banding input{width:100%}
+.sb-b3{gap:.4rem}
+@media(max-width:340px){.el-banding{grid-template-columns:1fr}}.el-banding .ls-anak{flex:none}@media(max-width:600px){.el-banding{gap:.5rem;padding:.8rem}.el-banding b{font-size:1rem}}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -2284,7 +2288,7 @@ const A = {
     } }); if (ok) { toast('Stok diterima.'); lukis(); }
   },
   async batch(id) {
-    const p = D.products.get(id), urus = boleh('urusstok') && S.laman === 'inventori', g = semua('movements').filter(m => m.productId === id).sort((a, b) => b.at - a.at).slice(0, 25); let laras;
+    const p = D.products.get(id), urus = boleh('urusstok') && S.laman === 'inventori', g = semua('movements').filter(m => m.productId === id).sort((a, b) => b.at - a.at).slice(0, 25); let laras, elup;
     const bs = batchOf(id).sort((x, y) => x.expiry.localeCompare(y.expiry)), jum = baki(id), jual = bolehJual(id)[0], maks = Math.max(1, ...bs.map(b => b.qty)), had = tetapan().luputHari;
     const st = !jum ? ['ba', 'Habis'] : jum <= p.min ? ['am', 'Stok rendah'] : ['ok', 'Ada stok'];
     await modal({ tajuk: 'Stok & batch', lebar: true, hantar: '', batal: 'Tutup',
@@ -2295,11 +2299,12 @@ const A = {
           return h`<div class="sb-batch ${jual?.id === b.id ? 'dahulu' : ''}"><div class="sb-b1"><b>${b.no}</b>${jual?.id === b.id ? h`<span class="tag ok">Dijual dahulu</span>` : ''}${tagLuput(b.expiry)}</div>
             <div class="sb-b2"><span class="sub">Luput ${tunjukTkh(b.expiry)} · <span style="color:${w};font-weight:650">${hr < 0 ? `luput ${-hr} hari lalu` : `${hr} hari lagi`}</span></span><b>${b.qty} <span class="sub">${p.unit}</span></b></div>
             <div class="trek"><span style="width:${Math.max(3, b.qty / maks * 100)}%;background:${w}"></span></div>
-            ${urus ? h`<div class="sb-b3"><button type="button" class="btn kecil" data-laras="${b.id}">Laraskan stok</button></div>` : ''}</div>`; })}</div>`
+            ${boleh('urusstok') ? h`<div class="sb-b3"><button type="button" class="btn kecil" data-elup="${b.id}">Edit tarikh luput</button>${urus ? h`<button type="button" class="btn kecil" data-laras="${b.id}">Laraskan stok</button>` : ''}</div>` : ''}</div>`; })}</div>`
           : h`<div class="troli-kosong"><span class="lam">${ikon('kotak')}</span><h3>Tiada batch dengan baki</h3><p class="sub">Terima stok melalui Purchase Orders / GRN.</p></div>`}
-        ${urus && h`<div><b>Pergerakan terkini</b><div class="sb-gerak">${g.length ? g.map(m => h`<div class="row"><span class="sb-ik ${m.qty > 0 ? 'm' : 'k'}">${m.qty > 0 ? '+' : '−'}</span><div class="grow"><b>${m.jenis}</b> <span class="sub">${m.batchNo}${m.ref ? ` · ${m.ref}` : ''}</span><span class="sub" style="display:block">${m.user} · ${tunjukMasa(m.at)}</span></div><b class="${m.qty > 0 ? 'hijau' : 'merah'}">${m.qty > 0 ? '+' : ''}${m.qty}</b></div>`) : h`<p class="sub">Belum ada pergerakan.</p>`}</div></div>`}`,
-      sedia(f, d) { d.addEventListener('click', e => { if (e.target.dataset.laras) { laras = e.target.dataset.laras; d.close(); } }); } });
+        ${urus && h`<div><b>Pergerakan terkini</b><div class="sb-gerak">${g.length ? g.map(m => h`<div class="row"><span class="sb-ik ${m.qty > 0 ? 'm' : m.qty < 0 ? 'k' : ''}">${m.qty > 0 ? '+' : m.qty < 0 ? '−' : '✎'}</span><div class="grow"><b>${m.jenis}</b> <span class="sub">${m.batchNo}${m.ref ? ` · ${m.ref}` : ''}</span><span class="sub" style="display:block">${m.user} · ${tunjukMasa(m.at)}</span></div><b class="${m.qty > 0 ? 'hijau' : 'merah'}">${m.qty ? (m.qty > 0 ? '+' : '') + m.qty : ''}</b></div>`) : h`<p class="sub">Belum ada pergerakan.</p>`}</div></div>`}`,
+      sedia(f, d) { d.addEventListener('click', e => { if (e.target.dataset.laras) { laras = e.target.dataset.laras; d.close(); } if (e.target.dataset.elup) { elup = e.target.dataset.elup; d.close(); } }); } });
     if (laras) await larasStok(laras, false);
+    if (elup && await editLuput(elup)) A.batch(id);
   },
   poBaru: () => editorPO(),
   poTapis(id) { S.po = id; lukisLaman(); },
@@ -2444,6 +2449,37 @@ const A = {
     if (ok) { S.troli = trolibaru(); simpanTroli(); S.user = null; lukis(); }
   }
 };
+async function editLuput(id) {
+  wajib('urusstok'); const b0 = D.batches.get(id), p = D.products.get(b0.productId), had = tetapan().luputHari;
+  const status = t => { const n = hariKe(t); return n < 0 ? ['ba', `Luput ${-n} hari lalu`] : n <= had ? ['am', `${n} hari lagi`] : ['ok', `${n} hari lagi`]; };
+  const ok = await modal({ tajuk: 'Edit tarikh luput', hantar: 'Simpan tarikh luput',
+    badan: h`<div class="sb-kepala ls-kepala"><div class="grow"><b>${p.name}</b><span class="sub">${p.strength} · batch ${b0.no} · ${b0.qty} ${p.unit}${p.lokasi ? ` · ${p.lokasi}` : ''}</span></div></div>
+      <div class="el-banding"><div><span class="sub">Tarikh semasa</span><b>${tunjukTkh(b0.expiry)}</b><span class="tag ${status(b0.expiry)[0]}">${status(b0.expiry)[1]}</span></div><span class="ls-anak">→</span>
+        <label class="f"><span class="sub">Tarikh baharu</span><input type="date" name="expiry" value="${b0.expiry}" required><span id="elS"></span></label></div>
+      <div class="nota" id="elW" hidden></div>
+      <div><b>Sebab perubahan</b><div class="rf-cip">${['Salah taip semasa terima', 'Semak semula kotak', 'Maklumat pembekal'].map(x => h`<button type="button" class="btn kecil" data-sebab="${x}">${x}</button>`)}</div><input name="sebab" required placeholder="Pilih di atas atau tulis sebab" aria-label="Sebab perubahan"></div>
+      <p class="sub">Pastikan tarikh sepadan dengan tarikh EXP pada kotak. Perubahan direkod dalam Audit Log atas nama ${S.user.name}.</p>`,
+    sedia(f, d) {
+      const btn = $('footer .btn.utama', d);
+      const kemas = () => { const t = f.expiry.value, sah = /^\d{4}-\d\d-\d\d$/.test(t), sama = t === b0.expiry;
+        $('#elS', f).innerHTML = sah ? h`<span class="tag ${status(t)[0]}">${status(t)[1]}</span>` : '';
+        const W = $('#elW', f), lain = sah && semua('batches').find(x => x.id !== b0.id && x.productId === b0.productId && x.no === b0.no);
+        const m = !sah ? '' : hariKe(t) < 0 ? 'Tarikh baharu sudah lepas: batch ini akan disekat daripada jualan.' : hariKe(b0.expiry) < 0 ? 'Batch ini akan boleh dijual semula. Pastikan tarikh pada kotak betul-betul belum luput.' : Math.abs(hariKe(t) - hariKe(b0.expiry)) > 730 ? 'Perbezaan lebih 2 tahun. Semak semula tarikh pada kotak.' : '';
+        W.hidden = !m; W.textContent = m; W.classList.toggle('lp-amaran', !!m && hariKe(t) < 0);
+        f.querySelectorAll('[data-sebab]').forEach(x => x.classList.toggle('pilih', x.dataset.sebab === f.sebab.value));
+        btn.disabled = !sah || sama || !f.sebab.value.trim() || !!lain; btn.textContent = !sah ? 'Tarikh tidak sah' : sama ? 'Tiada perubahan' : !f.sebab.value.trim() ? 'Isi sebab perubahan' : 'Simpan tarikh luput'; };
+      f.addEventListener('input', kemas); f.addEventListener('change', kemas);
+      f.addEventListener('click', e => { const t = e.target.closest('[data-sebab]'); if (t) { f.sebab.value = t.dataset.sebab; kemas(); } });
+      kemas(); f.expiry.focus();
+    },
+    async buat(f) {
+      if (!/^\d{4}-\d\d-\d\d$/.test(f.expiry)) throw Error('Masukkan tarikh luput yang sah.');
+      const b = salin(D.batches.get(id)), lama = b.expiry; if (f.expiry === lama) throw Error('Tiada perubahan.');
+      b.expiry = f.expiry;
+      await DB.commit([['batches', b], gerak(b, 0, 'Edit tarikh luput', `${tunjukTkh(lama)} → ${tunjukTkh(b.expiry)} · ${f.sebab.trim()}`), audit('Edit tarikh luput', `${p.name} ${p.strength}, batch ${b.no}: ${tunjukTkh(lama)} → ${tunjukTkh(b.expiry)}. ${f.sebab.trim()}`)]); return true;
+    } });
+  if (ok) { toast('Tarikh luput dikemas kini.'); lukis(); } return ok;
+}
 async function larasStok(id, lupus) {
   wajib('urusstok'); const b0 = D.batches.get(id), p = D.products.get(b0.productId);
   const SEBAB = lupus ? ['Luput', 'Rosak / pecah', 'Tercemar', 'Ditarik balik (recall)'] : ['Kiraan stok', 'Rosak', 'Hilang', 'Salah terima', 'Sampel / pameran'];
