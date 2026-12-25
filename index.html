@@ -644,6 +644,10 @@ dialog:has(.kp-kepala) .badan{display:flex;flex-direction:column;gap:.8rem}dialo
 .kp-item{border:1.5px solid var(--garis);border-radius:12px;overflow:hidden}.kp-b{display:grid;grid-template-columns:minmax(0,1fr) 44px 50px 88px 92px;gap:.5rem;padding:.5rem .75rem;border-top:1px solid var(--garis);font-size:.86rem;align-items:center}.kp-b:first-child{border-top:0}.kp-b .r{text-align:right}.kp-h{background:var(--latar);font-size:.7rem;font-weight:700;text-transform:uppercase;color:var(--dakwat-2)}.kp-b.kurang{background:#fff4f3}.kp-ubah{text-decoration:line-through;color:var(--dakwat-2)}.kp-b .tag{margin-left:.3rem}
 .kp-ring{display:grid;gap:.35rem;padding:.8rem .95rem;border-radius:12px;background:var(--latar);font-size:.9rem}.kp-ring .row{justify-content:space-between}.kp-tot{border-top:1px solid var(--garis);padding-top:.45rem}.kp-tot b{font-size:1.2rem;color:var(--teal)}.kp-ring p{margin:.2rem 0 0;font-size:.78rem}
 @media(max-width:600px){.kp-b{grid-template-columns:minmax(0,1fr) 34px 40px 0 80px}.kp-b>span:nth-child(4){display:none}}
+.ti-kepala{display:grid;gap:.6rem;padding:.9rem 1rem;border-radius:14px;background:#f4f3ff;border:1.5px solid #dcd8ff}
+.ti-aliran{display:flex;align-items:center;gap:.8rem}.ti-dok{flex:1;display:grid;padding:.55rem .8rem;border-radius:10px;background:#fff;border:1px solid var(--garis)}.ti-dok i{font-style:normal;font-size:.7rem;text-transform:uppercase;letter-spacing:.04em;color:var(--dakwat-2)}.ti-dok span{font-size:.8rem;color:var(--dakwat-2)}.ti-dok.baru{border-color:var(--teal);box-shadow:0 0 0 2px #e4e0ff}.ti-dok.baru b{color:var(--teal)}.ti-panah{font-size:1.3rem;color:var(--teal);font-weight:700}
+.ti-cek{display:flex;flex-wrap:wrap;gap:.35rem}.ti-cek span{font-size:.76rem;padding:.2rem .6rem;border-radius:99px;font-weight:600}.ti-cek .ok{background:#e3f8d2;color:#2f6a1a}.ti-cek .am{background:#fff0d2;color:#8a4b00}.ti-cek .ba{background:#fde7e4;color:#b3261e}
+.ti-pros{display:flex;gap:.55rem;align-items:center;padding:.55rem .7rem;border-radius:10px;background:#fff;font-size:.86rem}.ti-pros>svg{width:18px;height:18px;color:var(--teal);flex:none}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -1919,6 +1923,7 @@ async function borangPelanggan(id) {
       <label class="f">Nota kesihatan (pilihan)<textarea name="note" rows="2" placeholder="Contoh: hamil, pesakit buah pinggang, ubat tetap">${c?.note}</textarea>
         <span class="pb-lazim"><span class="sub">Pantas:</span>${['Hamil', 'Menyusukan', 'Diabetes', 'Darah tinggi', 'Penyakit buah pinggang', 'Asma'].map(x => h`<button type="button" class="btn kecil" data-nota="${x}">${x}</button>`)}</span></label>${c ? h`<div class="pe-ubah" id="pcU" hidden></div>` : ''}`,
     sedia(f, d) {
+      if (!c && S.isiPcObj) { const o = S.isiPcObj; S.isiPcObj = null; Object.entries(o).forEach(([k, v]) => { if (f[k] && v) f[k].value = v; }); if (o.company) f.querySelector('.pb-syk').open = true; setTimeout(() => f.name.dispatchEvent(new Event('input', { bubbles: true }))); }
       if (!c && S.isiPc) { const v = S.isiPc; S.isiPc = null; const el = /^[\d\s+-]+$/.test(v) ? f.phone : f.name; el.value = v; setTimeout(() => el.dispatchEvent(new Event('input', { bubbles: true }))); }
       let papar = () => {
         f.allergies.value = alah.join(', '); if (alah.length) f.querySelector('[name=alst][value=ada]').checked = true;
@@ -2962,7 +2967,10 @@ Object.assign(A, {
     const hari = inv ? (D.customers.get(cid)?.terma ?? 30) : 14;
     const r = await modal({
       tajuk: lama ? `Edit ${lama.no}` : dari ? `Invois daripada ${dari.no}` : inv ? 'Invois baharu' : 'Sebut harga baharu', hantar: inv ? 'Keluarkan invois' : lama ? 'Simpan perubahan' : 'Simpan sebut harga', lebar: true,
-      badan: h`<div class="dk-borang ${inv ? 'dk-inv' : ''}"><div class="dk-sek"><i>1</i>Pelanggan & tempoh</div><div class="dk-atas"><label class="f">Pelanggan${inv ? h` <span class="wajib">*</span>` : ''}<span class="dk-plg"><select name="cust">${plgOpt()}</select><button type="button" class="btn" data-plgbaru>${ikon('tambah')}Baharu</button></span></label>
+      badan: h`<div class="dk-borang ${inv ? 'dk-inv' : ''}">${dari ? (() => { const st = dokStatus(dari), hk = hariKe(dari.validUntil), ubah = dari.items.filter(i => (D.products.get(i.productId)?.price ?? i.price) !== i.price).length, kr = dari.items.filter(i => baki(i.productId) < i.qty).length;
+          return h`<div class="ti-kepala"><div class="ti-aliran"><span class="ti-dok"><i>Sebut harga</i><b>${dari.no}</b><span>${rm(dari.total)}</span></span><span class="ti-panah">→</span><span class="ti-dok baru"><i>Invois baharu</i><b>INV${String(t.noInv || 1).padStart(6, '0')}</b><span>stok akan ditolak</span></span></div>
+            <div class="ti-cek"><span class="${st === 'luput' ? 'am' : 'ok'}">${st === 'luput' ? `Sebut harga luput ${-hk} hari lalu` : `Sah ${hk} hari lagi`}</span><span class="${ubah ? 'am' : 'ok'}">${ubah ? `${ubah} item harga POS berbeza, harga sebut dikekalkan` : 'Harga sama dengan POS'}</span><span class="${kr ? 'ba' : 'ok'}">${kr ? `${kr} item stok tidak cukup` : 'Stok mencukupi'}</span></div>
+            ${dari.customerId ? '' : h`<div class="ti-pros">${ikon('orang')}<span class="grow"><b>${dari.cust.company || dari.cust.name}</b> belum berdaftar. Invois perlukan rekod pelanggan.</span><button type="button" class="btn kecil utama" data-daftarq>Daftar pelanggan</button></div>`}</div>`; })() : ''}<div class="dk-sek"><i>1</i>Pelanggan & tempoh</div><div class="dk-atas"><label class="f">Pelanggan${inv ? h` <span class="wajib">*</span>` : ''}<span class="dk-plg"><select name="cust">${plgOpt()}</select><button type="button" class="btn" data-plgbaru>${ikon('tambah')}Baharu</button></span></label>
           <label class="f">Tarikh<input type="date" name="date" value="${asal?.date && lama ? asal.date : tkh()}"></label>
           <label class="f">${inv ? 'Tempoh bayaran' : 'Sah selama'}<select name="hari">${(inv ? [0, 7, 14, 30, 45, 60, 90] : [7, 14, 30, 60]).map(n => h`<option value="${n}" ${n === hari ? SEL : ''}>${n ? `${n} hari` : 'Tunai / serta-merta'}</option>`)}</select><span class="sub dk-akhir" id="dkAkhir"></span></label></div>
         <div id="dkPlgI"></div>${inv ? '' : h`<div class="dk-prospek" id="dkPros"><div class="dk-pgrid"><label class="f">Nama penuh <span class="wajib">*</span><input name="nama" value="${!asal?.customerId ? asal?.cust?.name : ''}" placeholder="Contoh: Siti Aminah"></label>
@@ -3026,6 +3034,7 @@ Object.assign(A, {
           if (b) { items.splice(+b.dataset.buang, 1); lukisI(); }
           const tp = e.target.closest('[data-tp]'); if (tp) { const p = D.products.get(tp.dataset.tp), ada = items.find(i => i.productId === p.id); ada ? ada.qty++ : items.push(pr(p)); lukisI(); }
           if (e.target.closest('[data-editplg]')) { await borangPelanggan(cid); plgI(); }
+          if (e.target.closest('[data-daftarq]')) { S.isiPcObj = { name: dari.cust.name, phone: dari.cust.phone, email: dari.cust.email, company: dari.cust.company }; const nid = await borangPelanggan(); if (nid) { cid = nid; f.cust.innerHTML = plgOpt(); f.cust.value = nid; plgI(); e.target.closest('.ti-pros')?.remove(); } }
           if (e.target.closest('[data-plgbaru]')) { const nid = await borangPelanggan(); if (nid) { cid = nid; f.cust.innerHTML = plgOpt(); f.cust.value = nid; plgI(); } }
         });
         lukisI(); plgI(); $('#dkCari', d).focus();
@@ -3047,7 +3056,7 @@ Object.assign(A, {
         const ops = [...opsP];
         if (inv) { for (const i of doc.items) { i.allocs = agih(i.productId, i.qty); for (const a of i.allocs) { const b = salin(D.batches.get(a.batchId)); b.qty -= a.qty; ops.push(['batches', b], gerak(b, -a.qty, 'Invois', no)); } } }
         if (!lama) ops.push(['settings', { ...t, [kunci]: (t[kunci] || 1) + 1 }]);
-        if (dari) ops.push(['docs', { ...dari, status: 'ditukar', invId: doc.id, invNo: no }]);
+        if (dari) ops.push(['docs', { ...dari, status: 'ditukar', invId: doc.id, invNo: no, customerId: dari.customerId || doc.customerId }]);
         ops.push(['docs', doc], audit(lama ? `Edit ${JENIS_DOK[jenis].toLowerCase()}` : `Cipta ${JENIS_DOK[jenis].toLowerCase()}`, `${no}, ${doc.cust.company || doc.cust.name}, ${rm(doc.total)}`, pelulus));
         await DB.commit(ops); return doc;
       }
