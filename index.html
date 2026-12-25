@@ -823,6 +823,12 @@ dialog:has(.tq-kepala) .badan{gap:.75rem}.tq-sebab{display:grid;grid-template-co
 .tp-pra{display:grid;gap:.3rem;padding:.8rem;border-radius:14px;background:#e9e2d6;min-height:100%}.tp-bubble{background:#dcf8c6;border-radius:10px 2px 10px 10px;padding:.6rem .75rem;font-size:.82rem;line-height:1.45;box-shadow:0 1px 1px #0002;max-height:340px;overflow:auto;word-break:break-word}
 .tp-aksi{display:flex;flex-wrap:wrap;gap:.5rem}.tp-mati{pointer-events:none;opacity:.5}
 @media(max-width:700px){.tp-dua,.tp-pil{grid-template-columns:1fr}}
+.st4-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:6px;margin:12px 0}.st4-kpi>div{display:grid;padding:7px 10px;border-radius:8px;background:#f6f5fb;border-top:3px solid #c9c6e8}.st4-kpi b{font-size:15px}.st4-kpi .am{border-top-color:#ffb020}.st4-kpi .ba{border-top-color:#e5484d}.st4-kpi .nl{background:#eef0ff;border-top-color:#1d1b4b}
+.st4-t td{font-size:10.5px;padding:.35rem .45rem!important}.st4-kat td{background:#1d1b4b!important;color:#fff;font-weight:700;font-size:10.5px;letter-spacing:.03em}.st4-kat span{font-weight:400;opacity:.75;margin-left:6px}
+.st4-tag{display:inline-block;padding:0 5px;border-radius:4px;font-size:9.5px;font-weight:700;border:1px solid #bbb}.st4-tag.ok{border-color:#3fb950;color:#2f7d14}.st4-tag.am{border-color:#ffb020;color:#8a5a00}.st4-tag.ba{border-color:#e5484d;color:#b3261e}
+.st4-b{display:grid;grid-template-columns:auto 1fr auto;gap:6px;font-size:9.5px}.st4-b span{font-family:ui-monospace,monospace}.st4-b.dk,.st4-dk{color:#a06a00}
+.st4-isi{display:inline-block;width:60px;height:16px;border-bottom:1px solid #555}
+.ls4-k .a4{width:794px;transform:scale(.42);transform-origin:0 0;margin-bottom:-58%;background:#fff;padding:30px;box-sizing:border-box}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -1501,7 +1507,7 @@ const PAPAR = {
     const a = cariProduk(S.q).filter(p => p.active && tapis[S.sc](I.get(p.id)));
     const kira = k => semuaP.filter(p => tapis[k](I.get(p.id))).length;
     const kpi = (ik, bg, wr, t, k, bw) => h`<button class="kpibtn" data-a="scTapis" data-id="${k}" aria-pressed="${S.sc === k}"><span class="lam" style="background:${bg};color:${wr}">${ikon(ik)}</span><div><span class="sub">${t}</span><b>${kira(k)}</b><span class="sub">${bw}</span></div></button>`;
-    return h`${kepala('Stock Check', h`<button class="btn utama" data-a="pergi" data-id="jualan">Ke Point of Sale</button>`)}
+    return h`${kepala('Stock Check', h`<button class="btn" data-a="laporanStok">${ikon('laporan')}Cetak laporan stok</button><button class="btn utama" data-a="pergi" data-id="jualan">Ke Point of Sale</button>`)}
       <div class="kpi empat-kpi">${kpi('kotak', '#e3f8d2', '#3f8a17', 'Ada stok', 'ada', 'boleh dijual')}${kpi('amaran', '#fff1dc', '#d9822b', 'Stok rendah', 'rendah', 'bawah paras minimum')}
         ${kpi('troli', '#fde7e4', '#b3261e', 'Habis', 'habis', 'tiada stok boleh dijual')}${kpi('kalendar', '#fde7f0', '#d63384', `Luput ≤ ${had} hari`, 'dekat', 'jual batch ini dahulu')}</div>
       <section class="panel" style="padding:0;overflow:hidden"><div class="row" style="padding:1rem 1.2rem;border-bottom:1px solid var(--garis)"><div class="pil" style="margin:0">${[['semua', 'Semua'], ['ada', 'Ada stok'], ['rendah', 'Rendah'], ['habis', 'Habis'], ['dekat', 'Luput dekat']].map(([k, t]) => h`<button data-a="scTapis" data-id="${k}" aria-pressed="${S.sc === k}">${t}</button>`)}</div><span class="grow"></span>${kotakCari('Cari produk, bahan aktif, barcode atau lokasi')}</div>
@@ -3088,6 +3094,20 @@ const A = {
   },
   tapisStaf: id => { S.tsf = id; lukisLaman(); },
   pgTapis: id => { S.pgf = id; lukisLaman(); },
+  async laporanStok() {
+    const kos = boleh('kos');
+    await modal({ tajuk: 'Cetak laporan stok', hantar: 'Cetak / PDF', lebar: true,
+      badan: h`<div class="cs-grid"><div class="cs-pil">
+        <div class="f"><span>Jenis</span><div class="dk-tog"><label><input type="radio" name="kira" value="" checked>Laporan stok</label><label><input type="radio" name="kira" value="1">Borang kiraan</label></div></div>
+        <label class="f">Produk<select name="tapis"><option value="semua">Semua produk aktif</option><option value="isu">Perlu tindakan (rendah, habis, luput)</option><option value="rendah">Stok rendah</option><option value="habis">Stok habis</option><option value="dekat">Luput dekat</option></select></label>
+        <label class="pe-cek"><input type="checkbox" name="kump" checked><span><b>Kumpul ikut kategori</b><span class="sub">Dengan jumlah setiap kategori</span></span></label>
+        <label class="pe-cek"><input type="checkbox" name="batch"><span><b>Pecahan batch</b><span class="sub">Setiap batch, tarikh luput & kuantiti</span></span></label>
+        ${kos ? h`<label class="pe-cek"><input type="checkbox" name="nilai" checked><span><b>Nilai stok</b><span class="sub">Kos seunit & nilai kos</span></span></label>` : ''}
+        <p class="sub" id="lsN" style="font-size:.78rem"></p></div>
+        <div class="cs-pratonton"><span class="sub">Pratonton</span><div class="cs-kertas ls4-k" id="lsP"></div></div></div>`,
+      sedia(f) { const o = () => ({ kira: !!f.querySelector('[name=kira]:checked').value, tapis: f.tapis.value, kump: f.kump.checked, batch: f.batch.checked, nilai: !!f.nilai?.checked }), u = () => { $('#lsP', f).innerHTML = stokHtml(o()); $('#lsN', f).textContent = `${$('#lsP', f).querySelectorAll('tbody tr:not(.st4-kat)').length} baris produk`; }; f.addEventListener('change', u); u(); f._o = o; },
+      buat(f) { cetakA4(stokHtml({ kira: !!f.kira, tapis: f.tapis, kump: !!f.kump, batch: !!f.batch, nilai: !!f.nilai })); return true; } });
+  },
   tapisSyif(v) { S.tsy = v; lukisLaman(); },
   lihatSyif(id) { laporanSyif(D.shifts.get(id), false); },
   keLuput(id) { S.luput = Number(id); pergi('luput'); },
@@ -3379,6 +3399,28 @@ function poHtml(po) {
       <div class="a4x-jum"><div class="l"><span>Produk</span><span>${po.lines.length}</span></div><div class="l"><span>Unit</span><span>${unit}</span></div><div class="l a4x-tot"><span>Jumlah</span><span>${rm(nilai)}</span></div><div class="a4x-kata">${wangKata(nilai)}</div></div></div>
     <div class="a4-tt"><div><span></span>Disediakan oleh: ${po.by}</div><div><span></span>Diluluskan oleh (nama & cop)</div></div>
     <div class="a4x-kaki"><span>Terima kasih atas kerjasama anda.</span><span>Dijana oleh komputer · ${tunjukMasa(Date.now())}</span></div></div>`;
+}
+function stokHtml(o) {
+  const t = tetapan(), had = t.luputHari, kos = boleh('kos') && o.nilai, semuaP = semua('products').filter(p => p.active);
+  const info = p => { const bs = bolehJual(p.id), n = baki(p.id), b = bs[0]; return { p, n, bs, b, st: !n ? 'habis' : n <= p.min ? 'rendah' : 'ok', dekat: b && hariKe(b.expiry) <= had, nk: jumlah(bs, x => x.qty * x.cost), nj: n * p.price }; };
+  const A0 = semuaP.map(info), A = A0.filter(x => o.tapis === 'semua' || (o.tapis === 'isu' ? x.st !== 'ok' || x.dekat : o.tapis === 'dekat' ? x.dekat : x.st === o.tapis));
+  const kump = {}; A.forEach(x => (kump[o.kump ? x.p.category || 'Lain-lain' : 'Semua produk'] ||= []).push(x)); Object.values(kump).forEach(l => l.sort((a, b) => a.p.name.localeCompare(b.p.name)));
+  const TT = { semua: 'Semua produk aktif', isu: 'Produk perlu tindakan', rendah: 'Stok rendah', habis: 'Stok habis', dekat: `Luput dalam ${had} hari` };
+  const ST = { ok: ['Ada', 'ok'], rendah: ['Rendah', 'am'], habis: ['Habis', 'ba'] }, kol = 6 + (o.kira ? 1 : 0) + (kos ? 2 : 0);
+  return h`<div class="a4 a4x inv st4">
+    <div class="a4x-band"><div class="a4x-brand"><span class="a4x-logo">${(t.nama || 'F').trim().charAt(0)}</span><div><b class="a4-nama">${t.nama}</b><div>${t.alamat}</div><div>Tel ${t.telefon}</div></div></div>
+      <div class="a4x-jenis"><span>${o.kira ? 'BORANG KIRAAN STOK' : 'LAPORAN STOK'}</span><b>${tunjukTkh(tkh())}</b><em>${TT[o.tapis]} · ${new Date().toTimeString().slice(0, 5)}</em></div></div>
+    <div class="st4-kpi"><div><span class="a4x-lbl">Produk</span><b>${A.length}</b><span class="a4x-kecil">daripada ${semuaP.length} aktif</span></div><div><span class="a4x-lbl">Unit</span><b>${jumlah(A, x => x.n)}</b></div>
+      <div class="am"><span class="a4x-lbl">Rendah</span><b>${A0.filter(x => x.st === 'rendah').length}</b></div><div class="ba"><span class="a4x-lbl">Habis</span><b>${A0.filter(x => x.st === 'habis').length}</b></div><div class="am"><span class="a4x-lbl">Luput ≤ ${had} hari</span><b>${A0.filter(x => x.dekat).length}</b></div>
+      ${kos ? h`<div class="nl"><span class="a4x-lbl">Nilai kos</span><b>${rm(jumlah(A, x => x.nk))}</b><span class="a4x-kecil">nilai jual ${rm(jumlah(A, x => x.nj))}</span></div>` : ''}</div>
+    <table class="a4-item a4x-item st4-t"><thead><tr><th>Produk</th><th>Lokasi</th><th>${o.batch ? 'Batch · luput · kuantiti' : 'Luput terdekat'}</th><th class="r">Min</th><th class="r">Baki</th><th>Status</th>${o.kira ? h`<th class="r">Kiraan fizikal</th>` : ''}${kos ? h`<th class="r">Kos seunit</th><th class="r">Nilai kos</th>` : ''}</tr></thead>
+      <tbody>${Object.entries(kump).sort(([a], [b]) => a.localeCompare(b)).map(([k, l]) => h`${o.kump ? h`<tr class="st4-kat"><td colspan="${kol}">${k} <span>${l.length} produk · ${jumlah(l, x => x.n)} unit${kos ? ' · ' + rm(jumlah(l, x => x.nk)) : ''}</span></td></tr>` : ''}
+        ${l.map(x => h`<tr><td><b>${x.p.name}</b><div class="a4x-kecil">${x.p.strength}${x.p.unit ? ' · ' + x.p.unit : ''}</div></td><td>${x.p.lokasi || '—'}</td>
+          <td>${o.batch ? x.bs.length ? x.bs.map(b => h`<div class="st4-b ${hariKe(b.expiry) <= had ? 'dk' : ''}"><span>${b.no}</span>${tunjukTkh(b.expiry)}<b>${b.qty}</b></div>`) : '—' : x.b ? h`<span class="${x.dekat ? 'st4-dk' : ''}">${tunjukTkh(x.b.expiry)}</span>${x.dekat ? h`<div class="a4x-kecil st4-dk">${hariKe(x.b.expiry)} hari</div>` : ''}` : '—'}</td>
+          <td class="r">${x.p.min}</td><td class="r"><b>${x.n}</b></td><td><span class="st4-tag ${ST[x.st][1]}">${ST[x.st][0]}</span>${x.dekat ? h` <span class="st4-tag am">Luput</span>` : ''}</td>${o.kira ? h`<td class="r"><span class="st4-isi"></span></td>` : ''}${kos ? h`<td class="r">${rm(x.p.cost || 0)}</td><td class="r">${rm(x.nk)}</td>` : ''}</tr>`)}`)}
+      ${A.length ? '' : h`<tr><td colspan="${kol}" style="text-align:center;color:#888">Tiada produk untuk tapisan ini</td></tr>`}</tbody></table>
+    ${o.kira ? h`<div class="a4-tt"><div><span></span>Dikira oleh</div><div><span></span>Disemak oleh</div><div><span></span>Tarikh & masa kiraan</div></div>` : h`<div class="a4-tt"><div><span></span>Disediakan oleh: ${S.user.name}</div><div><span></span>Disemak oleh (ahli farmasi)</div></div>`}
+    <div class="a4x-kaki"><span>${o.kira ? 'Rekod perbezaan melalui Stock Movement > Pelarasan.' : 'Baki mengikut sistem pada masa dicetak.'}</span><span>Dijana oleh komputer · ${tunjukMasa(Date.now())}</span></div></div>`;
 }
 function grnHtml(po, rc) {
   const t = tetapan(), sp = D.suppliers.get(po.supplierId) || {}, k = po.receipts.findIndex(x => x.id === rc.id), no = `GRN-${po.no}-${k + 1}`, kos = boleh('kos');
