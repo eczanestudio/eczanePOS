@@ -449,6 +449,14 @@ dialog:has(.ls-step) .badan{display:flex;flex-direction:column}dialog:has(.ls-st
 .ls-hasil{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;padding:.8rem 1rem;border-radius:14px;background:var(--latar)}.ls-hasil>div{display:grid}.ls-hasil b{font-size:1.25rem}.ls-hasil .sub{font-size:.75rem}
 .ls-anak{color:var(--dakwat-2);font-size:1.2rem}.ls-beza{margin-left:auto;text-align:right}
 .ls-hasil.naik{background:#ecf8e4}.ls-hasil.naik .ls-beza b{color:#3f8a17}.ls-hasil.turun{background:var(--bahaya-bg)}.ls-hasil.turun .ls-beza b{color:var(--bahaya)}.ls-hasil.salah{background:var(--bahaya-bg);color:var(--bahaya);font-weight:600}
+dialog:has(.grn-senarai) .badan{display:flex;flex-direction:column}dialog:has(.grn-senarai) .badan>*{flex:none}
+.grn-senarai{display:grid;gap:.6rem}
+.grn-kad{display:grid;gap:.6rem;padding:.85rem .95rem;border:1.5px solid var(--garis);border-radius:16px}.grn-kad.grn-x{background:var(--latar);opacity:.75}
+.grn-atas{display:flex;gap:.6rem;align-items:flex-start}.grn-atas .sub{font-size:.8rem}
+.grn-medan{display:grid;grid-template-columns:150px 1fr 1fr 130px;gap:.6rem}.grn-medan .f{margin:0}.grn-medan .f>span{font-size:.85rem;font-weight:600}
+.grn-step{display:grid;grid-template-columns:36px 1fr 36px;gap:.25rem;margin-top:.3rem}.grn-step .btn{padding:0;justify-content:center;height:42px}.grn-step input{text-align:center;font-weight:700;padding:.4rem 0}
+.grn-bawah{display:flex;justify-content:space-between;align-items:center;font-size:.85rem;padding-top:.45rem;border-top:1px dashed var(--garis)}
+@media(max-width:820px){.grn-medan{grid-template-columns:1fr 1fr}.grn-medan>.f:first-child,.grn-medan>.f:last-child{grid-column:1/-1}.grn-step{grid-template-columns:48px 1fr 48px}}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -1748,12 +1756,31 @@ async function terimaPO(id) {
   wajib('belian'); const po = D.purchases.get(id);
   const idx = po.lines.map((_, i) => i).filter(i => diterima(po, i) < po.lines[i].qty);
   const ok = await modal({
-    tajuk: `Terima barang: ${po.no}`, lebar: true, hantar: 'Terima barang',
-    badan: h`<div class="duo"><label class="f">No. invois atau DO<input name="invoice" required></label><label class="f">Tarikh invois<input type="date" name="invDate" max="${tkh()}" value="${tkh()}" required></label></div>
-      <p class="sub">Masukkan kuantiti sebenar yang sampai. Tukar kepada 0 bagi produk yang belum sampai.</p>
-      ${idx.map(i => { const l = po.lines[i], t = l.qty - diterima(po, i); return h`<fieldset class="terima"><legend>${l.name} ${l.strength} <span class="sub">belum diterima ${t} ${l.unit}</span></legend><div class="empat"><label class="f">Kuantiti<input name="q${i}" inputmode="numeric" value="${t}"></label><label class="f">No. batch<input name="b${i}"></label><label class="f">Tarikh luput<input type="date" name="e${i}" min="${tkh()}"></label><label class="f">Kos seunit (RM)<input name="c${i}" inputmode="decimal" value="${(l.cost / 100).toFixed(2)}"></label></div></fieldset>`; })}
-      <div>Nilai diterima: <b id="tj"></b></div>`,
-    sedia(f, d) { const k = () => { $('#tj', d).textContent = rm(jumlah(idx, i => (Number(f['q' + i].value) || 0) * Math.round((Number(f['c' + i].value) || 0) * 100))); }; d.addEventListener('input', k); k(); },
+    tajuk: 'Terima stok (GRN)', lebar: true, hantar: 'Terima barang',
+    badan: h`<div class="sb-kepala"><div class="grow"><b>${po.no} · ${namaP(po)}</b><span class="sub">${idx.length} produk belum diterima sepenuhnya</span></div><div class="sb-angka"><div><span class="sub">Nilai diterima</span><b id="tj">RM 0.00</b></div></div></div>
+      <div class="duo"><label class="f">No. invois atau DO<input name="invoice" required placeholder="Contoh: INV-20481"></label><label class="f">Tarikh invois<input type="date" name="invDate" max="${tkh()}" value="${tkh()}" required></label></div>
+      <div class="row" style="justify-content:space-between"><b>Barang diterima</b><span class="rf-cip" style="margin:0"><button type="button" class="btn kecil" data-isi="penuh">Semua penuh</button><button type="button" class="btn kecil" data-isi="kosong">Kosongkan</button></span></div>
+      <div class="grn-senarai">${idx.map(i => { const l = po.lines[i], t = l.qty - diterima(po, i), sd = diterima(po, i); return h`<div class="grn-kad" data-i="${i}" data-t="${t}">
+        <div class="grn-atas"><div class="grow"><b>${l.name}</b> <span class="sub">${l.strength}</span><span class="sub" style="display:block">Dipesan ${l.qty} · ${sd ? `sudah terima ${sd} · ` : ''}baki ${t} ${l.unit}</span></div><span class="tag" data-st></span></div>
+        <div class="grn-medan"><div class="f"><span>Kuantiti</span><div class="grn-step"><button type="button" class="btn" data-d="-1" aria-label="Kurang">−</button><input name="q${i}" inputmode="numeric" value="${t}" aria-label="Kuantiti ${l.name}"><button type="button" class="btn" data-d="1" aria-label="Tambah">+</button></div></div>
+          <label class="f">No. batch<input name="b${i}" placeholder="Contoh: A2301" autocomplete="off"></label><label class="f">Tarikh luput<input type="date" name="e${i}" min="${tkh()}"></label><label class="f">Kos seunit (RM)<input name="c${i}" inputmode="decimal" value="${(l.cost / 100).toFixed(2)}"></label></div>
+        <div class="grn-bawah"><span class="sub" data-sub></span><b data-jum></b></div></div>`; })}</div>
+      <p class="sub">Tukar kuantiti kepada 0 bagi produk yang belum sampai. Kos seunit baharu akan dikemas kini pada produk.</p>`,
+    sedia(f, d) {
+      const btn = $('footer .btn.utama', d);
+      const k = () => { let tot = 0, n = 0, siap = true;
+        d.querySelectorAll('.grn-kad').forEach(c => { const i = c.dataset.i, t = +c.dataset.t, q = Number(f['q' + i].value) || 0, kos = Math.round((Number(f['c' + i].value) || 0) * 100), ex = f['e' + i].value, hr = ex ? hariKe(ex) : null;
+          tot += q * kos; if (q) n++; const kurang = q && (!f['b' + i].value.trim() || !ex); if (kurang) siap = false;
+          const st = $('[data-st]', c); st.className = 'tag ' + (!q ? '' : q > t ? 'ba' : q < t ? 'am' : 'ok'); st.textContent = !q ? 'Belum sampai' : q > t ? 'Melebihi pesanan' : q < t ? 'Separa' : 'Penuh';
+          c.classList.toggle('grn-x', !q); $('[data-jum]', c).textContent = rm(q * kos);
+          $('[data-sub]', c).innerHTML = q ? (kurang ? '<span style="color:var(--bahaya)">Isi no. batch & tarikh luput</span>' : hr !== null && hr < 180 ? `<span style="color:#d9822b">Luput dalam ${hr} hari</span>` : `${q} × RM ${(kos / 100).toFixed(2)}`) : 'Tidak diterima kali ini'; });
+        $('#tj', d).textContent = rm(tot); btn.disabled = !n; btn.textContent = !n ? 'Tiada barang diterima' : `Terima ${n} produk · ${rm(tot)}`; btn.style.whiteSpace = 'nowrap'; btn.title = siap ? '' : 'Lengkapkan batch & tarikh luput'; };
+      d.addEventListener('input', k);
+      d.addEventListener('click', e => { const t = e.target.closest('[data-d],[data-isi]'); if (!t) return;
+        if (t.dataset.isi) d.querySelectorAll('.grn-kad').forEach(c => f['q' + c.dataset.i].value = t.dataset.isi === 'penuh' ? c.dataset.t : 0);
+        else { const c = t.closest('.grn-kad'), x = f['q' + c.dataset.i]; x.value = Math.max(0, (Number(x.value) || 0) + +t.dataset.d); } k(); });
+      k(); f.invoice.focus();
+    },
     async buat(f) {
       const p0 = salin(D.purchases.get(id)); if (!menungguPO(p0)) throw Error('Pesanan ini tidak lagi menunggu barang.');
       const inv = f.invoice.trim(); if (f.invDate > tkh()) throw Error('Tarikh invois tidak boleh pada masa hadapan.');
