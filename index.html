@@ -784,6 +784,11 @@ dialog:has(.tq-kepala) .badan{gap:.75rem}.tq-sebab{display:grid;grid-template-co
 .us-av{position:relative}.us-av i{position:absolute;right:-1px;bottom:-1px;width:13px;height:13px;border-radius:50%;background:#3fb950;border:2.5px solid #fff}
 .us-st{display:grid;grid-template-columns:1.5fr 1fr 1.2fr;gap:.4rem}.us-st b{white-space:nowrap}.us-tapis{margin-bottom:-.2rem}.us-st>div{display:grid;padding:.5rem .6rem;border-radius:10px;background:var(--latar)}.us-st .sub{font-size:.7rem}.us-st b{font-size:.92rem}
 @media(max-width:820px){.us-tapis{flex-wrap:nowrap;overflow-x:auto}.us-tapis .cip{flex:none;white-space:nowrap}}
+.up-atas{display:flex;gap:.8rem;align-items:flex-end}.up-av{width:52px;height:52px;font-size:1.05rem;flex:none;margin-bottom:2px}
+.up-peranan{display:grid;grid-template-columns:repeat(3,1fr);gap:.45rem}.up-peranan label{display:grid;gap:.15rem;padding:.65rem .7rem;border:1.5px solid var(--garis);border-radius:12px;cursor:pointer;position:relative}.up-peranan input{position:absolute;opacity:0}.up-peranan .sub{font-size:.72rem}.up-peranan label:has(:checked){border-color:var(--teal);background:#f4f3ff;box-shadow:0 0 0 3px #6c5ce722}.up-dot{width:12px;height:12px;border-radius:50%}
+.up-pin{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}.up-pin input{letter-spacing:.4em;font-size:1.1rem}.up-pinst{margin-top:-.5rem;font-size:.78rem}.up-pinst.ok{color:#2f7d14}.up-pinst.ba{color:var(--bahaya)}.up-pinst.am{color:#a06a00}
+.pe-cek .sub{display:block;font-size:.76rem}
+@media(max-width:600px){.up-peranan{grid-template-columns:1fr}}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -3032,10 +3037,27 @@ const A = {
   },
   async borangPengguna(id) {
     wajib('pengguna'); const u = D.users.get(id);
-    const r = await modal({ tajuk: u ? 'Edit pengguna' : 'Pengguna baharu', badan: h`<label class="f">Nama<input name="name" value="${u?.name}" required></label><label class="f">Peranan<select name="role">${Object.entries(PERANAN).map(([k, t]) => h`<option value="${k}" ${u?.role === k ? new Raw('selected') : ''}>${t}</option>`)}</select></label>
-      <label class="f">${u ? 'PIN baharu (biarkan kosong untuk kekalkan)' : 'PIN, 4 digit (unik bagi setiap pengguna)'}<input name="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" ${u ? '' : new Raw('required')}></label>
-      <label class="c"><input type="checkbox" name="pharmacist" ${u?.pharmacist ? new Raw('checked') : ''}>Ahli farmasi berdaftar</label><label class="f">No. pendaftaran ahli farmasi<input name="regNo" value="${u?.regNo}"></label><label class="c"><input type="checkbox" name="active" ${!u || u.active ? new Raw('checked') : ''}>Akaun aktif</label>`, async buat(f) {
-      const n = { ...(u || { id: uid() }), name: f.name.trim(), role: f.role, pharmacist: !!f.pharmacist, regNo: f.regNo.trim(), active: !!f.active };
+    const AV = { staf: '#8fe3d8', manager: '#b9b1fb', owner: '#c8f03c' }, RD = { staf: 'Jualan di kaunter, syif & semak stok', manager: 'Tambah: stok, belian, laporan & kelulusan', owner: 'Akses penuh termasuk kos, pengguna & tetapan' };
+    const lemah = p => /^(\d)\1{3}$/.test(p) || '0123456789'.includes(p) || '9876543210'.includes(p) || ['1212', '2580', '0000'].includes(p);
+    const r = await modal({ tajuk: u ? 'Edit pengguna' : 'Tambah pengguna', hantar: u ? 'Simpan' : 'Tambah pengguna', badan: h`<div class="up-atas"><span class="avatar up-av" id="upAv" style="background:${AV[u?.role || 'staf']}">${u ? inisial(u.name) : '?'}</span><label class="f grow">Nama penuh<input name="name" value="${u?.name}" required autocomplete="off" placeholder="Contoh: Nurul Aina"></label></div>
+      <div class="f"><span>Peranan</span><div class="up-peranan">${Object.entries(PERANAN).map(([k, t]) => h`<label><input type="radio" name="role" value="${k}" ${(u?.role || 'staf') === k ? new Raw('checked') : ''}><span class="up-dot" style="background:${AV[k]}"></span><b>${t}</b><span class="sub">${AKSES[k].filter(x => x !== 'backoffice').length} kebenaran · ${RD[k]}</span></label>`)}</div></div>
+      <div class="up-pin"><label class="f">${u ? 'PIN baharu' : 'PIN 4 digit'}<input name="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" placeholder="${u ? 'Kosongkan untuk kekal' : '••••'}" ${u ? '' : new Raw('required')}></label><label class="f">Sahkan PIN<input name="pin2" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" placeholder="••••"></label></div>
+      <p class="sub up-pinst" id="upPs">${u ? 'Kosongkan jika tidak mahu tukar PIN.' : 'PIN mesti unik bagi setiap pengguna.'}</p>
+      <label class="pe-cek"><input type="checkbox" name="pharmacist" ${u?.pharmacist ? new Raw('checked') : ''}><span><b>Ahli farmasi berdaftar</b><span class="sub">Boleh meluluskan jualan racun B dan C</span></span></label>
+      <label class="f" id="upReg" ${u?.pharmacist ? '' : new Raw('hidden')}>No. pendaftaran ahli farmasi<input name="regNo" value="${u?.regNo}" placeholder="Contoh: PRP-12345"></label>
+      <label class="pe-cek"><input type="checkbox" name="active" ${!u || u.active ? new Raw('checked') : ''} ${u?.id === S.user.id ? new Raw('disabled') : ''}><span><b>Akaun aktif</b><span class="sub">${u?.id === S.user.id ? 'Anda tidak boleh menyahaktifkan akaun sendiri' : 'Akaun tidak aktif tidak boleh log masuk'}</span></span></label>`,
+      sedia(f, d) { const btn = $('footer .btn.utama', d), u2 = () => { const n = f.name.value.trim(), p = f.pin.value, p2 = f.pin2.value, ps = $('#upPs', f);
+          $('#upAv', f).textContent = n ? inisial(n) : '?'; $('#upAv', f).style.background = AV[f.role.value]; $('#upReg', f).hidden = !f.pharmacist.checked;
+          let m = u ? 'Kosongkan jika tidak mahu tukar PIN.' : 'PIN mesti unik bagi setiap pengguna.', bad = false, kls = '';
+          if (p && !/^\d{1,4}$/.test(p)) { m = 'PIN hanya nombor.'; bad = true; kls = 'ba'; } else if (p && p.length < 4) { m = `${4 - p.length} digit lagi`; bad = true; } else if (p && lemah(p)) { m = 'PIN mudah diteka (berulang atau berturutan). Disyorkan pilih lain.'; kls = 'am'; }
+          else if (p && p2 && p !== p2) { m = 'PIN pengesahan tidak sama.'; bad = true; kls = 'ba'; } else if (p && p2.length < 4) { m = 'Masukkan PIN sekali lagi untuk sahkan.'; bad = true; } else if (p) { m = '✓ PIN sepadan'; kls = 'ok'; }
+          ps.textContent = m; ps.className = 'sub up-pinst ' + kls; if (!u && !p) bad = true;
+          btn.disabled = !n || bad || (f.pharmacist.checked && !f.regNo.value.trim()); btn.textContent = !n ? 'Isi nama' : f.pharmacist.checked && !f.regNo.value.trim() ? 'Isi no. pendaftaran' : u ? 'Simpan' : `Tambah ${PERANAN[f.role.value].toLowerCase()}`; };
+        f.addEventListener('input', u2); f.addEventListener('change', u2); u2(); setTimeout(() => f.name.focus()); },
+      async buat(f) {
+      if (f.pin && f.pin !== f.pin2) throw Error('PIN pengesahan tidak sama.');
+      const n = { ...(u || { id: uid() }), name: f.name.trim(), role: f.role, pharmacist: !!f.pharmacist, regNo: f.pharmacist ? f.regNo.trim() : '', active: u?.id === S.user.id ? true : !!f.active };
+      if (semua('users').some(x => x.id !== n.id && x.name.trim().toLowerCase() === n.name.toLowerCase())) throw Error('Nama ini sudah digunakan oleh pengguna lain.');
       if (n.pharmacist && !n.regNo) throw Error('Masukkan no. pendaftaran ahli farmasi.');
       if (f.pin) { await setPin(n, f.pin); delete n.demoPin; }
       if (![...semua('users').filter(x => x.id !== n.id), n].some(x => x.role === 'owner' && x.active)) throw Error('Sekurang-kurangnya satu akaun owner mesti aktif.');
