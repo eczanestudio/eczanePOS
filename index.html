@@ -747,6 +747,9 @@ dialog:has(.tq-kepala) .badan{gap:.75rem}.tq-sebab{display:grid;grid-template-co
 .rb2-ubah{display:grid;gap:.3rem;padding:.7rem .85rem;border-radius:12px;background:#f4f3ff;border:1.5px solid #dcd8ff;font-size:.84rem}.rb2-ubah>div{display:grid;grid-template-columns:110px auto auto 1fr;gap:.45rem;align-items:baseline}.rb2-ubah s{color:var(--dakwat-2)}.rb2-ubah>div>span:nth-child(3){color:var(--teal)}
 .rb2-edit{display:flex;gap:.6rem;align-items:center;padding-top:.7rem;border-top:1px dashed var(--garis);font-size:.8rem}
 @media(max-width:600px){.rb2-ubah>div{grid-template-columns:1fr auto auto}.rb2-ubah>div>.sub{grid-column:1/-1}.rb2-edit{flex-wrap:wrap}}
+.pd-kad{display:flex;gap:.75rem;align-items:center;padding:.8rem .9rem;border-radius:14px;border:1.5px solid var(--garis)}.pd-kad .sub{display:block;font-size:.78rem}.pd-rm{font-size:1.15rem;color:var(--bahaya);white-space:nowrap}
+.pd-kesan{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}.pd-kesan>div{padding:.6rem .75rem;border-radius:12px;background:var(--latar)}.pd-kesan .sub{display:block;font-size:.74rem}
+@media(max-width:600px){.pd-kesan{grid-template-columns:1fr}.pd-kad{flex-wrap:wrap}}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -2372,9 +2375,24 @@ const A = {
     if (r) { S.bb = r; toast('Perbelanjaan disimpan.'); lukisLaman(); }
   },
   async padamBelanja(id) {
-    wajib('belanja'); const e = D.expenses.get(id);
-    if (!await sahkan('Padam perbelanjaan?', `${e.desc} (${rm(e.amount)}) akan dibuang daripada laporan. Rekod kekal dalam log audit.${e.drawer ? ' Tunai yang sudah dikeluarkan dari laci tidak dipulangkan secara automatik.' : ''}`, 'Padam', true)) return;
-    await DB.commit([['expenses', { ...e, voidedAt: Date.now(), voidedBy: S.user.name }], audit('Padam perbelanjaan', `${e.desc}, ${rm(e.amount)}`)]);
+    wajib('belanja'); const e = D.expenses.get(id), k = KAT_BELANJA[e.category], sy = syifBuka(), bln = e.date.slice(0, 7);
+    const jB = jumlah(semua('expenses').filter(x => !x.voidedAt && x.date.startsWith(bln)), x => x.amount), lagiLaci = e.drawer && sy && sy.cash.some(c => c.amount === -e.amount && c.reason === 'Perbelanjaan: ' + e.desc);
+    const SEBAB = ['Rekod berganda', 'Salah amaun atau butiran', 'Bukan perbelanjaan kedai', 'Dibatalkan / dipulangkan', 'Lain-lain'];
+    const r = await modal({ tajuk: 'Padam perbelanjaan', hantar: 'Padam', bahaya: true,
+      badan: h`<div class="pd-kad"><span class="bj-kik" style="background:${k[1]}1f;color:${k[1]}">${ikon('belanja')}</span><div class="grow"><b>${e.desc}</b><span class="sub">${k[0]} · ${KAEDAH_BELANJA[e.method]} · ${tunjukTkh(e.date)}${e.ref ? ' · Ruj. ' + e.ref : ''}</span><span class="sub">Direkod oleh ${e.by}</span></div><b class="pd-rm">${rm(e.amount)}</b></div>
+        <div class="pd-kesan"><div><span class="sub">Jumlah belanja ${BULAN[+bln.slice(5) - 1]}</span><b>${rm(jB)} → ${rm(jB - e.amount)}</b></div><div><span class="sub">Untung bersih anggaran</span><b class="bj-hijau">+${rm(e.amount)}</b></div></div>
+        <div class="f"><span>Sebab dipadam</span><div class="dk-sebab">${SEBAB.map((t, i) => h`<label><input type="radio" name="sebab" value="${t}" ${i ? '' : new Raw('checked')}>${t}</label>`)}</div></div>
+        <label class="f">Catatan (pilihan)<input name="nota" placeholder="Contoh: sudah direkod pada 20/12"></label>
+        ${e.drawer ? lagiLaci ? h`<label class="pe-cek"><input type="checkbox" name="pulang" checked><span><b>Pulangkan ${rm(e.amount)} ke laci syif semasa</b><span class="sub">Tunai dimasukkan semula sebagai tunai masuk dalam syif ini.</span></span></label>`
+          : h`<div class="nota">Rekod ini dibayar dari laci syif yang sudah ditutup. Tunai tidak dipulangkan secara automatik.</div>` : ''}
+        <p class="sub" style="font-size:.78rem">Rekod dibuang daripada laporan tetapi kekal dalam log audit.</p>`,
+      sedia(f, d) { const btn = $('footer .btn.bahaya, footer .btn.utama', d), u = () => { btn.textContent = `Padam ${rm(e.amount)}${f.pulang?.checked ? ' & pulang ke laci' : ''}`; }; f.addEventListener('change', u); u(); },
+      async buat(f) {
+        const sebab = f.sebab + (f.nota.trim() ? ': ' + f.nota.trim() : ''), ops = [['expenses', { ...e, voidedAt: Date.now(), voidedBy: S.user.name, voidReason: sebab }], audit('Padam perbelanjaan', `${e.desc}, ${rm(e.amount)} (${sebab})`)];
+        if (f.pulang) { const s2 = salin(syifBuka()); s2.cash.push({ at: Date.now(), amount: e.amount, reason: 'Batal perbelanjaan: ' + e.desc, by: S.user.name }); ops.push(['shifts', s2]); }
+        await DB.commit(ops); return true;
+      } });
+    if (!r) return;
     toast('Perbelanjaan dipadam.'); lukisLaman();
   },
   akTapis: id => { S.ak = id; lukisLaman(); },
