@@ -407,6 +407,15 @@ dialog:has(.bt-amaran) footer .btn.bahaya{background:var(--bahaya);color:#fff;bo
 .tg-sej{display:grid;gap:.4rem;padding:.8rem 1rem;border-radius:14px;background:var(--latar);font-size:.88rem}.tg-sej>.sub{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;font-weight:700}.tg-sej .row{flex-wrap:nowrap}.tg-sej .merah{color:var(--bahaya)}.tg-sej .hijau{color:#3f8a17}
 dialog footer .btn.utama.bahaya{background:var(--bahaya);border-color:var(--bahaya)}
 @media(max-width:820px){.tg-pantas{grid-template-columns:repeat(5,1fr)}}
+.bh-item{display:grid;gap:.4rem;padding:.8rem 1rem;border-radius:14px;background:var(--latar);font-size:.9rem;max-height:200px;overflow:auto}.bh-item .row{flex-wrap:nowrap}
+dialog:has(.bh-item) .badan,dialog:has(.bh-senarai) .badan{display:flex;flex-direction:column}dialog:has(.bh-item) .badan>*,dialog:has(.bh-senarai) .badan>*{flex:none}
+.bh-senarai{display:grid;gap:.6rem}
+.bh-kad{display:grid;gap:.55rem;padding:.85rem;border:1.5px solid var(--garis);border-radius:16px}.bh-kad:hover{border-color:#b9b1fb}
+.bh-atas{display:flex;gap:.7rem;align-items:center}.bh-atas .avatar{width:40px;height:40px;font-size:.85rem;flex:none}.bh-atas .avatar svg{width:20px;height:20px}.bh-atas .sub{display:block;font-size:.8rem}.bh-atas .merah{color:var(--bahaya);font-weight:600}
+.bh-jum{font-size:1.15rem;color:var(--teal)}
+.bh-prod{display:flex;flex-wrap:wrap;gap:.3rem}.bh-prod .tag{background:var(--latar);color:var(--dakwat);font-weight:500}
+.bh-nota{font-size:.85rem;color:var(--dakwat-2);font-style:italic;padding-left:.6rem;border-left:3px solid #ffc14d}
+.bh-aksi{display:flex;justify-content:flex-end;gap:.4rem}.bh-aksi .btn.bahaya{background:var(--bahaya);color:#fff;border-color:var(--bahaya)}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -1832,22 +1841,39 @@ const A = {
   },
   async tahan() {
     if (!S.troli.items.length) return toast('Tiada item untuk ditahan.', true);
-    const ok = await modal({ tajuk: 'Tahan bil', hantar: 'Tahan bil', badan: h`<label class="f">Nota (pilihan)<input name="nota" placeholder="Contoh: pelanggan ambil dompet"></label>`, async buat(f) { await DB.commit([rekodTahan(f.nota.trim())]); return true; } });
+    const t = S.troli, k = kira(), c = D.customers.get(t.customerId);
+    const ok = await modal({ tajuk: 'Tahan bil', hantar: `Tahan bil · ${rm(k.total)}`,
+      badan: h`<div class="bs-kepala"><span class="lam">${ikon('jam')}</span><div><b>${c?.name || 'Pelanggan biasa'}</b><span class="sub">${t.items.length} item · ${jumlah(t.items, i => i.qty)} unit · ${rm(k.total)}</span></div></div>
+        <div class="bh-item">${t.items.map(i => { const p = D.products.get(i.productId); return h`<div class="row"><span class="grow">${p.name} <span class="sub">× ${i.qty}</span></span><span class="num">${rm(p.price * i.qty)}</span></div>`; })}</div>
+        <div><b>Nota (pilihan)</b><div class="rf-cip">${['Pelanggan ambil dompet', 'Tunggu ahli farmasi', 'Tambah item lagi', 'Pelanggan buat panggilan'].map(x => h`<button type="button" class="btn kecil" data-sebab="${x}">${x}</button>`)}</div><input name="nota" placeholder="Pilih di atas atau tulis nota" aria-label="Nota"></div>
+        <p class="sub">Bil disimpan dan troli dikosongkan untuk pelanggan seterusnya. Buka semula melalui butang Ditahan.</p>`,
+      sedia(f) { f.addEventListener('click', e => { const sb = e.target.closest('[data-sebab]'); if (sb) { f.nota.value = sb.dataset.sebab; f.querySelectorAll('[data-sebab]').forEach(x => x.classList.toggle('pilih', x === sb)); } }); },
+      async buat(f) { await DB.commit([rekodTahan(f.nota.trim())]); return true; } });
     if (ok) { S.troli = trolibaru(); lukisTroli(); toast('Bil ditahan.'); }
   },
   async senaraiTahan() {
+    const umur = t => { const m = Math.floor((Date.now() - t) / 60000); return m < 1 ? 'baru sahaja' : m < 60 ? `${m} min lalu` : m < 1440 ? `${Math.floor(m / 60)} jam lalu` : `${Math.floor(m / 1440)} hari lalu`; };
+    const sibuk = S.troli.items.length;
     await modal({
-      tajuk: 'Bil ditahan', hantar: '', batal: 'Tutup', badan: D.held.size ? h`${semua('held').sort((a, b) => b.at - a.at).map(x => h`<div class="row"><div class="grow"><b>${D.customers.get(x.troli.customerId)?.name || 'Tanpa nama'}</b>, ${x.troli.items.length} produk<div class="sub">${tunjukMasa(x.at)} oleh ${x.by}. ${x.nota}</div></div><button type="button" class="btn kecil" data-buang="${x.id}">Padam</button><button type="button" class="btn kecil utama" data-buka="${x.id}">Buka</button></div>`)}` : h`<p class="sub">Tiada bil ditahan.</p>`,
+      tajuk: `Bil ditahan${D.held.size ? ` (${D.held.size})` : ''}`, hantar: '', batal: 'Tutup',
+      badan: D.held.size ? h`${sibuk ? h`<div class="nota">Troli semasa ada item. Selesaikan atau tahan bil semasa sebelum menyambung bil lain.</div>` : ''}<div class="bh-senarai">${semua('held').sort((a, b) => b.at - a.at).map(x => {
+          const c = D.customers.get(x.troli.customerId), ps = x.troli.items.map(i => [D.products.get(i.productId), i.qty]).filter(([p]) => p), tot = jumlah(ps, ([p, q]) => p.price * q), lama = Date.now() - x.at > 3600000;
+          return h`<div class="bh-kad"><div class="bh-atas"><span class="avatar">${c ? inisial(c.name) : ikon('orang')}</span><div class="grow"><b>${c?.name || 'Pelanggan biasa'}</b><span class="sub">${x.by} · <span class="${lama ? 'merah' : ''}">${umur(x.at)}</span></span></div><b class="bh-jum">${rm(tot)}</b></div>
+            <div class="bh-prod">${ps.slice(0, 3).map(([p, q]) => h`<span class="tag">${p.name} × ${q}</span>`)}${ps.length > 3 ? h`<span class="tag">+${ps.length - 3} lagi</span>` : ''}</div>
+            ${x.nota ? h`<div class="bh-nota">“${x.nota}”</div>` : ''}
+            <div class="bh-aksi"><button type="button" class="btn kecil" data-buang="${x.id}">Padam</button><button type="button" class="btn kecil utama" data-buka="${x.id}" ${sibuk ? new Raw('disabled') : ''}>Sambung bil</button></div></div>`; })}</div>`
+        : h`<div class="troli-kosong"><span class="lam">${ikon('jam')}</span><h3>Tiada bil ditahan</h3><p class="sub">Tekan Tahan (F8) dalam troli untuk menyimpan bil sementara.</p></div>`,
       sedia(f, d, papar) {
         d.addEventListener('click', async e => {
-          const { buka, buang } = e.target.dataset; if (!buka && !buang) return;
+          const bt = e.target.closest('[data-buka],[data-buang]'); if (!bt) return; const { buka, buang } = bt.dataset;
           if (buka && S.troli.items.length) return papar('Selesaikan atau tahan bil semasa dahulu.');
           const x = D.held.get(buka || buang); if (!x) return;
+          if (buang) { if (bt.dataset.sah !== '1') { bt.dataset.sah = '1'; bt.textContent = 'Sahkan padam'; bt.classList.add('bahaya'); return; } }
           try { await DB.commit([['held', null, x.id], ...(buang ? [audit('Padam bil ditahan', `${x.troli.items.length} produk`)] : [])]); } catch (err) { return papar(err.message); }
           if (buka) S.troli = x.troli; d.close();
         });
       }
-    }); lukisTroli();
+    }); lukisTroli(); if (S.laman === 'jualan') lukisGrid?.();
   },
   lihatJualan: id => paparResit(D.sales.get(id)),
   async bukaSyif() {
