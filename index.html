@@ -660,6 +660,14 @@ dialog:has(.kp-kepala) .badan{display:flex;flex-direction:column;gap:.8rem}dialo
 .rb-butir{display:grid;gap:.3rem;padding:.7rem .9rem;border-radius:12px;background:var(--latar);font-size:.88rem}.rb-butir .row{justify-content:space-between}.rb-aksi{margin:0!important}.rb-lagi{width:100%}
 .rb-pratonton{display:grid;gap:.4rem;padding:.8rem;border-radius:14px;background:#e9e8f1}.rb-pratonton>.sub{font-size:.72rem;text-transform:uppercase;letter-spacing:.04em}.rb-kertas{background:#fff;border-radius:4px;box-shadow:0 4px 14px #0002;overflow:auto;max-height:420px}.rb-kertas .resit{width:auto;font-size:11px}.rb-kertas .row{display:flex;justify-content:space-between;gap:.5rem}.rb-kertas .row>:last-child{text-align:right}
 @media(max-width:760px){.rb-grid{grid-template-columns:1fr}.rb-pratonton{order:2}}
+dialog:has(.sb-kepala) .badan{display:flex;flex-direction:column;gap:.75rem}dialog:has(.sb-kepala) .badan>*{flex:none}
+.sb-kepala{display:flex;gap:.8rem;align-items:flex-start;padding:.9rem 1rem;border-radius:14px;color:#fff;background:radial-gradient(90% 120% at 100% 0,#2c2770 0,var(--botol) 70%)}.sb-kepala .sub{color:#b4b2d3;font-size:.8rem}.sb-kepala b{display:block;font-size:1.5rem;color:#c8f03c}.sb-kepala b span{font-size:.9rem;color:#b4b2d3;font-weight:500}.sb-bar{margin-top:.45rem}
+.sb-stat{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem}.sb-stat>div{padding:.55rem .7rem;border-radius:10px;background:var(--latar)}.sb-stat .sub{display:block;font-size:.72rem}.sb-stat b{font-size:1.02rem}
+.sb-kd{display:flex;flex-wrap:wrap;gap:.35rem}.sb-kd span{font-size:.78rem;padding:.2rem .6rem;border-radius:99px;border:1px solid var(--garis)}
+.sb-garis{list-style:none;margin:0;padding:0;display:grid}.sb-garis li{position:relative;display:flex;gap:.7rem;padding:.55rem 0 .7rem}.sb-garis li:not(:last-child)::before{content:'';position:absolute;left:14px;top:34px;bottom:-4px;width:2px;background:var(--garis)}
+.sb-garis li>i{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--latar);color:var(--dakwat-2)}.sb-garis li>i svg{width:15px;height:15px}.sb-garis .bayar>i{background:#e3f8d2;color:#2f6a1a}.sb-garis .bayar.lewat>i{background:#fff0d2;color:#8a4b00}.sb-garis .lewat:not(.bayar)>i{background:#fde7e4;color:#b3261e}.sb-garis .akan>i{background:#efedff;color:var(--teal)}
+.sb-garis .grow{display:grid;gap:.1rem;min-width:0}.sb-garis .row{justify-content:space-between;gap:.5rem}.sb-garis .sub{font-size:.78rem}.sb-baki{text-align:right;font-size:.85rem;font-weight:700;white-space:nowrap}.sb-baki .sub{display:block;font-weight:400;font-size:.68rem}
+.sb-garis .btn.kecil svg{width:14px;height:14px}.sb-bayar{width:100%}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -3112,9 +3120,9 @@ Object.assign(A, {
         <div class="dl-tindak"><div class="dl-sek">${bt('cetak', 'Cetak / PDF')}${tel ? h`<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${tel}?text=${encodeURIComponent(wa)}">WhatsApp</a>` : ''}${inv && c ? bt('penyata', 'Penyata') : ''}
             ${!inv && ['draf', 'dihantar', 'luput'].includes(st) ? h`${bt('edit', 'Edit')}${st === 'draf' ? bt('hantar', 'Tandakan dihantar') : ''}${bt('tolak', 'Ditolak', 'bahaya')}` : ''}${inv && d.status !== 'batal' && !dokBayar(d) ? bt('batal', 'Batalkan', 'bahaya') : ''}</div>
           <div class="dl-utama">${!inv && ['draf', 'dihantar', 'luput'].includes(st) ? h`${bt('pos', 'Jual di POS')}${bt('invois', 'Tukar ke invois', 'utama')}` : ''}${inv && d.status !== 'batal' && dokBaki(d) > 0 ? bt('bayar', `Terima bayaran · ${rm(dokBaki(d))}`, 'utama') : ''}${d.invId ? h`<button type="button" class="btn" data-dk="keinv">Buka ${d.invNo}</button>` : ''}${d.fromId ? h`<button type="button" class="btn" data-dk="keq">Buka ${d.fromNo}</button>` : ''}</div></div>
-        ${inv && d.payments.length ? h`<div class="dl-bayaran"><b>Sejarah bayaran</b>${d.payments.map((p, i) => h`<div class="dl-byr"><span class="dl-titik">${ikon('semak')}</span><div class="grow"><b>${rm(p.amount)}</b> · ${KAEDAH[p.method]}${p.ref ? h` <span class="sub">· ${p.ref}</span>` : ''}<span class="sub">${tunjukMasa(p.at)} · oleh ${p.by}</span></div><button type="button" class="btn kecil" data-resitb="${i}">Resit</button></div>`)}</div>` : ''}
+        ${inv && d.payments.length ? h`<div class="dl-bayaran"><div class="row" style="justify-content:space-between"><b>Sejarah bayaran</b><button type="button" class="btn kecil" data-sjb>Lihat penuh (${d.payments.length})</button></div>${d.payments.slice(-2).reverse().map(p => h`<div class="dl-byr"><span class="dl-titik">${ikon('semak')}</span><div class="grow"><b>${rm(p.amount)}</b> · ${KAEDAH[p.method]}${p.ref ? h` <span class="sub">· ${p.ref}</span>` : ''}<span class="sub">${tunjukMasa(p.at)} · oleh ${p.by}</span></div><button type="button" class="btn kecil" data-resitb="${d.payments.indexOf(p)}">Resit</button></div>`)}</div>` : ''}
         <div class="dk-kertas">${dokHtml(d)}</div></div>`,
-      sedia(f, dl) { dl.addEventListener('click', async e => { const rb = e.target.closest('[data-resitb]'); if (rb) return A.resitBayaran(d.id, d.payments[+rb.dataset.resitb].id); const k = e.target.closest('[data-dk]')?.dataset.dk; if (!k) return;
+      sedia(f, dl) { dl.addEventListener('click', async e => { if (e.target.closest('[data-sjb]')) return A.sejarahBayar(d.id); const rb = e.target.closest('[data-resitb]'); if (rb) return A.resitBayaran(d.id, d.payments[+rb.dataset.resitb].id); const k = e.target.closest('[data-dk]')?.dataset.dk; if (!k) return;
         if (k === 'cetak') return cetakA4(dokHtml(d));
         if (k === 'keinv' || k === 'keq') { dl.close(); return A.lihatDok(k === 'keinv' ? d.invId : d.fromId); }
         if (k === 'penyata') { dl.close(); return A.penyata(d.customerId); }
@@ -3198,6 +3206,25 @@ Object.assign(A, {
           ${lepas && baru ? h`<button type="button" class="btn rb-lagi" data-rblagi>Terima bayaran seterusnya · baki ${rm(lepas)}</button>` : ''}</div>
         <div class="rb-pratonton"><span class="sub">Pratonton resit 80mm</span><div class="rb-kertas">${htmlBayarInv(d, p)}</div></div></div>`,
       sedia(f, dl) { dl.addEventListener('click', e => { if (e.target.closest('[data-rbcetak]')) resitBayarInv(d, p); if (e.target.closest('[data-rblagi]')) { dl.close(); setTimeout(() => A.bayarInvois(id)); } }); } });
+  },
+  async sejarahBayar(id) {
+    const d = D.docs.get(id), ps = [...d.payments].sort((a, b) => a.at - b.at), dib = jumlah(ps, p => p.amount), bk = dokBaki(d), st = dokStatus(d);
+    const mula = new Date(d.date + 'T00:00').getTime(), due = d.dueDate ? new Date(d.dueDate + 'T23:59').getTime() : 0, hr = t => Math.max(0, Math.floor((t - mula) / 864e5));
+    const kd = {}; ps.forEach(p => kd[p.method] = (kd[p.method] || 0) + p.amount);
+    let jalan = d.total; const ev = [{ jenis: 'mula', at: mula, t: 'Invois dikeluarkan', s: `oleh ${d.by} · tempoh ${d.dueDate ? tunjukTkh(d.dueDate) : 'tunai'}`, baki: d.total }];
+    ps.forEach((p, i) => { jalan -= p.amount; ev.push({ jenis: 'bayar', at: p.at, p, i: d.payments.indexOf(p), n: i + 1, baki: Math.max(0, jalan), lewat: due && p.at > due }); });
+    if (due && bk > 0) ev.push({ jenis: Date.now() > due ? 'lewat' : 'akan', at: due, t: Date.now() > due ? `Lewat ${-hariKe(d.dueDate)} hari` : `Tarikh akhir · ${hariKe(d.dueDate)} hari lagi`, s: `Baki ${rm(bk)} belum dibayar`, baki: bk });
+    ev.sort((a, b) => a.at - b.at);
+    const purata = ps.length ? Math.round(jumlah(ps, p => hr(p.at)) / ps.length) : 0;
+    await modal({ tajuk: `Sejarah bayaran ${d.no}`, hantar: '', batal: 'Tutup',
+      badan: h`<div class="sb-kepala"><div class="grow"><span class="sub">${d.cust.company || d.cust.name}</span><b>${rm(dib)} <span>/ ${rm(d.total)}</span></b><div class="bi-bar sb-bar"><span style="width:${Math.min(100, dib / d.total * 100)}%"></span></div></div>${tagDok(d)}</div>
+        <div class="sb-stat"><div><span class="sub">Bayaran</span><b>${ps.length}×</b></div><div><span class="sub">Baki</span><b class="${bk ? 'dk-merah' : ''}">${bk ? rm(bk) : 'Lunas'}</b></div><div><span class="sub">Purata masa bayar</span><b>${purata} hari</b></div></div>
+        ${Object.keys(kd).length > 1 ? h`<div class="sb-kd">${Object.entries(kd).map(([k, v]) => h`<span>${KAEDAH[k]} <b>${rm(v)}</b></span>`)}</div>` : ''}
+        <ol class="sb-garis">${ev.map(e => e.jenis === 'bayar' ? h`<li class="bayar ${e.lewat ? 'lewat' : ''}"><i>${ikon('semak')}</i><div class="grow"><div class="row"><b>Bayaran ${e.n} · ${rm(e.p.amount)}</b><button type="button" class="btn kecil" data-resitb="${e.i}">${ikon('resit')}Resit</button></div>
+            <span class="sub">${tunjukMasa(e.p.at)} · ${KAEDAH[e.p.method]}${e.p.ref ? ' · ' + e.p.ref : ''} · oleh ${e.p.by}</span><span class="sub">${hr(e.p.at) ? `${hr(e.p.at)} hari selepas invois` : "Hari yang sama"}${e.lewat ? ' · selepas tarikh akhir' : ''}${e.p.change ? ` · tunai ${rm(e.p.received)}, baki ${rm(e.p.change)}` : ''}</span></div><span class="sb-baki"><span class="sub">baki</span>${e.baki ? rm(e.baki) : 'Lunas'}</span></li>`
+          : h`<li class="${e.jenis}"><i>${ikon(e.jenis === 'mula' ? 'po' : 'kalendar')}</i><div class="grow"><b>${e.t}</b><span class="sub">${e.jenis === 'mula' ? tunjukTkh(d.date) + ' · ' : ''}${e.s}</span></div><span class="sb-baki"><span class="sub">baki</span>${rm(e.baki)}</span></li>`)}</ol>
+        ${bk && st !== 'batal' ? h`<button type="button" class="btn utama sb-bayar" data-sbbayar>Terima bayaran · baki ${rm(bk)}</button>` : ''}`,
+      sedia(f, dl) { dl.addEventListener('click', e => { const rb = e.target.closest('[data-resitb]'); if (rb) A.resitBayaran(id, d.payments[+rb.dataset.resitb].id); if (e.target.closest('[data-sbbayar]')) { dl.close(); setTimeout(() => A.bayarInvois(id)); } }); } });
   },
   async batalInvois(id) {
     const d = D.docs.get(id); if (dokBayar(d)) return toast('Invois yang sudah ada bayaran tidak boleh dibatalkan.', true);
