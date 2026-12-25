@@ -257,6 +257,10 @@ table.tx th{background:#f8f9fc;padding-block:.7rem}table.tx td{padding-block:.7r
 .pratonton .t{text-align:center}.pratonton .l{display:flex;justify-content:space-between;gap:.5rem}.pratonton hr{border:0;border-top:1px dashed #9aa0b5;margin:.5rem 0}
 .bahaya-zon{border-color:#f3c3bf}
 @media(max-width:1080px){.tetap{grid-template-columns:1fr}}
+.hari-a{padding:.7rem 1.2rem;background:#f8f9fc;border-bottom:1px solid var(--garis);font-weight:650;font-size:.9rem}
+.garismasa{list-style:none;margin:0;padding:.3rem 1.2rem}
+.garismasa li{display:flex;gap:.8rem;align-items:flex-start;padding:.7rem 0;border-bottom:1px dashed var(--garis);position:relative}
+.garismasa li:last-child{border-bottom:0}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -965,8 +969,21 @@ const PAPAR = {
         <table class="tx"><thead><tr><th>Kebenaran</th>${Object.keys(PERANAN).map(r => h`<th style="text-align:center">${PERANAN[r]}</th>`)}</tr></thead><tbody>${HAK.map(([k, t]) => h`<tr><td>${t}</td>${Object.keys(PERANAN).map(r => h`<td style="text-align:center">${AKSES[r].includes(k) ? h`<span class="cek ya" aria-label="Ya">✓</span>` : h`<span class="cek" aria-label="Tidak">–</span>`}</td>`)}</tr>`)}</tbody></table></section>`;
   },
   audit() {
-    const a = semua('audit').filter(x => padan(S.q, x.user, x.tindakan, x.butiran, x.pelulus)).sort((a, b) => b.at - a.at).slice(0, 300);
-    return h`${kepala('Log audit', kotakCari('Cari nama atau tindakan'))}${jadual(['Masa', 'Pengguna', 'Tindakan', 'Butiran', 'Diluluskan oleh'], a.map(x => h`<tr><td style="white-space:nowrap">${tunjukMasa(x.at)}</td><td>${x.user}</td><td>${x.tindakan}</td><td>${x.butiran}</td><td>${x.pelulus || '-'}</td></tr>`), 'Tiada rekod ditemui.')}`;
+    S.ak ||= 'semua';
+    const KUMP = { akses: ['Akses', 'orang', '#eeecff', '#6c5ce7', /log (masuk|keluar)/i], wang: ['Kewangan', 'tunai', '#e3f8d2', '#3f8a17', /syif|tunai|bayar|diskaun|refund|batal|jual/i], stok: ['Stok', 'kotak', '#fff1dc', '#d9822b', /stok|barang|lupus|laras|batch|produk|pesanan|po\b/i], sistem: ['Sistem', 'gear', '#fde7e4', '#b3261e', /tetapan|backup|pulih|mula|pengguna|pin/i] };
+    const kump = x => Object.keys(KUMP).find(k => KUMP[k][4].test(x.tindakan)) || 'sistem';
+    const semuaA = semua('audit'), hari = semuaA.filter(x => tkh(x.at) === tkh());
+    const a = semuaA.filter(x => (S.ak === 'semua' || (S.ak === 'lulus' ? x.pelulus : kump(x) === S.ak)) && padan(S.q, x.user, x.tindakan, x.butiran, x.pelulus)).sort((a, b) => b.at - a.at).slice(0, 300);
+    const kpi = (ik, bg, wr, t, v, bw) => h`<div><span class="lam" style="background:${bg};color:${wr}">${ikon(ik)}</span><div><span class="sub">${t}</span><b>${v}</b><span class="sub">${bw}</span></div></div>`;
+    const ikut = {}; for (const x of a) (ikut[tkh(x.at)] ??= []).push(x);
+    return h`${kepala('Audit Log', h`<button class="btn" data-a="pergi" data-id="pengguna">Staff & Permissions</button>`)}
+      <div class="kpi empat-kpi">${kpi('audit', '#eeecff', '#6c5ce7', 'Rekod hari ini', hari.length, `${semuaA.length} rekod keseluruhan`)}${kpi('orang', '#dcf6f3', '#137a70', 'Pengguna aktif hari ini', new Set(hari.map(x => x.user)).size, 'melakukan tindakan')}
+        ${kpi('perisai', '#fff1dc', '#d9822b', 'Kelulusan hari ini', hari.filter(x => x.pelulus).length, 'oleh manager / farmasi')}${kpi('gear', '#fde7e4', '#b3261e', 'Perubahan sistem', hari.filter(x => kump(x) === 'sistem').length, 'tetapan, backup, pengguna')}</div>
+      <section class="panel" style="padding:0;overflow:hidden"><div class="row" style="padding:1rem 1.2rem;border-bottom:1px solid var(--garis)"><div class="pil" style="margin:0">${[['semua', 'Semua'], ...Object.entries(KUMP).map(([k, v]) => [k, v[0]]), ['lulus', 'Ada kelulusan']].map(([k, t]) => h`<button data-a="akTapis" data-id="${k}" aria-pressed="${S.ak === k}">${t}</button>`)}</div><span class="grow"></span>${kotakCari('Cari nama, tindakan atau butiran')}</div>
+      ${a.length ? Object.entries(ikut).map(([d, xs]) => h`<div class="hari-a">${d === tkh() ? 'Hari ini' : d === tambahHari(-1) ? 'Semalam' : tunjukTkh(d)} <span class="sub">· ${xs.length} rekod</span></div>
+        <ul class="garismasa">${xs.map(x => { const k = KUMP[kump(x)]; return h`<li><span class="lam kecil" style="background:${k[2]};color:${k[3]}">${ikon(k[1])}</span><div class="grow"><div class="row" style="gap:.4rem"><b>${x.tindakan}</b><span class="sub">oleh</span><span class="row" style="gap:.35rem;flex-wrap:nowrap"><span class="avatar kecil">${inisial(x.user)}</span>${x.user}</span>${x.pelulus && h`<span class="tag am">Diluluskan ${x.pelulus}</span>`}</div>${x.butiran && h`<div class="sub" style="margin-top:.15rem">${x.butiran}</div>`}</div><span class="sub" style="white-space:nowrap">${new Date(x.at).toTimeString().slice(0, 5)}</span></li>`; })}</ul>`)
+        : h`<div class="kosong">Tiada rekod ditemui.</div>`}
+      <div class="row sub" style="padding:.8rem 1.2rem;border-top:1px solid var(--garis)">${a.length} rekod dipaparkan${a.length === 300 ? ' (had 300, guna carian untuk rekod lama)' : ''}</div></section>`;
   },
   tetapan() {
     const t = tetapan(), hariB = t.backupAkhir ? Math.floor((Date.now() - t.backupAkhir) / 864e5) : null;
@@ -1375,6 +1392,7 @@ const PO_AKSI = {
 };
 const A = {
   menu() { $('.app').classList.toggle('buka'); },
+  akTapis: id => { S.ak = id; lukisLaman(); },
   julatPantas: id => { S.dari = tambahHari(-Number(id)); S.hingga = tkh(); lukisLaman(); },
   smTab: id => { S.sm = id; lukisLaman(); }, smJenis: id => { S.sj = id; lukisLaman(); },
   plTapis: id => { S.pl = id; lukisLaman(); },
