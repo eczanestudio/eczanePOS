@@ -837,11 +837,22 @@ const PAPAR = {
   belian() {
     const pil = [['buka', 'Aktif'], ['draf', 'Draf'], ['tunggu', 'Menunggu barang'], ['hutang', 'Belum dibayar'], ['semua', 'Semua']];
     const tapis = { buka: po => !po.cancelledAt && (!po.sentAt || menungguPO(po) || hutangPO(po) > 0), draf: po => !po.cancelledAt && !po.sentAt, tunggu: menungguPO, hutang: po => hutangPO(po) > 0, semua: () => true }[S.po];
-    const a = semua('purchases').filter(tapis).filter(po => padan(S.q, po.no, namaP(po), po.receipts.map(r => r.invoice), po.lines.map(l => l.name))).sort((x, y) => y.at - x.at);
-    return h`${kepala('Belian', h`${kotakCari('Cari PO, pembekal, invois atau produk')}<button class="btn utama" data-a="poBaru">Pesanan baharu</button>`)}
-      <div class="pil">${pil.map(([k, t]) => h`<button data-a="poTapis" data-id="${k}" aria-pressed="${S.po === k}">${t}</button>`)}</div>
-      ${jadual(['PO', 'Tarikh', 'Pembekal', 'Status', 'Bayaran', '>Nilai pesanan', ''], a.map(po => { const [st, k] = statusPO(po); return h`<tr><td><b>${po.no}</b></td><td>${tunjukTkh(tkh(po.at))}</td><td>${namaP(po)}</td><td><span class="tag ${k}">${st}</span></td><td>${tagBayar(po) || '-'}</td><td class="r">${rm(nilaiPO(po))}</td><td class="akt"><button class="btn kecil" data-a="lihatPO" data-id="${po.id}">Buka</button></td></tr>`; }),
-        S.po === 'buka' ? 'Tiada pesanan aktif. Cipta pesanan baharu untuk produk yang stoknya rendah.' : 'Tiada pesanan ditemui.')}`;
+    const semuaPO = semua('purchases'), hidup = semuaPO.filter(p => !p.cancelledAt);
+    const a = semuaPO.filter(tapis).filter(po => padan(S.q, po.no, namaP(po), po.receipts.map(r => r.invoice), po.lines.map(l => l.name))).sort((x, y) => y.at - x.at);
+    const bulan = tkh().slice(0, 7), nb = jumlah(hidup.filter(p => tkh(p.at).startsWith(bulan)), nilaiPO);
+    const kpi = (ik, bg, wr, t, v, bw, id) => h`<button class="kpibtn" data-a="poTapis" data-id="${id}"><span class="lam" style="background:${bg};color:${wr}">${ikon(ik)}</span><div><span class="sub">${t}</span><b>${v}</b><span class="sub">${bw}</span></div></button>`;
+    const terima = po => { const p = jumlah(po.lines, l => l.qty), r = jumlah(po.receipts.flatMap(x => x.lines || []), l => l.qty || 0); return p ? Math.min(100, r / p * 100) : 0; };
+    return h`${kepala('Purchase Orders / GRN', h`<button class="btn" data-a="pergi" data-id="pembekal">Suppliers</button><button class="btn utama" data-a="poBaru">Pesanan baharu</button>`)}
+      <div class="kpi empat-kpi">${kpi('po', '#eeecff', '#6c5ce7', 'Draf', hidup.filter(p => !p.sentAt).length, 'belum dihantar', 'draf')}${kpi('lori', '#dcf6f3', '#137a70', 'Menunggu barang', hidup.filter(menungguPO).length, 'perlu GRN', 'tunggu')}
+        ${kpi('tunai', '#fff1dc', '#d9822b', 'Belum dibayar', rm(jumlah(hidup, hutangPO)), `${hidup.filter(p => hutangPO(p) > 0).length} pesanan`, 'hutang')}${kpi('laporan', '#e3f8d2', '#3f8a17', 'Pesanan bulan ini', rm(nb), 'nilai pesanan', 'semua')}</div>
+      <section class="panel" style="padding:0;overflow:hidden"><div class="row" style="padding:1rem 1.2rem;border-bottom:1px solid var(--garis)"><div class="pil" style="margin:0">${pil.map(([k, t]) => h`<button data-a="poTapis" data-id="${k}" aria-pressed="${S.po === k}">${t}</button>`)}</div><span class="grow"></span>${kotakCari('Cari PO, pembekal, invois atau produk')}</div>
+      ${a.length ? h`<table class="tx"><thead><tr><th>PO</th><th>Tarikh</th><th>Pembekal</th><th>Status</th><th style="width:14%">Penerimaan</th><th>Bayaran</th><th class="r">Nilai</th><th></th></tr></thead><tbody>${a.map(po => { const [st, k] = statusPO(po), t = terima(po); return h`<tr>
+        <td><div class="row" style="flex-wrap:nowrap"><span class="lam kecil">${ikon('po')}</span><b>${po.no}</b></div></td><td class="sub" style="white-space:nowrap">${tunjukTkh(tkh(po.at))}</td>
+        <td style="min-width:190px"><b>${namaP(po)}</b><div class="sub">${po.lines.length} produk</div></td><td><span class="tag ${k}">${st}</span></td>
+        <td><div class="row" style="flex-wrap:nowrap;gap:.5rem"><div class="trek grow" style="margin:0"><span style="width:${t}%;background:${t >= 100 ? '#3fb950' : 'linear-gradient(90deg,#8b7cff,#6c5ce7)'}"></span></div><span class="sub">${t.toFixed(0)}%</span></div></td>
+        <td>${tagBayar(po) || h`<span class="sub">-</span>`}</td><td class="r"><b>${rm(nilaiPO(po))}</b></td><td class="akt"><button class="btn kecil" data-a="lihatPO" data-id="${po.id}">Buka</button></td></tr>`; })}</tbody></table>`
+        : h`<div class="kosong">${S.po === 'buka' ? 'Tiada pesanan aktif. Cipta pesanan baharu untuk produk yang stoknya rendah.' : 'Tiada pesanan ditemui.'}</div>`}
+      <div class="row sub" style="padding:.8rem 1.2rem;border-top:1px solid var(--garis)">${a.length} pesanan · jumlah nilai ${rm(jumlah(a, nilaiPO))}</div></section>`;
   },
   pembekal() {
     const semuaS = semua('suppliers'), po = semua('purchases').filter(p => !p.cancelledAt);
