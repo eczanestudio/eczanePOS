@@ -273,6 +273,8 @@ table.tx th{background:#f8f9fc;padding-block:.7rem}table.tx td{padding-block:.7r
 .splash.hilang{opacity:0}
 .splash-isi{display:grid;justify-items:center;gap:.5rem;animation:splashMasuk .8s ease both}
 .splash-logo{display:grid;place-items:center;width:84px;height:84px;border-radius:24px;background:linear-gradient(135deg,#8b7cff,#6c5ce7);font-size:2.6rem;font-weight:800;box-shadow:0 0 0 10px #6c5ce722,0 20px 50px #6c5ce755;margin-bottom:.8rem;animation:splashDenyut 2s ease-in-out infinite}
+.splash-logo svg{width:44px;height:44px}
+.jenama span svg{width:18px;height:18px}
 .splash b{font-size:2rem;font-weight:800;letter-spacing:-.03em}
 .splash span{color:#b4b2d3}
 .splash-bar{width:200px;height:5px;border-radius:3px;background:#ffffff1a;margin-top:1.6rem;overflow:hidden}
@@ -329,7 +331,7 @@ dialog footer{display:flex;gap:.6rem;justify-content:flex-end;padding:.9rem 1.3r
 </head>
 <body>
 <div id="root"><div class="splash" role="status" aria-label="eczanePOS sedang dibuka">
-  <div class="splash-isi"><div class="splash-logo">e</div><b>eczanePOS</b><span>Sistem kaunter farmasi</span>
+  <div class="splash-isi"><div class="splash-logo"><svg class="fa-desktop" viewBox="0 0 576 512" fill="currentColor" aria-hidden="true"><path d="M64 0C28.7 0 0 28.7 0 64L0 352c0 35.3 28.7 64 64 64l176 0-10.7 32L160 448c-17.7 0-32 14.3-32 32s14.3 32 32 32l256 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-69.3 0L336 416l176 0c35.3 0 64-28.7 64-64l0-288c0-35.3-28.7-64-64-64L64 0zM512 64l0 224L64 288 64 64l448 0z"/></svg></div><b>eczanePOS</b><span>Sistem kaunter farmasi</span>
   <div class="splash-bar"><i></i></div></div><small>Memuatkan data…</small></div></div>
 <div id="cetak"></div>
 <div id="toast" popover="manual" role="status"></div>
@@ -628,6 +630,7 @@ const sahkan = (tajuk, teks, hantar, bahaya) => modal({ tajuk, badan: h`<p>${tek
 /* ============================================================
    6. RANGKA & NAVIGASI
    ============================================================ */
+const LOGO = new Raw('<svg class="fa-desktop" viewBox="0 0 576 512" fill="currentColor" aria-hidden="true"><path d="M64 0C28.7 0 0 28.7 0 64L0 352c0 35.3 28.7 64 64 64l176 0-10.7 32L160 448c-17.7 0-32 14.3-32 32s14.3 32 32 32l256 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-69.3 0L336 416l176 0c35.3 0 64-28.7 64-64l0-288c0-35.3-28.7-64-64-64L64 0zM512 64l0 224L64 288 64 64l448 0z"/></svg>');
 const IKON = {
   dashboard: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
   pos: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4M7 9h4"/>',
@@ -675,7 +678,7 @@ function lukis() {
   const lencana = { inventori: stokRendah().length, belian: semua('purchases').filter(menungguPO).length, luput: batchLuput(tetapan().luputHari).length };
   const u = S.user, peranan = PERANAN[u.role] + (u.pharmacist ? ', ahli farmasi' : '');
   $('#root').innerHTML = h`<div class="app">
-    <div class="tirai" data-a="menu" aria-hidden="true"></div><div class="sisi"><div class="jenama"><span>e</span>eczanePOS</div>
+    <div class="tirai" data-a="menu" aria-hidden="true"></div><div class="sisi"><div class="jenama"><span>${LOGO}</span>eczanePOS</div>
       <nav aria-label="Menu utama">${Object.entries(KUMPULAN).map(([g, nama]) => { const a = Object.entries(LAMAN).filter(([, v]) => v[0] === g && boleh(v[2])); return a.length ? h`<h3>${nama.toUpperCase()}</h3>${a.map(([k, v]) =>
         h`<button data-a="pergi" data-id="${k}" ${S.laman === k ? new Raw('aria-current="page"') : ''}>${ikon(v[3])}<span>${v[1]}</span>${lencana[k] ? h`<i>${lencana[k]}</i>` : ''}</button>`)}` : ''; })}</nav>
       <div class="akaun"><span class="avatar">${inisial(u.name)}</span><div><b>${u.name}</b><div class="sub">${PERANAN[u.role]} · Online</div></div><button data-a="keluar" aria-label="Log keluar" title="Log keluar">${ikon('keluar')}</button></div>
@@ -705,7 +708,7 @@ function tagLuput(s) {
 function lukisLogin() {
   const us = semua('users').filter(u => u.active), demo = tetapan().demo;
   const AV = { staf: '#8fe3d8', manager: '#b9b1fb', owner: '#c8f03c' };
-  $('#root').innerHTML = h`<div class="login"><aside><div class="jenama"><span>e</span>eczanePOS</div>
+  $('#root').innerHTML = h`<div class="login"><aside><div class="jenama"><span>${LOGO}</span>eczanePOS</div>
     <div><h2>Kaunter farmasi yang <em>tenang</em> dan teratur.</h2><p>Jualan, stok, batch luput dan belian dalam satu tempat untuk ${tetapan().nama}.</p></div>
     <div class="hias"><div><span class="lam">${ikon('pos')}</span><div><b>Point of Sale pantas</b><span>Imbas barcode, bayar dengan F9</span></div></div>
       <div><span class="lam">${ikon('kalendar')}</span><div><b>Kawalan tarikh luput</b><span>Batch luput disekat secara automatik</span></div></div>
