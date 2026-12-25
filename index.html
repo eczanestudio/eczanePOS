@@ -754,6 +754,7 @@ dialog:has(.tq-kepala) .badan{gap:.75rem}.tq-sebab{display:grid;grid-template-co
 .cm-carta{display:grid;grid-template-columns:repeat(14,1fr);gap:6px;height:170px;margin-top:1rem;background:linear-gradient(var(--garis),var(--garis)) 0 calc(50% - 9px)/100% 1px no-repeat}.cm-carta button{all:unset;position:relative;cursor:pointer;height:calc(100% - 18px)}.cm-carta i{position:absolute;left:15%;right:15%;border-radius:4px}.cm-carta i.ok{background:#c9ecb6;bottom:calc(50% - 1px)!important}.cm-carta i.lb{background:#ffb020}.cm-carta i.kr{background:var(--bahaya)}.cm-carta button:hover i{filter:brightness(.9)}.cm-carta span{position:absolute;bottom:-18px;left:0;right:0;text-align:center;font-size:.66rem;color:var(--dakwat-2)}
 .cm-staf{list-style:none;margin:.8rem 0 0;padding:0;display:grid;gap:.2rem}.cm-staf button{all:unset;display:flex;gap:.65rem;align-items:center;width:100%;box-sizing:border-box;padding:.5rem .55rem;border-radius:12px;cursor:pointer}.cm-staf button:hover{background:var(--latar)}.cm-staf button[aria-pressed=true]{background:#f4f3ff;outline:1.5px solid var(--teal)}.cm-staf .sub{font-size:.74rem}
 @media(max-width:600px){.cm-carta{gap:3px;height:140px}.cm-carta span{font-size:.56rem}}
+.bs-cbar{height:5px;border-radius:99px;background:var(--garis);margin:.35rem 0 .2rem;overflow:hidden}.bs-cbar i{display:block;height:100%;width:0;background:#3fb950;transition:width .2s}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -2470,23 +2471,26 @@ const A = {
           <div class="r"><span class="sub">Tunai dikira</span><b>${rm(lepas.counted)}</b>${bz ? h`<span class="tag ${bz < 0 ? 'ba' : 'am'}">${bz > 0 ? '+' : ''}${rm(bz)}</span>` : h`<span class="tag ok">Tepat</span>`}</div></div>` : ''}
         <div><b>Tunai permulaan dalam laci</b><div class="dk-tog bs-mod" role="radiogroup" aria-label="Cara masukkan"><label><input type="radio" name="mod" value="jumlah" checked>Masukkan jumlah</label><label><input type="radio" name="mod" value="kira">Kira nota & syiling</label></div></div>
         <div class="bs-p bs-jumlah"><span class="terima-kotak"><i>RM</i><input name="float" inputmode="decimal" value="${(awal / 100).toFixed(2)}" required autocomplete="off" aria-label="Tunai permulaan"></span>
-          <div class="pantas bs-pantas">${[...new Set([5000, 10000, 20000, 30000, awal])].sort((a, b) => a - b).map(n => h`<button type="button" class="btn" data-n="${n}">${rm(n)}${n === lepas?.float ? h`<span class="sub" style="display:block;font-size:.66rem">syif lepas</span>` : ''}</button>`)}</div></div>
+          <div class="pantas bs-pantas">${[...new Set([5000, 10000, 20000, 30000, awal, ...(lepas ? [lepas.counted] : [])])].sort((a, b) => a - b).map(n => h`<button type="button" class="btn" data-n="${n}">${rm(n)}${n === lepas?.float ? h`<span class="sub" style="display:block;font-size:.66rem">permulaan lepas</span>` : n === lepas?.counted ? h`<span class="sub" style="display:block;font-size:.66rem">baki laci lepas</span>` : ''}</button>`)}</div></div>
         <div class="bs-p bs-kira2" hidden>${widgetDenom()}</div>
         <div class="nota" id="bsW" hidden></div>
-        <div class="bs-semak"><div><b>Senarai semak</b> <span class="sub">(pilihan)</span></div>${SEMAK.map(x => h`<label><input type="checkbox" name="cek" value="${x}">${x}</label>`)}</div>`,
+        <label class="f">Nota pembukaan (pilihan)<input name="nota" placeholder="Contoh: terima RM 100 syiling dari bank" autocomplete="off"></label>
+        <div class="bs-semak"><div class="row"><b class="grow">Senarai semak <span class="sub">(pilihan)</span></b><span class="tag" id="bsC">0/${SEMAK.length}</span></div><div class="bs-cbar"><i id="bsCb"></i></div>${SEMAK.map(x => h`<label><input type="checkbox" name="cek" value="${x}">${x}</label>`)}</div>`,
       sedia(f, d) {
         const btn = $('footer .btn.utama', d);
         const pilih = () => { let v; try { v = sen(f.float.value); } catch { v = NaN; } f.querySelectorAll('.bs-pantas [data-n]').forEach(x => x.classList.toggle('pilih', +x.dataset.n === v));
           $('#bsT', f).textContent = isNaN(v) ? '—' : rm(v); btn.disabled = isNaN(v); btn.textContent = isNaN(v) ? 'Masukkan tunai permulaan' : `Buka syif · ${rm(v)}`;
-          const W = $('#bsW', f), m = isNaN(v) ? '' : v === 0 ? 'Tunai permulaan RM 0.00: pastikan laci memang kosong.' : lepas && v !== lepas.float ? `Berbeza daripada tunai permulaan syif lepas (${rm(lepas.float)}).` : ''; W.hidden = !m; W.textContent = m; };
+          const W = $('#bsW', f), m = isNaN(v) ? '' : v === 0 ? 'Tunai permulaan RM 0.00: pastikan laci memang kosong.' : lepas && v !== lepas.float && v !== lepas.counted ? `Berbeza daripada permulaan syif lepas (${rm(lepas.float)}) dan baki laci lepas (${rm(lepas.counted)}). Pastikan jumlah dikira semula.` : ''; W.hidden = !m; W.textContent = m; };
         f.addEventListener('click', e => { const n = e.target.closest('[data-n]')?.dataset.n; if (n) { f.float.value = (n / 100).toFixed(2); pilih(); } });
         f.addEventListener('change', e => { if (e.target.name === 'mod') { const k = e.target.value === 'kira'; $('.bs-jumlah', f).hidden = k; $('.bs-kira2', f).hidden = !k; if (k) { f.float.value = (jumlahDenom(f) / 100).toFixed(2); pilih(); f.querySelector('[data-nota]').focus(); } else f.float.select(); } });
         f.addEventListener('input', e => { if (e.target.dataset.nota) f.float.value = (jumlahDenom(f) / 100).toFixed(2); pilih(); });
-        pilih(); f.float.select();
+        const cek = () => { const n = f.querySelectorAll('[name=cek]:checked').length; $('#bsC', f).textContent = `${n}/${SEMAK.length}`; $('#bsC', f).className = 'tag' + (n === SEMAK.length ? ' ok' : ''); $('#bsCb', f).style.width = n / SEMAK.length * 100 + '%'; };
+        f.addEventListener('change', e => { if (e.target.name === 'cek') cek(); });
+        pilih(); cek(); f.float.select();
       },
       async buat(f) {
       const s = { id: uid(), openedAt: Date.now(), openedBy: S.user.name, float: sen(f.float, 'Tunai permulaan'), cash: [], closedAt: null };
-      const cek = [...document.querySelectorAll('dialog[open] [name=cek]:checked')].map(x => x.value); if (cek.length) s.semakBuka = cek;
+      const cek = [...document.querySelectorAll('dialog[open] [name=cek]:checked')].map(x => x.value); if (cek.length) s.semakBuka = cek; if (f.nota?.trim()) s.notaBuka = f.nota.trim();
       await DB.commit([['shifts', s], audit('Buka syif', `Tunai permulaan ${rm(s.float)}${cek.length ? `. Semakan: ${cek.join(', ')}` : ''}`)]); return true;
     } });
     if (ok) { toast('Syif dibuka.'); S.laman === 'jualan' ? lukisTroli() : lukisLaman(); }
