@@ -710,9 +710,26 @@ const PAPAR = {
   belanja() { return h`${kepala('Expenses')}<div class="panel kosong">Modul perbelanjaan belum dibina. Akan datang.</div>`; },
   inventori() { return jadualStok(true); },
   pelanggan() {
-    const a = semua('customers').filter(c => padan(S.q, c.name, c.phone)).sort((a, b) => a.name.localeCompare(b.name));
-    return h`${kepala('Pelanggan', h`${kotakCari('Cari nama atau telefon')}<button class="btn utama" data-a="borangPelanggan">Tambah pelanggan</button>`)}
-      ${jadual(['Nama', 'Telefon', 'Alahan', 'Nota', ''], a.map(c => h`<tr><td><b>${c.name}</b></td><td>${c.phone || '-'}</td><td>${c.allergies.length ? c.allergies.map(x => h`<span class="tag ba">${x}</span> `) : 'Tiada direkod'}</td><td>${c.note || '-'}</td><td class="akt"><button class="btn kecil" data-a="sejarahPelanggan" data-id="${c.id}">Sejarah</button> <button class="btn kecil" data-a="borangPelanggan" data-id="${c.id}">Edit</button></td></tr>`), 'Tiada pelanggan ditemui. Tambah pelanggan untuk merekod alahan.')}`;
+    S.pl ||= 'semua';
+    const jual = semua('sales'), st = {};
+    for (const x of jual) if (x.customerId) { const o = st[x.customerId] ??= { bil: 0, jum: 0, akhir: 0 }; o.bil++; o.jum += x.total; o.akhir = Math.max(o.akhir, x.at); }
+    const semuaC = semua('customers'), alah = semuaC.filter(c => c.allergies.length), bulan = tkh().slice(0, 7);
+    const aktifBulan = new Set(jual.filter(x => x.customerId && tkh(x.at).startsWith(bulan)).map(x => x.customerId)).size;
+    const berdaftar = jual.filter(x => tkh(x.at).startsWith(bulan)), pctD = berdaftar.length ? berdaftar.filter(x => x.customerId).length / berdaftar.length * 100 : 0;
+    const a = semuaC.filter(c => (S.pl === 'semua' || (S.pl === 'alahan' ? c.allergies.length : st[c.id]?.akhir && tkh(st[c.id].akhir).startsWith(bulan))) && padan(S.q, c.name, c.phone, c.allergies)).sort((x, y) => (st[y.id]?.akhir || 0) - (st[x.id]?.akhir || 0) || x.name.localeCompare(y.name));
+    const kpi = (ik, bg, wr, t, v, bw) => h`<div><span class="lam" style="background:${bg};color:${wr}">${ikon(ik)}</span><div><span class="sub">${t}</span><b>${v}</b><span class="sub">${bw}</span></div></div>`;
+    const AV = ['#c8f03c', '#b9b1fb', '#8fe3d8', '#ffc78a', '#ffb3cf'];
+    return h`${kepala('Customers', h`<button class="btn utama" data-a="borangPelanggan">Tambah pelanggan</button>`)}
+      <div class="kpi empat-kpi">${kpi('orang', '#eeecff', '#6c5ce7', 'Jumlah pelanggan', semuaC.length, 'berdaftar')}${kpi('amaran', '#fde7e4', '#b3261e', 'Ada alahan', alah.length, 'disemak semasa jualan')}
+        ${kpi('resit', '#e3f8d2', '#3f8a17', 'Aktif bulan ini', aktifBulan, 'pelanggan membeli')}${kpi('laporan', '#dcf6f3', '#137a70', 'Jualan berdaftar', pctD.toFixed(0) + '%', 'bil bulan ini ada pelanggan')}</div>
+      <section class="panel" style="padding:0;overflow:hidden"><div class="row" style="padding:1rem 1.2rem;border-bottom:1px solid var(--garis)"><div class="pil" style="margin:0">${[['semua', 'Semua'], ['aktif', 'Aktif bulan ini'], ['alahan', 'Ada alahan']].map(([k, t]) => h`<button data-a="plTapis" data-id="${k}" aria-pressed="${S.pl === k}">${t}</button>`)}</div><span class="grow"></span>${kotakCari('Cari nama, telefon atau alahan')}</div>
+      ${a.length ? h`<table class="tx"><thead><tr><th>Pelanggan</th><th>Telefon</th><th>Alahan</th><th>Nota</th><th class="r">Bil</th><th class="r">Jumlah belian</th><th>Lawatan terakhir</th><th></th></tr></thead><tbody>${a.map((c, i) => { const o = st[c.id]; return h`<tr>
+        <td><div class="row" style="flex-wrap:nowrap;gap:.6rem"><span class="avatar" style="width:34px;height:34px;font-size:.8rem;background:${AV[[...c.name].reduce((n, ch) => n + ch.charCodeAt(0), 0) % AV.length]}">${inisial(c.name)}</span><b>${c.name}</b></div></td>
+        <td class="sub" style="white-space:nowrap">${c.phone || '-'}</td><td>${c.allergies.length ? c.allergies.map(x => h`<span class="tag ba">${x}</span> `) : h`<span class="sub">Tiada direkod</span>`}</td>
+        <td class="sub">${c.note || '-'}</td><td class="r">${o?.bil || 0}</td><td class="r"><b>${rm(o?.jum || 0)}</b></td><td class="sub" style="white-space:nowrap">${o ? tunjukTkh(tkh(o.akhir)) : '-'}</td>
+        <td class="akt"><button class="btn kecil" data-a="sejarahPelanggan" data-id="${c.id}">Sejarah</button> <button class="btn kecil" data-a="borangPelanggan" data-id="${c.id}">Edit</button></td></tr>`; })}</tbody></table>`
+        : h`<div class="kosong">Tiada pelanggan ditemui. Tambah pelanggan untuk merekod alahan.</div>`}
+      <div class="row sub" style="padding:.8rem 1.2rem;border-top:1px solid var(--garis)">${a.length} pelanggan dipaparkan</div></section>`;
   },
   dashboard() {
     const t = metrik(tkh(), tkh()), rendah = stokRendah(), had = tetapan().luputHari, dekat = batchLuput(had), kos = boleh('kos');
@@ -1228,6 +1245,7 @@ const PO_AKSI = {
 };
 const A = {
   menu() { $('.app').classList.toggle('buka'); },
+  plTapis: id => { S.pl = id; lukisLaman(); },
   pkTapis: id => { S.pk = id; lukisLaman(); },
   tkTapis: id => { S.tk = id; lukisLaman(); },
   pergi: id => pergi(id), ruang: id => pergi(id), keluar: () => logKeluar(),
