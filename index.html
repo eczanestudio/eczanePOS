@@ -51,13 +51,26 @@ label.c{display:flex;gap:.6rem;align-items:center;min-height:44px}
 .nota.ba{background:var(--bahaya-bg);color:var(--bahaya)}
 
 /* Login */
-.login{min-height:100vh;display:grid;grid-template-columns:minmax(280px,5fr) 7fr}
-.login aside{background:var(--botol);color:#fff;padding:3rem;display:flex;flex-direction:column;justify-content:space-between;gap:2rem}
-.login aside b{font-size:2.6rem;letter-spacing:-.03em;line-height:1}
-.login main{display:grid;place-content:center;padding:2rem;grid-template-columns:minmax(0,430px)}
-.siapa{display:grid;gap:.5rem;margin:1.2rem 0}
-.siapa label{display:flex;gap:.8rem;align-items:center;padding:.7rem 1rem;background:#fff;border:1px solid var(--garis);border-radius:8px;cursor:pointer}
-.siapa label:has(:checked){border-color:var(--teal);box-shadow:inset 0 0 0 1px var(--teal)}
+.login{min-height:100vh;display:grid;grid-template-columns:minmax(320px,5fr) 7fr;background:var(--latar)}
+.login aside{background:radial-gradient(90% 70% at 100% 0,#2c2770 0,var(--botol) 60%);color:#fff;padding:2.6rem 3rem;display:flex;flex-direction:column;gap:2rem;position:relative;overflow:hidden}
+.login aside .jenama{padding:0;font-size:1.5rem}
+.login aside h2{font-size:2.2rem;font-weight:800;letter-spacing:-.03em;line-height:1.1;margin-top:auto}
+.login aside h2 em{font-style:normal;color:var(--lime)}
+.login aside p{color:#b4b2d3;max-width:34ch;margin-top:.8rem}
+.hias{display:grid;gap:.7rem;max-width:340px;margin-bottom:auto}
+.hias>div{display:flex;gap:.8rem;align-items:center;background:#ffffff0d;border:1px solid #ffffff1a;border-radius:16px;padding:.8rem 1rem}
+.hias .lam{display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:#ffffff14;color:var(--lime)}.hias svg{width:19px;height:19px}
+.hias b{display:block}.hias span{font-size:.82rem;color:#b4b2d3}
+.login aside footer{font-size:.85rem;color:#8b8aa8}
+.login main{display:grid;place-content:center;padding:2rem;grid-template-columns:minmax(0,460px)}
+.login main .kotakmasuk{background:#fff;border:1px solid var(--garis);border-radius:24px;padding:2rem;box-shadow:0 20px 50px #14122e12}
+.siapa{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin:1.2rem 0}
+.siapa label{display:flex;gap:.7rem;align-items:center;padding:.75rem .85rem;background:#fff;border:1px solid var(--garis);border-radius:14px;cursor:pointer;position:relative;line-height:1.25}
+.siapa label input{position:absolute;opacity:0}
+.siapa label:hover{border-color:#b9b1fb}
+.siapa label:has(:checked){border-color:var(--teal);box-shadow:0 0 0 3px #6c5ce722;background:#faf9ff}
+.siapa label:has(:focus-visible){outline:3px solid #a99ff7;outline-offset:2px}
+.pin{font-size:1.5rem;letter-spacing:.5em;text-align:center;min-height:56px;border-radius:14px}
 
 /* Rangka */
 .app{display:grid;grid-template-columns:256px minmax(0,1fr);height:100vh}
@@ -272,7 +285,7 @@ dialog footer{display:flex;gap:.6rem;justify-content:flex-end;padding:.9rem 1.3r
   .buka .sisi{transform:none;visibility:visible}
   .isi{padding:1.2rem 1rem 2rem}.jual{display:block;height:auto;padding:1rem}.katalog{margin-bottom:1rem}
   .katalog .grid{max-height:48vh;overflow:auto}.troli{border:0;border-top:1px solid var(--garis)}
-  .login{grid-template-columns:1fr}.login aside{padding:1.5rem}.kepala input[type=search]{width:100%}
+  .login{grid-template-columns:1fr}.login aside{padding:1.5rem}.hias{display:none}.siapa{grid-template-columns:1fr}.kepala input[type=search]{width:100%}
   .kaedah{grid-template-columns:1fr 1fr}
   .empat{grid-template-columns:1fr 1fr}.bhead{display:none}.brow{grid-template-columns:1fr 1fr}.brow>label:first-child{grid-column:1/-1}
 }
@@ -653,11 +666,18 @@ function tagLuput(s) {
 
 function lukisLogin() {
   const us = semua('users').filter(u => u.active), demo = tetapan().demo;
-  $('#root').innerHTML = h`<div class="login"><aside><b>eczanePOS</b><div><h2>${tetapan().nama}</h2><p>Kaunter 1</p></div></aside><main>
-    <h1>Siapa yang bertugas?</h1><form id="login"><div class="siapa">${us.map((u, i) => h`<label><input type="radio" name="u" value="${u.id}" ${i ? '' : new Raw('checked')}><span class="grow"><b>${u.name}</b><br><span class="sub">${PERANAN[u.role]}${u.pharmacist ? ', ahli farmasi' : ''}</span></span>${demo && u.demoPin ? h`<span class="sub">PIN ${u.demoPin}</span>` : ''}</label>`)}</div>
-    <label class="f">PIN<input name="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="off" autofocus></label>
-    <p id="lr" role="alert" style="color:var(--bahaya);min-height:1.6rem"></p><button class="btn utama" style="width:100%">Log masuk</button></form>
-    ${demo && h`<p class="sub" style="margin-top:1rem">Ini data contoh. Jangan masukkan data pesakit sebenar.</p>`}</main></div>`;
+  const AV = { staf: '#8fe3d8', manager: '#b9b1fb', owner: '#c8f03c' };
+  $('#root').innerHTML = h`<div class="login"><aside><div class="jenama"><span>e</span>eczanePOS</div>
+    <div><h2>Kaunter farmasi yang <em>tenang</em> dan teratur.</h2><p>Jualan, stok, batch luput dan belian dalam satu tempat untuk ${tetapan().nama}.</p></div>
+    <div class="hias"><div><span class="lam">${ikon('pos')}</span><div><b>Point of Sale pantas</b><span>Imbas barcode, bayar dengan F9</span></div></div>
+      <div><span class="lam">${ikon('kalendar')}</span><div><b>Kawalan tarikh luput</b><span>Batch luput disekat secara automatik</span></div></div>
+      <div><span class="lam">${ikon('perisai')}</span><div><b>Kelulusan ahli farmasi</b><span>Racun B dan C disemak sebelum dijual</span></div></div></div>
+    <footer>${tetapan().nama} · Kaunter 1</footer></aside><main><div class="kotakmasuk">
+    <h1>Selamat datang</h1><p class="sub" style="margin-top:.3rem">Pilih akaun anda dan masukkan PIN.</p>
+    <form id="login"><div class="siapa">${us.map((u, i) => h`<label><input type="radio" name="u" value="${u.id}" ${i ? '' : new Raw('checked')}><span class="avatar" style="background:${AV[u.role]}">${inisial(u.name)}</span><span class="grow"><b>${u.name}</b><br><span class="sub">${PERANAN[u.role]}${u.pharmacist ? ' · farmasi' : ''}</span>${demo && u.demoPin ? h`<br><span class="sub">PIN ${u.demoPin}</span>` : ''}</span></label>`)}</div>
+    <label class="f">PIN<input class="pin" name="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="off" autofocus></label>
+    <p id="lr" role="alert" style="color:var(--bahaya);min-height:1.6rem;margin-top:.4rem"></p><button class="btn utama" style="width:100%;min-height:52px;border-radius:12px">Log masuk</button></form>
+    ${demo && h`<p class="sub" style="margin-top:1rem;text-align:center">Ini data contoh. Jangan masukkan data pesakit sebenar.</p>`}</div></main></div>`;
   $('#login').onsubmit = async e => {
     e.preventDefault(); const f = Object.fromEntries(new FormData(e.target));
     try {
