@@ -398,6 +398,15 @@ dialog:has(.bt-amaran) footer .btn.bahaya{background:var(--bahaya);color:#fff;bo
 .ts-hasil .ok{display:grid;place-items:center;width:60px;height:60px;border-radius:50%;background:var(--lime);color:var(--botol);margin-bottom:.4rem}.ts-hasil .ok svg{width:32px;height:32px}
 .ts-hasil.kurang .ok{background:#ff8a80}.ts-hasil.lebih .ok{background:#ffc14d}.ts-hasil .baki-besar{font-size:2.6rem;font-weight:800;color:var(--lime)}.ts-hasil.kurang .baki-besar{color:#ff8a80}.ts-hasil.lebih .baki-besar{color:#ffc14d}.ts-hasil .sub{color:#b4b2d3;font-size:.82rem}
 @media(max-width:820px){.ts-grid{grid-template-columns:1fr}.ts-kanan{order:-1}.bs-nota.empat{grid-template-columns:repeat(2,1fr)}}
+.tg-jenis{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}dialog:has(.tg-jenis) .badan{display:flex;flex-direction:column}dialog:has(.tg-jenis) .badan>*{flex:none}
+.tg-jenis label{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:.15rem;padding:.8rem .9rem;border:1.5px solid var(--garis);border-radius:14px;background:#fff;cursor:pointer;font-weight:600}
+.tg-jenis input{position:absolute;opacity:0;pointer-events:none}.tg-jenis label .sub{font-size:.76rem;font-weight:400}
+.tg-jenis label:has(:checked){background:var(--teal-muda);border-color:var(--teal)}.tg-jenis label:has(:focus-visible){outline:3px solid #a99ff7;outline-offset:2px}
+.tg-ik{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;font-weight:800;font-size:1.2rem;margin-bottom:.3rem}.tg-ik.tg-k{background:var(--bahaya-bg);color:var(--bahaya)}.tg-ik.tg-m{background:#e3f8d2;color:#3f8a17}
+.tg-pantas .btn.pilih{background:var(--teal-muda);border-color:var(--teal);color:var(--teal)}
+.tg-sej{display:grid;gap:.4rem;padding:.8rem 1rem;border-radius:14px;background:var(--latar);font-size:.88rem}.tg-sej>.sub{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;font-weight:700}.tg-sej .row{flex-wrap:nowrap}.tg-sej .merah{color:var(--bahaya)}.tg-sej .hijau{color:#3f8a17}
+dialog footer .btn.utama.bahaya{background:var(--bahaya);border-color:var(--bahaya)}
+@media(max-width:820px){.tg-pantas{grid-template-columns:repeat(5,1fr)}}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -1868,7 +1877,27 @@ const A = {
     return ok;
   },
   async tunaiGerak() {
-    const ok = await modal({ tajuk: 'Tunai masuk atau keluar', hantar: 'Rekod tunai', badan: h`<label class="f">Jenis<select name="jenis"><option value="keluar">Keluar dari laci</option><option value="masuk">Masuk ke laci</option></select></label><label class="f">Amaun (RM)<input name="amaun" inputmode="decimal" required></label><label class="f">Sebab<input name="sebab" required></label>`, async buat(f) {
+    const sy = syifBuka(); if (!sy) return toast('Buka syif dahulu.', true);
+    const SEBAB = { keluar: ['Beli barang kecil', 'Bayar penghantaran', 'Simpan ke bank', 'Bayar pembekal'], masuk: ['Tambah duit kecil', 'Tukar duit kecil', 'Pulangan wang pendahuluan'] };
+    const ok = await modal({ tajuk: 'Tunai masuk atau keluar', hantar: 'Rekod tunai',
+      badan: h`<div class="tg-jenis"><label><input type="radio" name="jenis" value="keluar" checked><span class="tg-ik tg-k">−</span><b>Keluar dari laci</b><span class="sub">Bayaran atau simpanan</span></label><label><input type="radio" name="jenis" value="masuk"><span class="tg-ik tg-m">+</span><b>Masuk ke laci</b><span class="sub">Tambah duit kecil</span></label></div>
+        <label class="f">Amaun<span class="terima-kotak"><i>RM</i><input name="amaun" inputmode="decimal" required autocomplete="off" placeholder="0.00"></span></label>
+        <div class="pantas tg-pantas">${[500, 1000, 2000, 5000, 10000].map(n => h`<button type="button" class="btn" data-n="${n}">${rm(n)}</button>`)}</div>
+        <div><b>Sebab</b><div class="rf-cip" id="tgSb"></div><input name="sebab" required placeholder="Pilih di atas atau tulis sebab" aria-label="Sebab"></div>
+        ${sy.cash.length ? h`<div class="tg-sej"><span class="sub">Pergerakan dalam syif ini</span>${sy.cash.slice(-4).reverse().map(c => h`<div class="row"><span class="grow">${c.reason} <span class="sub">· ${c.by}, ${new Date(c.at).toTimeString().slice(0, 5)}</span></span><b class="${c.amount < 0 ? 'merah' : 'hijau'}">${c.amount < 0 ? '−' : '+'}${rm(Math.abs(c.amount))}</b></div>`)}</div>` : ''}`,
+      sedia(f, d) {
+        const btn = $('footer .btn.utama', d);
+        const kemas = () => {
+          const j = f.jenis.value; $('#tgSb', f).innerHTML = SEBAB[j].map(x => h`<button type="button" class="btn kecil ${f.sebab.value === x ? 'pilih' : ''}" data-sebab="${x}">${x}</button>`).join('');
+          let v; try { v = sen(f.amaun.value); } catch { v = 0; }
+          btn.textContent = v ? `Rekod ${j} · ${rm(v)}` : 'Rekod tunai'; btn.classList.toggle('bahaya', j === 'keluar' && !!v);
+          f.querySelectorAll('.tg-pantas [data-n]').forEach(x => x.classList.toggle('pilih', +x.dataset.n === v));
+        };
+        f.addEventListener('change', kemas); f.addEventListener('input', kemas);
+        f.addEventListener('click', e => { const n = e.target.closest('[data-n]')?.dataset.n, sb = e.target.closest('[data-sebab]')?.dataset.sebab; if (n) f.amaun.value = (n / 100).toFixed(2); if (sb) f.sebab.value = sb; if (n || sb) kemas(); });
+        kemas(); f.amaun.focus();
+      },
+      async buat(f) {
       const n = sen(f.amaun); if (!n) throw Error('Amaun mesti lebih daripada RM 0.00.');
       const p = await kelulusan('lulus', 'Kelulusan tunai', `Tunai ${f.jenis} ${rm(n)}: ${f.sebab}`); if (!p) throw Error('Pergerakan tunai belum diluluskan.');
       const s = salin(syifBuka()); s.cash.push({ at: Date.now(), amount: f.jenis === 'keluar' ? -n : n, reason: f.sebab.trim(), by: S.user.name });
