@@ -814,6 +814,8 @@ dialog:has(.tq-kepala) .badan{gap:.75rem}.tq-sebab{display:grid;grid-template-co
 .py4-ring{display:flex;gap:6px;align-items:stretch;margin:0 0 10px}.py4-ring>div{flex:1;display:grid;padding:7px 10px;border-radius:8px;background:#f6f5fb}.py4-ring>i{align-self:center;font-style:normal;font-weight:700;color:#888}.py4-ring b{font-size:12.5px}.py4-akhir{background:#1d1b4b!important;color:#fff}.py4-akhir .a4x-lbl{color:#c8f03c}
 .py4-cr{color:#2f7d14}.py4-mr{color:#b3261e}
 .py4-umur{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:3px}.py4-umur>div{display:grid;padding:5px 7px;border-radius:6px;border-top:3px solid var(--w);background:#fafafe}.py4-umur span{font-size:9px;color:#666}.py4-umur b{font-size:11.5px}
+.rs-void{margin:6px 0;padding:6px 4px;text-align:center;font-weight:800;letter-spacing:.12em;font-size:13px;border:3px double #000;display:grid;gap:2px}.rs-void span{font-size:10px;font-weight:400;letter-spacing:0}
+.rs-coret b{text-decoration:line-through}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -1982,6 +1984,20 @@ function resit(s) {
 function resitRefund(s, x) {
   const t = tetapan(), l = (a, b, c = '') => h`<div class="l ${c}"><span>${a}</span><span>${b}</span></div>`, k = s.refunds.findIndex(y => y.id === x.id), lain = jumlah(s.refunds.filter(y => y.id !== x.id && y.at <= x.at), y => y.amount);
   const baris = (x.lines || []).map(ln => ({ i: s.items[ln.idx], q: ln.qty })).filter(y => y.i), no = `${s.no}-R${k + 1}`;
+  if (x.void) { const nv = `${s.no}-V`, mnt = Math.round((x.at - s.at) / 60000);
+    return h`<div class="resit rq rs"><div class="t"><b class="rs-nama">${t.nama}</b><div class="rs-kecil">${t.alamat}</div><div class="rs-kecil">Tel ${t.telefon}${t.ssm ? ` · ${t.ssm}` : ''}</div></div>
+    <div class="rs-void">PEMBATALAN JUALAN<span>Resit ${s.no} tidak lagi sah</span></div>
+    ${l('No. pembatalan', h`<b>${nv}</b>`)}${l('Dibatalkan', `${tunjukTkh(tkh(x.at))} ${new Date(x.at).toTimeString().slice(0, 5)}`)}
+    <div class="rs-garis"></div><div class="rs-th">Jualan asal</div>${l('No. resit', h`<b>${s.no}</b>`)}${l('Tarikh', `${tunjukTkh(tkh(s.at))} ${new Date(s.at).toTimeString().slice(0, 5)}`)}${l('Juruwang', s.user)}${s.customer ? l('Pelanggan', s.customer) : ''}${l('Selang masa', mnt < 60 ? `${mnt} min` : mnt < 1440 ? `${Math.floor(mnt / 60)}j ${mnt % 60}m` : `${Math.floor(mnt / 1440)} hari`)}
+    <div class="rs-garis"></div><div class="l rs-th"><span>Item dibatalkan</span><span>Amaun</span></div>
+    ${baris.map(({ i, q }) => h`<div class="rs-item rs-coret"><div><b>${i.name}</b> ${i.strength}</div><div class="l"><span>${q} x ${rm(Math.round(kiraBaris(i) / i.qty))}</span><span>${rm(Math.round(kiraBaris(i) / i.qty * q))}</span></div></div>`)}
+    <div class="rs-garis"></div>${l(`${baris.length} item · ${jumlah(baris, y => y.q)} unit`, '')}${l('Jumlah asal', rm(s.total))}
+    <div class="l rs-jum"><span>DIPULANGKAN</span><span>${rm(x.amount)}</span></div>
+    ${l('Cara pulangan', KAEDAH[x.method] || '-')}${l('Stok', x.restock ? 'Semua dipulangkan' : 'Tidak dipulangkan')}${l('Jualan bersih', h`<b>RM 0.00</b>`)}
+    <div class="rq-status x"><b>SEBAB PEMBATALAN</b><span>${x.reason || '-'}</span></div>
+    ${l('Diproses oleh', x.by)}${l('Diluluskan oleh', h`<b>${x.approvedBy || '-'}</b>`)}
+    <div class="rq-ttd"><div><span></span>Staf</div><div><span></span>Pelulus</div></div>
+    <div class="rs-garis"></div><div class="t rs-kecil">Dokumen dalaman. Kepilkan bersama resit asal ${s.no} untuk audit.</div><div class="t rs-kod">*${nv}*</div></div>`; }
   return h`<div class="resit rq rs"><div class="t"><b class="rs-nama">${t.nama}</b><div class="rs-kecil">${t.alamat}</div><div class="rs-kecil">Tel ${t.telefon}${t.ssm ? ` · ${t.ssm}` : ''}</div></div>
     <div class="rs-tajuk">${x.void ? 'PEMBATALAN JUALAN' : 'RESIT REFUND'}</div>
     ${l('No.', h`<b>${no}</b>`)}${l('Tarikh', `${tunjukTkh(tkh(x.at))} ${new Date(x.at).toTimeString().slice(0, 5)}`)}${l('Resit asal', h`<b>${s.no}</b>`)}${l('Tarikh jualan', tunjukTkh(tkh(s.at)))}${s.customer ? l('Pelanggan', s.customer) : ''}
