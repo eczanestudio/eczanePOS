@@ -416,6 +416,12 @@ dialog:has(.bh-item) .badan,dialog:has(.bh-senarai) .badan{display:flex;flex-dir
 .bh-prod{display:flex;flex-wrap:wrap;gap:.3rem}.bh-prod .tag{background:var(--latar);color:var(--dakwat);font-weight:500}
 .bh-nota{font-size:.85rem;color:var(--dakwat-2);font-style:italic;padding-left:.6rem;border-left:3px solid #ffc14d}
 .bh-aksi{display:flex;justify-content:flex-end;gap:.4rem}.bh-aksi .btn.bahaya{background:var(--bahaya);color:#fff;border-color:var(--bahaya)}
+.dk-tog{display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:12px;background:var(--latar)}
+.dk-tog label{position:relative;display:grid;place-items:center;padding:.55rem;border-radius:9px;font-weight:650;cursor:pointer;color:var(--dakwat-2)}.dk-tog input{position:absolute;opacity:0;pointer-events:none}
+.dk-tog label:has(:checked){background:#fff;color:var(--teal);box-shadow:0 2px 6px #14122e1a}.dk-tog label:has(:focus-visible){outline:2px solid var(--teal)}
+.dk-pantas{grid-template-columns:repeat(4,1fr)!important}.dk-pantas .btn.pilih{background:var(--teal-muda);border-color:var(--teal);color:var(--teal)}
+.dk-ring{gap:.35rem!important}.dk-ring .row{justify-content:space-between;color:#d9d7ef;font-size:.9rem}.dk-ring .row .num{font-size:.95rem;color:#fff;font-weight:600}.dk-ring #dkD{color:#ffc14d}.dk-ring .dk-baru{margin-top:.3rem;padding-top:.5rem;border-top:1px solid #ffffff22;color:#fff}.dk-ring .dk-baru .num{font-size:1.7rem;color:var(--lime);font-weight:800}
+dialog:has(.dk-tog) .badan{display:flex;flex-direction:column}dialog:has(.dk-tog) .badan>*{flex:none}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -1824,9 +1830,35 @@ const A = {
   qty(id, el) { ubahQty(id, S.troli.items.find(i => i.productId === id).qty + Number(el.dataset.n)); },
   buang: id => ubahQty(id, 0), bayar, pilihPelanggan,
   async diskaun() {
-    const d = S.troli.diskaun;
+    if (!S.troli.items.length) return toast('Tambah item dahulu.', true);
+    const d = S.troli.diskaun, sub = kira().subtotal, had = tetapan().hadDiskaun;
+    const PANTAS = { '%': [5, 10, 15, 20], RM: [100, 500, 1000, 2000] };
     await modal({
-      tajuk: 'Diskaun bil', hantar: 'Guna diskaun', badan: h`<div class="duo"><label class="f">Nilai<input name="nilai" inputmode="decimal" value="${d ? (d.jenis === '%' ? d.nilai : (d.nilai / 100).toFixed(2)) : ''}" placeholder="0"></label><label class="f">Jenis<select name="jenis"><option value="%">Peratus (%)</option><option value="RM" ${d?.jenis === 'RM' ? new Raw('selected') : ''}>Ringgit (RM)</option></select></label></div><p class="sub">Diskaun melebihi ${tetapan().hadDiskaun}% perlu PIN manager semasa bayaran. Masukkan 0 untuk buang diskaun.</p>`,
+      tajuk: 'Diskaun bil', hantar: 'Guna diskaun', batal: d ? 'Buang diskaun' : 'Batal',
+      badan: h`<div class="dk-tog" role="radiogroup" aria-label="Jenis diskaun"><label><input type="radio" name="jenis" value="%" ${d?.jenis !== 'RM' ? new Raw('checked') : ''}>Peratus (%)</label><label><input type="radio" name="jenis" value="RM" ${d?.jenis === 'RM' ? new Raw('checked') : ''}>Ringgit (RM)</label></div>
+        <label class="f">Nilai diskaun<span class="terima-kotak"><i id="dkU">%</i><input name="nilai" inputmode="decimal" autocomplete="off" value="${d ? (d.jenis === '%' ? d.nilai : (d.nilai / 100).toFixed(2)) : ''}" placeholder="0"></span></label>
+        <div class="pantas dk-pantas" id="dkP"></div>
+        <div class="nota" id="dkHad" hidden></div>
+        <div class="bayar-jumlah dk-ring"><div class="row"><span>Subtotal</span><span class="num">${rm(sub)}</span></div><div class="row"><span>Diskaun</span><span class="num" id="dkD">−RM 0.00</span></div><div class="row dk-baru"><span>Jumlah baharu</span><b class="num" id="dkJ">${rm(sub)}</b></div></div>`,
+      sedia(f, dlg) {
+        const btn = $('footer .btn.utama', dlg), batal = $('footer [data-tutup]', dlg);
+        if (d) { batal.removeAttribute('data-tutup'); batal.onclick = () => { S.troli.diskaun = null; dlg.close(); }; }
+        const kemas = (lukisP) => {
+          const j = f.jenis.value; let v; try { v = sen(f.nilai.value || '0'); } catch { v = NaN; }
+          const n = isNaN(v) ? NaN : j === '%' ? Math.round(sub * v / 10000) : Math.min(v, sub), p = sub ? n / sub * 100 : 0;
+          $('#dkU', f).textContent = j === '%' ? '%' : 'RM';
+          if (lukisP) $('#dkP', f).innerHTML = PANTAS[j].map(x => h`<button type="button" class="btn" data-v="${x}">${j === '%' ? `${x}%` : rm(x)}</button>`).join('');
+          f.querySelectorAll('#dkP [data-v]').forEach(x => x.classList.toggle('pilih', !isNaN(v) && (j === '%' ? +x.dataset.v * 100 === v : +x.dataset.v === v)));
+          const salah = isNaN(v) || (j === '%' && v > 10000);
+          $('#dkD', f).textContent = salah ? '-' : `−${rm(n)}`; $('#dkJ', f).textContent = salah ? '-' : rm(sub - n);
+          const lebih = !salah && p > had + 1e-9; $('#dkHad', f).hidden = !lebih; if (lebih) $('#dkHad', f).textContent = `Diskaun ${p.toFixed(1)}% melebihi had staf ${had}%. PIN manager diperlukan semasa bayaran.`;
+          btn.disabled = salah; btn.textContent = salah ? 'Nilai tidak sah' : n ? `Guna diskaun −${rm(n)}` : 'Tiada diskaun';
+        };
+        f.addEventListener('change', e => { if (e.target.name === 'jenis') { f.nilai.value = ''; kemas(true); f.nilai.focus(); } });
+        f.addEventListener('input', () => kemas());
+        f.addEventListener('click', e => { const x = e.target.closest('[data-v]'); if (x) { f.nilai.value = f.jenis.value === '%' ? x.dataset.v : (x.dataset.v / 100).toFixed(2); kemas(); } });
+        kemas(true); f.nilai.select();
+      },
       buat(f) {
         const v = sen(f.nilai || '0', 'Nilai diskaun');
         if (f.jenis === '%' && v > 10000) throw Error('Diskaun tidak boleh melebihi 100%.');
