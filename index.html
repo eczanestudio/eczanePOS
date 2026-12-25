@@ -221,6 +221,7 @@ td.akt{white-space:nowrap;text-align:right}
 .lam.kecil{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:var(--teal-muda);color:var(--teal);flex:none}.lam.kecil svg{width:16px;height:16px}
 .avatar.kecil{width:28px;height:28px;font-size:.72rem}
 table.tx td.r{white-space:nowrap}
+.bayarpo .tag{white-space:normal}
 table.tx th{background:#f8f9fc;padding-block:.7rem}table.tx td{padding-block:.7rem}table.tx tbody tr:hover{background:#fafaff}
 @media(max-width:1180px){.empat-kpi{grid-template-columns:1fr 1fr}}
 .kpibtn{font:inherit;color:inherit;text-align:left;background:#fff;border:1px solid var(--garis);border-radius:16px;padding:.85rem 1rem;display:flex;gap:.75rem;align-items:center;cursor:pointer}
@@ -848,9 +849,9 @@ const PAPAR = {
       <section class="panel" style="padding:0;overflow:hidden"><div class="row" style="padding:1rem 1.2rem;border-bottom:1px solid var(--garis)"><div class="pil" style="margin:0">${pil.map(([k, t]) => h`<button data-a="poTapis" data-id="${k}" aria-pressed="${S.po === k}">${t}</button>`)}</div><span class="grow"></span>${kotakCari('Cari PO, pembekal, invois atau produk')}</div>
       ${a.length ? h`<table class="tx"><thead><tr><th>PO</th><th>Tarikh</th><th>Pembekal</th><th>Status</th><th style="width:14%">Penerimaan</th><th>Bayaran</th><th class="r">Nilai</th><th></th></tr></thead><tbody>${a.map(po => { const [st, k] = statusPO(po), t = terima(po); return h`<tr>
         <td><div class="row" style="flex-wrap:nowrap"><span class="lam kecil">${ikon('po')}</span><b>${po.no}</b></div></td><td class="sub" style="white-space:nowrap">${tunjukTkh(tkh(po.at))}</td>
-        <td style="min-width:190px"><b>${namaP(po)}</b><div class="sub">${po.lines.length} produk</div></td><td><span class="tag ${k}">${st}</span></td>
+        <td style="min-width:150px"><b>${namaP(po)}</b><div class="sub">${po.lines.length} produk</div></td><td><span class="tag ${k}">${st}</span></td>
         <td><div class="row" style="flex-wrap:nowrap;gap:.5rem"><div class="trek grow" style="margin:0"><span style="width:${t}%;background:${t >= 100 ? '#3fb950' : 'linear-gradient(90deg,#8b7cff,#6c5ce7)'}"></span></div><span class="sub">${t.toFixed(0)}%</span></div></td>
-        <td>${tagBayar(po) || h`<span class="sub">-</span>`}</td><td class="r"><b>${rm(nilaiPO(po))}</b></td><td class="akt"><button class="btn kecil" data-a="lihatPO" data-id="${po.id}">Buka</button></td></tr>`; })}</tbody></table>`
+        <td class="bayarpo">${tagBayar(po) || h`<span class="sub">-</span>`}</td><td class="r"><b>${rm(nilaiPO(po))}</b></td><td class="akt"><button class="btn kecil" data-a="lihatPO" data-id="${po.id}">Buka</button></td></tr>`; })}</tbody></table>`
         : h`<div class="kosong">${S.po === 'buka' ? 'Tiada pesanan aktif. Cipta pesanan baharu untuk produk yang stoknya rendah.' : 'Tiada pesanan ditemui.'}</div>`}
       <div class="row sub" style="padding:.8rem 1.2rem;border-top:1px solid var(--garis)">${a.length} pesanan · jumlah nilai ${rm(jumlah(a, nilaiPO))}</div></section>`;
   },
