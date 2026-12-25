@@ -789,6 +789,19 @@ dialog:has(.tq-kepala) .badan{gap:.75rem}.tq-sebab{display:grid;grid-template-co
 .up-pin{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}.up-pin input{letter-spacing:.4em;font-size:1.1rem}.up-pinst{margin-top:-.5rem;font-size:.78rem}.up-pinst.ok{color:#2f7d14}.up-pinst.ba{color:var(--bahaya)}.up-pinst.am{color:#a06a00}
 .pe-cek .sub{display:block;font-size:.76rem}
 @media(max-width:600px){.up-peranan{grid-template-columns:1fr}}
+.a4x{-webkit-print-color-adjust:exact;print-color-adjust:exact;--ax:#5b4fd6;--ax2:#eeecff}.a4x.inv{--ax:#1d1b4b;--ax2:#eef0ff}
+.a4x-band{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin:-4px -4px 0;padding:14px 16px;border-radius:10px;background:var(--ax);color:#fff}.a4x-band .a4-nama{color:#fff;font-size:16px}.a4x-band div{color:#ffffffcc;font-size:10.5px}
+.a4x-brand{display:flex;gap:10px;align-items:center}.a4x-logo{display:grid;place-items:center;width:38px;height:38px;border-radius:10px;background:#c8f03c;color:#1d1b4b;font-weight:800;font-size:18px;flex:none}
+.a4x-jenis{text-align:right;display:grid}.a4x-jenis span{font-size:10px;letter-spacing:.2em;color:#c8f03c;font-weight:700}.a4x-jenis b{font-size:20px;letter-spacing:.02em}.a4x-jenis em{font-style:normal;font-size:10px;color:#ffffffaa}
+.a4x-info{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px;margin:12px 0}.a4x-kad{border:1px solid #e4e3ee;border-radius:10px;padding:9px 11px;display:grid;align-content:start;gap:1px}.a4x-lbl{font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:#777;font-weight:600}.a4x-cust{font-size:13.5px}.a4x-kecil{font-size:9.5px;color:#777}
+.a4x-meta{grid-template-columns:1fr 1fr;gap:6px 10px}.a4x-meta b{font-size:11.5px;display:block}
+.a4x-amaun{background:var(--ax2);border-color:transparent}.a4x-amaun b{font-size:20px;color:var(--ax);letter-spacing:-.01em;margin:2px 0}
+.a4x-item th{background:#f6f5fb!important;color:#555;font-size:9.5px!important;letter-spacing:.06em;border-bottom:1.5px solid var(--ax)}.a4x-item tbody tr:nth-child(even) td{background:#fafafe}.a4x-item td{vertical-align:top}.a4x-no{color:#999;font-size:10px}
+.a4x-bawah{display:grid;grid-template-columns:1fr 250px;gap:18px;margin-top:10px;align-items:start}.a4x-nota{display:grid;gap:8px}.a4x-nota p{margin:2px 0 0;white-space:pre-line;color:#333;font-size:11px}.a4x-bank{border-left:3px solid #c8f03c;background:#fafafe;padding:7px 10px;border-radius:0 8px 8px 0}
+.a4x-jum{display:grid;gap:2px}.a4x-jum .l{display:flex;justify-content:space-between;padding:3px 8px;font-size:11.5px}.a4x-tot{background:var(--ax);color:#fff;border-radius:8px;padding:8px 10px!important;font-size:14px!important;font-weight:800;margin-top:4px}.a4x-baki{font-weight:800;font-size:13px!important;color:var(--ax);border-top:1px dashed #ccc;margin-top:2px}
+.a4x-kata{font-size:9.5px;color:#666;font-style:italic;text-align:right;padding:4px 8px 0}
+.a4x-kaki{display:flex;justify-content:space-between;gap:1rem;margin-top:18px;padding-top:8px;border-top:1px solid #e4e3ee;font-size:9.5px;color:#888}.a4x-kaki span:first-child{color:var(--ax);font-weight:600}
+.a4x .a4-cop{top:9.5rem}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -3223,21 +3236,41 @@ const pelangganDok = c => c ? { name: c.name, company: c.company || '', address:
 const tertunggak = cid => jumlah(semua('docs').filter(d => d.jenis === 'inv' && d.customerId === cid), dokBaki);
 function umurHutang(d) { const h = -hariKe(d.dueDate); return h <= 0 ? 0 : h <= 30 ? 1 : h <= 60 ? 2 : 3; }
 
+function wangKata(sen0) {
+  const S1 = ['', 'satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'lapan', 'sembilan'];
+  const bawah1000 = n => { const r = [], ra = Math.floor(n / 100), pu = Math.floor(n % 100 / 10), sa = n % 10;
+    if (ra) r.push(ra === 1 ? 'seratus' : S1[ra] + ' ratus');
+    if (pu === 1) r.push(sa === 0 ? 'sepuluh' : sa === 1 ? 'sebelas' : S1[sa] + ' belas'); else { if (pu) r.push(S1[pu] + ' puluh'); if (sa) r.push(S1[sa]); }
+    return r.join(' '); };
+  const kata = n => { if (!n) return 'kosong'; const r = [], ju = Math.floor(n / 1e6), ri = Math.floor(n % 1e6 / 1000), ba = n % 1000;
+    if (ju) r.push(bawah1000(ju) + ' juta'); if (ri) r.push(ri === 1 ? 'seribu' : bawah1000(ri) + ' ribu'); if (ba) r.push(bawah1000(ba)); return r.join(' '); };
+  const rgt = Math.floor(Math.abs(sen0) / 100), sn = Math.abs(sen0) % 100, t = 'Ringgit Malaysia ' + kata(rgt) + (sn ? ' dan sen ' + kata(sn) : '') + ' sahaja';
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
 function dokHtml(d) {
-  const t = tetapan(), c = d.cust || {}, inv = d.jenis === 'inv', st = dokStatus(d), byr = dokBayar(d);
-  return h`<div class="a4"><div class="a4-kepala"><div><b class="a4-nama">${t.nama}</b><div>${t.alamat}</div><div>Tel ${t.telefon}${t.ssm ? ` · ${t.ssm}` : ''}</div></div>
-      <div class="a4-jenis"><b>${inv ? 'INVOIS' : 'SEBUT HARGA'}</b><table><tr><td>No.</td><td>${d.no}</td></tr><tr><td>Tarikh</td><td>${tunjukTkh(d.date)}</td></tr>
-        <tr><td>${inv ? 'Tarikh akhir bayar' : 'Sah hingga'}</td><td>${tunjukTkh(inv ? d.dueDate : d.validUntil)}</td></tr>${d.fromNo ? h`<tr><td>Rujukan</td><td>${d.fromNo}</td></tr>` : ''}</table></div></div>
-    <div class="a4-kepada"><span>${inv ? 'Bil kepada' : 'Kepada'}</span><b>${c.company || c.name || '-'}</b>${c.company && c.name ? h`<div>u.p. ${c.name}</div>` : ''}${c.address ? h`<div class="a4-alamat">${c.address}</div>` : ''}
-      <div>${[c.phone && 'Tel ' + c.phone, c.email].filter(Boolean).join(' · ')}</div>${c.tin ? h`<div>No. SSM/TIN: ${c.tin}</div>` : ''}</div>
+  const t = tetapan(), c = d.cust || {}, inv = d.jenis === 'inv', st = dokStatus(d), byr = dokBayar(d), baki = inv ? dokBaki(d) : d.total;
+  const tAkhir = inv ? d.dueDate : d.validUntil, hk = hariKe(tAkhir), unit = jumlah(d.items, i => i.qty), dsk = jumlah(d.items, i => i.disc || 0) + (d.discount || 0);
+  return h`<div class="a4 a4x ${inv ? 'inv' : 'qt'}">
+    <div class="a4x-band"><div class="a4x-brand"><span class="a4x-logo">${(t.nama || 'F').trim().charAt(0)}</span><div><b class="a4-nama">${t.nama}</b><div>${t.alamat}</div><div>Tel ${t.telefon}${t.ssm ? ` · ${t.ssm}` : ''}</div></div></div>
+      <div class="a4x-jenis"><span>${inv ? 'INVOIS' : 'SEBUT HARGA'}</span><b>${d.no}</b>${d.rev ? h`<em>Versi ${d.rev}</em>` : ''}</div></div>
     ${['batal', 'dibayar', 'luput', 'ditolak'].includes(st) ? h`<div class="a4-cop ${st}">${ST_DOK[st][0]}</div>` : ''}
-    <table class="a4-item"><thead><tr><th>#</th><th>Perkara</th><th class="r">Kuantiti</th><th class="r">Harga seunit</th><th class="r">Diskaun</th><th class="r">Jumlah</th></tr></thead>
-      <tbody>${d.items.map((i, x) => h`<tr><td>${x + 1}</td><td><b>${i.name}</b> ${i.strength}</td><td class="r">${i.qty}</td><td class="r">${rm(i.price)}</td><td class="r">${i.disc ? rm(i.disc) : '-'}</td><td class="r">${rm(kiraBaris(i))}</td></tr>`)}</tbody></table>
-    <div class="a4-bawah"><div class="a4-nota">${d.note ? h`<b>Nota</b><p>${d.note}</p>` : ''}${d.terms ? h`<b>Terma & syarat</b><p>${d.terms}</p>` : ''}${t.bank ? h`<b>Maklumat bayaran</b><p>${t.bank}</p>` : ''}</div>
-      <table class="a4-jum"><tr><td>Subtotal</td><td>${rm(d.subtotal)}</td></tr>${d.discount ? h`<tr><td>Diskaun</td><td>-${rm(d.discount)}</td></tr>` : ''}<tr class="a4-total"><td>Jumlah</td><td>${rm(d.total)}</td></tr>
-        ${inv && byr ? h`<tr><td>Dibayar</td><td>-${rm(byr)}</td></tr><tr class="a4-total"><td>Baki</td><td>${rm(dokBaki(d))}</td></tr>` : ''}</table></div>
-    <div class="a4-tt"><div><span></span>Disediakan oleh: ${d.by}</div><div><span></span>${inv ? 'Diterima oleh' : 'Diterima & dipersetujui'}</div></div>
-    <div class="a4-kaki">${inv ? 'Invois ini dijana oleh komputer.' : 'Sebut harga ini dijana oleh komputer. Harga tertakluk kepada stok semasa.'}</div></div>`;
+    <div class="a4x-info"><div class="a4x-kad"><span class="a4x-lbl">${inv ? 'Bil kepada' : 'Disediakan untuk'}</span><b class="a4x-cust">${c.company || c.name || '-'}</b>${c.company && c.name ? h`<div>u.p. ${c.name}</div>` : ''}${c.address ? h`<div class="a4-alamat">${c.address}</div>` : ''}
+        ${[c.phone && 'Tel ' + c.phone, c.email].filter(Boolean).length ? h`<div>${[c.phone && 'Tel ' + c.phone, c.email].filter(Boolean).join(' · ')}</div>` : ''}${c.tin ? h`<div>No. SSM/TIN: ${c.tin}</div>` : ''}</div>
+      <div class="a4x-kad a4x-meta"><div><span class="a4x-lbl">Tarikh</span><b>${tunjukTkh(d.date)}</b></div><div><span class="a4x-lbl">${inv ? 'Tarikh akhir' : 'Sah hingga'}</span><b>${tunjukTkh(tAkhir)}</b>${st === 'aktif' || st === 'dihantar' || st === 'belum' || st === 'separa' || st === 'draf' ? h`<span class="a4x-kecil">${hk >= 0 ? `${hk} hari lagi` : `${-hk} hari lalu`}</span>` : ''}</div>
+        ${d.fromNo ? h`<div><span class="a4x-lbl">Rujukan</span><b>${d.fromNo}</b></div>` : ''}${d.custPo ? h`<div><span class="a4x-lbl">No. PO pelanggan</span><b>${d.custPo}</b></div>` : ''}<div><span class="a4x-lbl">Oleh</span><b>${d.by}</b></div></div>
+      <div class="a4x-kad a4x-amaun"><span class="a4x-lbl">${inv ? (byr ? 'Baki perlu dibayar' : 'Jumlah perlu dibayar') : 'Jumlah sebut harga'}</span><b>${rm(baki)}</b><span class="a4x-kecil">${inv ? `sebelum ${tunjukTkh(tAkhir)}` : `${d.items.length} item · ${unit} unit`}</span></div></div>
+    <table class="a4-item a4x-item"><thead><tr><th>#</th><th>Perkara</th><th class="r">Kuantiti</th><th class="r">Harga seunit</th><th class="r">Diskaun</th><th class="r">Jumlah</th></tr></thead>
+      <tbody>${d.items.map((i, x) => h`<tr><td class="a4x-no">${String(x + 1).padStart(2, '0')}</td><td><b>${i.name}</b><div class="a4x-kecil">${i.strength}</div></td><td class="r">${i.qty}</td><td class="r">${rm(i.price)}</td><td class="r">${i.disc ? '-' + rm(i.disc) : '—'}</td><td class="r"><b>${rm(kiraBaris(i))}</b></td></tr>`)}</tbody></table>
+    <div class="a4x-bawah"><div class="a4x-nota">
+        ${t.bank && inv ? h`<div class="a4x-bank"><span class="a4x-lbl">Maklumat bayaran</span><p>${t.bank}</p><p class="a4x-kecil">Sila nyatakan <b>${d.no}</b> sebagai rujukan bayaran.</p></div>` : ''}
+        ${d.note ? h`<div><span class="a4x-lbl">Nota</span><p>${d.note}</p></div>` : ''}${d.terms ? h`<div><span class="a4x-lbl">Terma & syarat</span><p>${d.terms}</p></div>` : ''}
+        ${t.bank && !inv ? h`<div><span class="a4x-lbl">Maklumat bayaran</span><p>${t.bank}</p></div>` : ''}</div>
+      <div class="a4x-jum"><div class="l"><span>Subtotal</span><span>${rm(d.subtotal + jumlah(d.items, i => i.disc || 0))}</span></div>${dsk ? h`<div class="l"><span>Diskaun</span><span>-${rm(dsk)}</span></div>` : ''}
+        <div class="l a4x-tot"><span>Jumlah</span><span>${rm(d.total)}</span></div>
+        ${inv && byr ? h`<div class="l"><span>Dibayar</span><span>-${rm(byr)}</span></div><div class="l a4x-baki"><span>Baki</span><span>${rm(dokBaki(d))}</span></div>` : ''}
+        <div class="a4x-kata">${wangKata(inv && byr ? dokBaki(d) : d.total)}</div></div></div>
+    <div class="a4-tt"><div><span></span>Disediakan oleh: ${d.by}</div><div><span></span>${inv ? 'Diterima oleh (nama, tandatangan & cop)' : 'Diterima & dipersetujui (nama, tandatangan & cop)'}</div></div>
+    <div class="a4x-kaki"><span>${inv ? 'Terima kasih atas urusan anda.' : 'Terima kasih atas pertimbangan anda.'}</span><span>${inv ? 'Invois ini dijana oleh komputer.' : 'Dijana oleh komputer. Harga tertakluk kepada stok semasa.'}</span></div></div>`;
 }
 function htmlBayarInv(x, p) { const t = tetapan(), ps = x.payments || [], k = ps.findIndex(y => y.id === p.id), sblm = jumlah(ps.slice(0, k < 0 ? ps.length : k), y => y.amount), lepas = Math.max(0, x.total - sblm - p.amount); return h`<div class="resit rq"><div class="t"><b>${t.nama}</b><br>${t.alamat}<br>Tel ${t.telefon}</div><hr><div class="t"><b>RESIT BAYARAN INVOIS</b><br>No. ${x.no}-${k + 1}</div>
         <div class="row"><span>Invois</span><span>${x.no}</span></div><div class="row"><span>Pelanggan</span><span>${x.cust.company || x.cust.name}</span></div><div class="row"><span>Tarikh</span><span>${tunjukMasa(p.at)}</span></div><div class="row"><span>Kaedah</span><span>${KAEDAH[p.method]}${p.ref ? ' · ' + p.ref : ''}</span></div><hr>
