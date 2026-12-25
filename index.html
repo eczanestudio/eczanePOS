@@ -568,6 +568,8 @@ dialog:has(.sj-kepala) .badan{display:flex;flex-direction:column;gap:.9rem}dialo
 .pb-adaB{display:grid;gap:.5rem}.pb-adaB[hidden]{display:none}
 @media(max-width:600px){.pb-st label{font-size:.72rem;padding:.45rem .2rem}}
 .pc-sej{justify-self:start;align-self:flex-start;gap:.4rem}.pc-sej svg{width:15px;height:15px}
+.dk-pantas .btn{min-width:0;display:grid;gap:.1rem;padding:.45rem .3rem;line-height:1.2}.dk-pantas .btn span{font-size:.7rem;font-weight:500;color:var(--dakwat-2)}.dk-pantas .btn.dk-kunci{border-style:dashed}
+.dk-sebab{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.35rem}.dk-sebab label{margin:0!important;display:inline-flex!important;padding:.4rem .75rem!important;border:1.5px solid var(--garis);border-radius:999px;font-size:.82rem;cursor:pointer;background:#fff}.dk-sebab input{position:absolute;opacity:0;pointer-events:none}.dk-sebab label:has(:checked){border-color:var(--utama);background:#eeecff;color:var(--utama);font-weight:600}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -1628,7 +1630,7 @@ async function bayar() {
         const items = t.items.map(i => { const p = D.products.get(i.productId); return { productId: p.id, name: p.name, strength: p.strength, price: p.price, qty: i.qty, allocs: agih(p.id, i.qty) }; });
         bersihBaris(items, k.subtotal, k.total).forEach((n, x) => items[x].net = n);
         for (const i of items) for (const a of i.allocs) { const b = salin(D.batches.get(a.batchId)); b.qty -= a.qty; ops.push(['batches', b], gerak(b, -a.qty, 'Jualan', no)); }
-        const s = { id: uid(), no, at: Date.now(), shiftId: syif.id, userId: S.user.id, user: S.user.name, customerId: c?.id || null, customer: c?.name || '', items, subtotal: k.subtotal, discount: k.diskaun, rounding: total - k.total, total, method: f.kaedah, ref: tn ? '' : (f.ref || '').trim(), received: terima, change: terima - total, refunds: [], discountBy: pd?.name || '',
+        const s = { id: uid(), no, at: Date.now(), shiftId: syif.id, userId: S.user.id, user: S.user.name, customerId: c?.id || null, customer: c?.name || '', items, subtotal: k.subtotal, discount: k.diskaun, discountReason: S.troli.diskaun?.sebab || '', rounding: total - k.total, total, method: f.kaedah, ref: tn ? '' : (f.ref || '').trim(), received: terima, change: terima - total, refunds: [], discountBy: pd?.name || '',
           clinical: klin.by ? { by: klin.by.name, byId: klin.by.id, nota: klin.nota, alahan: klin.alahan, rx: klin.rx } : null };
         ops.push(['sales', s], ['settings', { ...tetapan(), resit: tetapan().resit + 1 }]);
         if (pd) ops.push(audit('Diskaun melebihi had', `${no}, ${rm(k.diskaun)} (${k.peratus.toFixed(1)}%)`, pd));
@@ -2153,6 +2155,7 @@ const A = {
         <label class="f">Nilai diskaun<span class="terima-kotak"><i id="dkU">%</i><input name="nilai" inputmode="decimal" autocomplete="off" value="${d ? (d.jenis === '%' ? d.nilai : (d.nilai / 100).toFixed(2)) : ''}" placeholder="0"></span></label>
         <div class="pantas dk-pantas" id="dkP"></div>
         <div class="nota" id="dkHad" hidden></div>
+        <div class="f"><span>Sebab diskaun</span><div class="rf-cip-baris dk-sebab">${['Pelanggan tetap', 'Warga emas', 'Staf', 'Promosi', 'Barang rosak sedikit', 'Lain-lain'].map(x => h`<label class="rf-cip"><input type="radio" name="sebab" value="${x}" ${d?.sebab === x ? new Raw('checked') : ''}>${x}</label>`)}</div></div>
         <div class="bayar-jumlah dk-ring"><div class="row"><span>Subtotal</span><span class="num">${rm(sub)}</span></div><div class="row"><span>Diskaun</span><span class="num" id="dkD">−RM 0.00</span></div><div class="row dk-baru"><span>Jumlah baharu</span><b class="num" id="dkJ">${rm(sub)}</b></div></div>`,
       sedia(f, dlg) {
         const btn = $('footer .btn.utama', dlg), batal = $('footer [data-tutup]', dlg);
@@ -2161,22 +2164,24 @@ const A = {
           const j = f.jenis.value; let v; try { v = sen(f.nilai.value || '0'); } catch { v = NaN; }
           const n = isNaN(v) ? NaN : j === '%' ? Math.round(sub * v / 10000) : Math.min(v, sub), p = sub ? n / sub * 100 : 0;
           $('#dkU', f).textContent = j === '%' ? '%' : 'RM';
-          if (lukisP) $('#dkP', f).innerHTML = PANTAS[j].map(x => h`<button type="button" class="btn" data-v="${x}">${j === '%' ? `${x}%` : rm(x)}</button>`).join('');
+          if (lukisP) $('#dkP', f).innerHTML = PANTAS[j].map(x => { const nn = j === '%' ? Math.round(sub * x / 100) : Math.min(x, sub), kunci = sub && nn / sub * 100 > had + 0.05; return h`<button type="button" class="btn ${kunci ? 'dk-kunci' : ''}" data-v="${x}" title="${kunci ? 'Perlu PIN manager' : ''}"><b>${j === '%' ? `${x}%` : rm(x)}</b><span>${j === '%' ? `−${rm(nn)}` : `${(sub ? nn / sub * 100 : 0).toFixed(1)}%`}${kunci ? ' 🔒' : ''}</span></button>`; }).join('');
           f.querySelectorAll('#dkP [data-v]').forEach(x => x.classList.toggle('pilih', !isNaN(v) && (j === '%' ? +x.dataset.v * 100 === v : +x.dataset.v === v)));
           const salah = isNaN(v) || (j === '%' && v > 10000);
           $('#dkD', f).textContent = salah ? '-' : `−${rm(n)}`; $('#dkJ', f).textContent = salah ? '-' : rm(sub - n);
           const lebih = !salah && p > had + 0.05; $('#dkHad', f).hidden = !lebih; if (lebih) $('#dkHad', f).textContent = `Diskaun ${p.toFixed(1)}% melebihi had staf ${had}%. PIN manager diperlukan semasa bayaran.`;
+          const sb = f.querySelector('[name=sebab]:checked'); if (n && !sb) { btn.disabled = true; btn.textContent = 'Pilih sebab diskaun'; return; }
           btn.disabled = salah; btn.textContent = salah ? 'Nilai tidak sah' : n ? `Guna diskaun −${rm(n)}` : 'Tiada diskaun';
         };
         f.addEventListener('change', e => { if (e.target.name === 'jenis') { f.nilai.value = ''; kemas(true); f.nilai.focus(); } });
-        f.addEventListener('input', () => kemas());
+        f.addEventListener('input', () => kemas()); f.addEventListener('change', e => { if (e.target.name === 'sebab') kemas(); });
         f.addEventListener('click', e => { const x = e.target.closest('[data-v]'); if (x) { f.nilai.value = f.jenis.value === '%' ? x.dataset.v : (x.dataset.v / 100).toFixed(2); kemas(); } });
         kemas(true); f.nilai.select();
       },
       buat(f) {
         const v = sen(f.nilai || '0', 'Nilai diskaun');
         if (f.jenis === '%' && v > 10000) throw Error('Diskaun tidak boleh melebihi 100%.');
-        S.troli.diskaun = v ? { jenis: f.jenis, nilai: f.jenis === '%' ? v / 100 : v } : null; return true;
+        if (v && !f.sebab) throw Error('Pilih sebab diskaun.');
+        S.troli.diskaun = v ? { jenis: f.jenis, nilai: f.jenis === '%' ? v / 100 : v, sebab: f.sebab } : null; return true;
       }
     }); lukisTroli();
   },
