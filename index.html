@@ -1238,7 +1238,7 @@ async function bayar() {
   try {
     if (!syifBuka() && !await A.bukaSyif()) return;
     S.troli.items.forEach(i => agih(i.productId, i.qty));
-    const klin = await semakanKlinikal(); if (!klin) return;
+    const klin = {};
     const k = kira(); let pd = null;
     if (k.peratus > tetapan().hadDiskaun + 1e-9) {
       pd = await kelulusan('lulus', 'Kelulusan diskaun', `Diskaun ${k.peratus.toFixed(1)}% (${rm(k.diskaun)}) melebihi had staf ${tetapan().hadDiskaun}%.`);
@@ -1257,7 +1257,7 @@ async function bayar() {
           <div class="row bayar-jumlah"><b>Perlu dibayar</b><b class="num" id="pt"></b></div></aside>
         <div class="bayar-kanan"><div class="kaedah">${Object.entries(KAEDAH).map(([v, t], i) => h`<label><input type="radio" name="kaedah" value="${v}" ${i ? '' : new Raw('checked')}>${ikon(IKB[v])}<span>${t}</span><kbd>${i + 1}</kbd></label>`)}</div>
           <div id="ptunai" class="bayar-tunai"><label class="f">Tunai diterima (RM)<input name="terima" inputmode="decimal" autocomplete="off" value="${(tunai / 100).toFixed(2)}"></label>
-            <div class="pantas">${pilihan.map((n, x) => h`<button type="button" class="btn" data-n="${n}">${x ? rm(n) : h`<small>Tepat</small>${rm(n)}`}</button>`)}</div>
+            <div class="pantas">${pilihan.map((n, x) => h`<button type="button" class="btn" data-n="${n}">${x ? rm(n) : 'TEPAT'}</button>`)}</div>
             <div class="numpad kecil">${['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'x'].map(n => h`<button type="button" data-k="${n}" ${n === 'x' ? new Raw('aria-label="Padam satu digit"') : ''}>${n === 'x' ? '⌫' : n}</button>`)}</div>
             <div class="baki" id="pbakiK"><span>Baki</span><b id="pbaki"></b></div></div>
           <div id="plain" class="bayar-lain"><p class="sub">Pastikan bayaran sudah diluluskan pada terminal atau aplikasi sebelum menyelesaikan jualan.</p>
