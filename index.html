@@ -229,6 +229,8 @@ table.tx th{background:#f8f9fc;padding-block:.7rem}table.tx td{padding-block:.7r
 .panel.row>.lam svg{width:24px;height:24px}
 .gerakan{list-style:none;padding:0;margin:.4rem 0 0;display:grid;gap:.2rem;overflow:auto;max-height:300px}
 .gerakan li{display:flex;gap:.7rem;align-items:center;padding:.55rem 0;border-bottom:1px dashed var(--garis)}
+.cip{min-height:32px;padding:0 .8rem;border-radius:20px;border:1px solid var(--garis);background:#fff;cursor:pointer;font-size:.85rem;color:var(--dakwat-2)}
+.cip[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#fff;font-weight:600}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -721,7 +723,35 @@ const PAPAR = {
     return h`${kepala('Categories')}${jadual(['Kategori', '>Produk aktif', '>Tidak aktif'], KATEGORI.map(k => h`<tr><td><b>${k}</b></td><td class="r">${a.filter(p => p.category === k && p.active).length}</td><td class="r">${a.filter(p => p.category === k && !p.active).length}</td></tr>`), '')}`;
   },
   belanja() { return h`${kepala('Expenses')}<div class="panel kosong">Modul perbelanjaan belum dibina. Akan datang.</div>`; },
-  inventori() { return jadualStok(true); },
+  inventori() {
+    S.sm ||= 'log'; S.sj ||= 'Semua';
+    const g7 = tambahHari(-6), m = semua('movements'), m7 = m.filter(x => tkh(x.at) >= g7);
+    const masuk = jumlah(m7.filter(x => x.qty > 0 && x.jenis === 'Terima stok'), x => x.qty), keluar = -jumlah(m7.filter(x => x.jenis === 'Jualan'), x => x.qty);
+    const laras = m7.filter(x => ['Pelarasan', 'Pelupusan'].includes(x.jenis)).length, rendah = stokRendah().length;
+    const JENIS = { 'Terima stok': ['#e3f8d2', '#2f6a12', 'gerak'], Jualan: ['#eeecff', '#5243c9', 'troli'], Refund: ['#dcf6f3', '#137a70', 'resit'], 'Batal jualan': ['#dcf6f3', '#137a70', 'resit'], Pelarasan: ['#fff1dc', '#a85a00', 'gear'], Pelupusan: ['#fde7e4', '#b3261e', 'amaran'] };
+    const kpi = (ik, bg, wr, t, v, bw) => h`<div><span class="lam" style="background:${bg};color:${wr}">${ikon(ik)}</span><div><span class="sub">${t}</span><b>${v}</b><span class="sub">${bw}</span></div></div>`;
+    const tab = h`<div class="pil" style="margin:0">${[['log', 'Log pergerakan'], ['paras', 'Paras stok']].map(([k, t]) => h`<button data-a="smTab" data-id="${k}" aria-pressed="${S.sm === k}">${t}</button>`)}</div>`;
+    let isi;
+    if (S.sm === 'log') {
+      const a = m.filter(x => (S.sj === 'Semua' || x.jenis === S.sj) && padan(S.q, D.products.get(x.productId)?.name || '', x.batchNo, x.ref, x.user, x.jenis)).sort((a, b) => b.at - a.at);
+      isi = h`<div class="row" style="padding:.8rem 1.2rem;border-bottom:1px solid var(--garis);gap:.4rem">${['Semua', ...Object.keys(JENIS)].map(j => h`<button class="cip" data-a="smJenis" data-id="${j}" aria-pressed="${S.sj === j}">${j}</button>`)}</div>
+        ${a.length ? h`<table class="tx"><thead><tr><th>Masa</th><th>Jenis</th><th>Produk</th><th>Batch</th><th>Rujukan</th><th>Oleh</th><th class="r">Kuantiti</th></tr></thead><tbody>${a.slice(0, 300).map(x => { const p = D.products.get(x.productId), w = JENIS[x.jenis] || JENIS.Pelarasan; return h`<tr>
+          <td class="sub" style="white-space:nowrap">${tunjukMasa(x.at)}</td><td><div class="row" style="flex-wrap:nowrap;gap:.5rem"><span class="lam kecil" style="background:${w[0]};color:${w[1]}">${ikon(w[2])}</span>${x.jenis}</div></td>
+          <td><b>${p?.name || '-'}</b> <span class="sub">${p?.strength || ''}</span></td><td><span class="tag">${x.batchNo}</span></td><td class="sub">${x.ref || '-'}</td><td>${x.user}</td>
+          <td class="r"><b style="color:${x.qty < 0 ? 'var(--bahaya)' : '#2f6a12'}">${x.qty > 0 ? '+' : ''}${x.qty}</b> <span class="sub">${p?.unit || ''}</span></td></tr>`; })}</tbody></table>` : h`<div class="kosong">Tiada pergerakan stok ditemui.</div>`}
+        <div class="row sub" style="padding:.8rem 1.2rem;border-top:1px solid var(--garis)">${Math.min(a.length, 300)} daripada ${a.length} pergerakan dipaparkan</div>`;
+    } else {
+      const a = cariProduk(S.q).filter(p => p.active);
+      isi = a.length ? h`<table class="tx"><thead><tr><th>Produk</th><th style="width:24%">Paras stok</th><th class="r">Boleh dijual</th><th class="r">Minimum</th><th>Luput terdekat</th><th></th></tr></thead><tbody>${a.map(p => { const n = baki(p.id), b = bolehJual(p.id)[0], w = !n ? '#e5484d' : n <= p.min ? '#ffa94d' : '#3fb950'; return h`<tr>
+        <td><b>${p.name}</b> <span class="sub">${p.strength}</span> ${tagKelas(p)}</td><td><div class="trek" style="margin:0"><span style="width:${Math.min(100, Math.max(n ? 4 : 0, n / (p.min * 3 || 1) * 100))}%;background:${w}"></span></div></td>
+        <td class="r"><span class="tag ${!n ? 'ba' : n <= p.min ? 'am' : 'ok'}">${n} ${p.unit}</span></td><td class="r sub">${p.min}</td><td style="white-space:nowrap">${b ? tunjukTkh(b.expiry) : '-'} ${b && tagLuput(b.expiry)}</td>
+        <td class="akt"><button class="btn kecil" data-a="terima" data-id="${p.id}">Terima stok</button> <button class="btn kecil" data-a="batch" data-id="${p.id}">Batch</button></td></tr>`; })}</tbody></table>` : h`<div class="kosong">Tiada produk ditemui.</div>`;
+    }
+    return h`${kepala('Stock Movement', h`<button class="btn" data-a="pergi" data-id="luput">Batch & Expiry</button>${boleh('belian') && h`<button class="btn utama" data-a="pergi" data-id="belian">Terima melalui PO</button>`}`)}
+      <div class="kpi empat-kpi">${kpi('gerak', '#e3f8d2', '#3f8a17', 'Stok masuk 7 hari', masuk, 'unit diterima')}${kpi('troli', '#eeecff', '#6c5ce7', 'Stok keluar 7 hari', keluar, 'unit dijual')}
+        ${kpi('gear', '#fff1dc', '#d9822b', 'Pelarasan & pelupusan', laras, 'rekod dalam 7 hari')}${kpi('amaran', '#fde7f0', '#d63384', 'Stok rendah', rendah, 'perlu tambah stok')}</div>
+      <section class="panel" style="padding:0;overflow:hidden"><div class="row" style="padding:1rem 1.2rem;border-bottom:1px solid var(--garis)">${tab}<span class="grow"></span>${kotakCari(S.sm === 'log' ? 'Cari produk, batch atau rujukan' : 'Cari produk atau barcode')}</div>${isi}</section>`;
+  },
   pelanggan() {
     S.pl ||= 'semua';
     const jual = semua('sales'), st = {};
@@ -1258,6 +1288,7 @@ const PO_AKSI = {
 };
 const A = {
   menu() { $('.app').classList.toggle('buka'); },
+  smTab: id => { S.sm = id; lukisLaman(); }, smJenis: id => { S.sj = id; lukisLaman(); },
   plTapis: id => { S.pl = id; lukisLaman(); },
   pkTapis: id => { S.pk = id; lukisLaman(); },
   tkTapis: id => { S.tk = id; lukisLaman(); },
