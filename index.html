@@ -56,8 +56,8 @@ label.c{display:flex;gap:.6rem;align-items:center;min-height:44px}
 .masuk h1{font-size:1.7rem;font-weight:800;letter-spacing:-.03em;margin-top:.4rem}.masuk .sub{color:#b4b2d3;margin-top:.2rem}
 .splash-logo.kecil{width:64px;height:64px;border-radius:18px;margin-bottom:.6rem;animation:none}.splash-logo.kecil svg{width:32px;height:32px}
 .titik-pin{display:flex;gap:1rem;margin:1.8rem 0 .4rem}
-.titik-pin i{width:16px;height:16px;border-radius:50%;border:2px solid #ffffff55;transition:background .15s,border-color .15s}
-.titik-pin i.isi{background:var(--lime);border-color:var(--lime)}
+.titik-pin i{flex:none;padding:0;width:16px;height:16px;border-radius:50%;border:2px solid #ffffff55;transition:background .15s,border-color .15s}
+.titik-pin i.pn{background:var(--lime);border-color:var(--lime)}
 .titik-pin.goyang{animation:goyang .4s}
 @keyframes goyang{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
 #lr{min-height:1.5rem;color:#ff9a94;font-weight:600;font-size:.92rem}
@@ -422,6 +422,15 @@ dialog:has(.bh-item) .badan,dialog:has(.bh-senarai) .badan{display:flex;flex-dir
 .dk-pantas{grid-template-columns:repeat(4,1fr)!important}.dk-pantas .btn.pilih{background:var(--teal-muda);border-color:var(--teal);color:var(--teal)}
 .dk-ring{gap:.35rem!important}.dk-ring .row{justify-content:space-between;color:#d9d7ef;font-size:.9rem}.dk-ring .row .num{font-size:.95rem;color:#fff;font-weight:600}.dk-ring #dkD{color:#ffc14d}.dk-ring .dk-baru{margin-top:.3rem;padding-top:.5rem;border-top:1px solid #ffffff22;color:#fff}.dk-ring .dk-baru .num{font-size:1.7rem;color:var(--lime);font-weight:800}
 dialog:has(.dk-tog) .badan{display:flex;flex-direction:column}dialog:has(.dk-tog) .badan>*{flex:none}
+.dlg-lulus{width:min(400px,calc(100vw - 1.5rem))}.dlg-lulus .badan{display:flex;flex-direction:column}.dlg-lulus .badan>*{flex:none}
+.kl-minta{display:flex;gap:.8rem;align-items:flex-start;padding:.9rem 1rem;border-radius:14px;color:#fff;background:radial-gradient(90% 120% at 100% 0,#2c2770 0,var(--botol) 70%)}
+.kl-minta .lam{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#ffc14d;color:#4a2a00;flex:none}.kl-minta svg{width:22px;height:22px}
+.kl-minta b{display:block;color:#ffc14d;font-size:.8rem;text-transform:uppercase;letter-spacing:.06em}.kl-minta span{display:block;font-size:.92rem;margin-top:.15rem}.kl-minta .sub{color:#b4b2d3;font-size:.78rem;margin-top:.35rem}
+.kl-pin{display:grid;justify-items:center;text-align:center}.kl-pin>.sub{font-size:.85rem}
+.titik-pin.gelap{margin:1rem 0 .2rem}.titik-pin.gelap i{border-color:#c9ccda}.titik-pin.gelap i.pn{background:var(--teal);border-color:var(--teal)}
+.kl-ralat{min-height:1.3rem;color:var(--bahaya);font-weight:600;font-size:.85rem;margin:0}
+.kl-pad{width:100%;margin-top:.3rem!important}.kl-pad button{height:52px!important}.kl-pad [data-k=c],.kl-pad [data-k=x]{background:none!important;border-color:transparent!important;color:var(--dakwat-2)!important}
+.jumlah .bundar{color:#c8f03c!important;font-size:.82rem;margin:-.2rem 0 .5rem}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -601,11 +610,35 @@ const audit = (tindakan, butiran, pelulus) => ['audit', {
 /* Pulangkan {id,name} pelulus, atau null jika dibatalkan */
 async function kelulusan(perm, tajuk, butiran) {
   if (boleh(perm)) return { id: S.user.id, name: S.user.name };
-  const calon = semua('users').filter(u => bolehU(u, perm));
-  return modal({
-    tajuk, hantar: 'Luluskan',
-    badan: h`<p>${butiran}</p>${pilihPelulus(calon)}`,
-    async buat(f) { return sahPelulus(f, calon); }
+  const calon = semua('users').filter(u => u.active && bolehU(u, perm));
+  if (!calon.length) { toast('Tiada akaun yang boleh meluluskan. Owner perlu tetapkan di Staff & Permissions.', true); return null; }
+  return new Promise(selesai => {
+    let hasil = null;
+    modal({
+      tajuk, hantar: '', batal: 'Batal',
+      badan: h`<div class="kl-minta"><span class="lam">${ikon('perisai')}</span><div><b>Perlu kelulusan</b><span>${butiran}</span><span class="sub">Diminta oleh ${S.user.name} · ${PERANAN[S.user.role]}</span></div></div>
+        <div class="kl-pin"><p class="sub">Minta ${calon.map(u => u.name).join(' atau ')} masukkan PIN 4 digit</p><div class="titik-pin gelap" aria-hidden="true">${Array.from({ length: 4 }, () => h`<i></i>`)}</div><p class="kl-ralat" role="alert" aria-live="assertive"></p>
+        <div class="numpad kecil kl-pad" role="group" aria-label="Papan nombor PIN">${['1', '2', '3', '4', '5', '6', '7', '8', '9', 'c', '0', 'x'].map(n => h`<button type="button" data-k="${n}" ${n === 'x' ? new Raw('aria-label="Padam satu digit"') : n === 'c' ? new Raw('aria-label="Kosongkan"') : ''}>${n === 'x' ? '⌫' : n === 'c' ? 'C' : n}</button>`)}</div></div>`,
+      sedia(f, d) {
+        let pin = '', sibuk = false; const titik = [...d.querySelectorAll('.titik-pin i')], ralat = $('.kl-ralat', d), maks = calon.some(u => (u.pinLen || 6) > 4) ? 6 : 4;
+        const papar = () => titik.forEach((x, i) => x.classList.toggle('pn', i < pin.length));
+        const salah = m => { ralat.textContent = m; const t = $('.titik-pin', d); t.classList.remove('goyang'); void t.offsetWidth; t.classList.add('goyang'); pin = ''; papar(); };
+        const cuba = async () => {
+          const c = cubaan.lulus ??= { n: 0, sampai: 0 };
+          if (Date.now() < c.sampai) return salah(`Terlalu banyak cubaan. Tunggu ${Math.ceil((c.sampai - Date.now()) / 1000)} saat.`);
+          sibuk = true;
+          try {
+            let u = null; for (const x of calon) if (x.hash && await cincang(pin, x.salt) === x.hash) { u = x; break; }
+            if (!u) { if (pin.length < maks) return; if (++c.n >= 5) { c.n = 0; c.sampai = Date.now() + 30000; } return salah('PIN salah atau tiada kebenaran meluluskan.'); }
+            c.n = 0; hasil = { id: u.id, name: u.name }; d.close();
+          } finally { sibuk = false; }
+        };
+        const tekan = k => { if (sibuk) return; if (k === 'c') pin = ''; else if (k === 'x') pin = pin.slice(0, -1); else if (pin.length < maks) pin += k; ralat.textContent = ''; papar(); if (pin.length >= 4 && /\d/.test(k)) cuba(); };
+        d.addEventListener('click', e => { const k = e.target.closest('[data-k]')?.dataset.k; if (k) tekan(k); });
+        d.addEventListener('keydown', e => { if (/^\d$/.test(e.key)) tekan(e.key); else if (e.key === 'Backspace') tekan('x'); else if (e.key === 'Enter') e.preventDefault(); else return; e.preventDefault(); });
+        d.classList.add('dlg-lulus'); $('.kl-pad button', d).focus();
+      }
+    }).then(() => selesai(hasil));
   });
 }
 const pilihPelulus = calon => h`<label class="f">Diluluskan oleh<select name="pelulus">${calon.map(u => h`<option value="${u.id}">${u.name}</option>`)}</select></label>
@@ -868,7 +901,7 @@ function lukisLogin() {
     <div class="titik-pin" aria-hidden="true">${Array.from({ length: 4 }, () => h`<i></i>`)}</div><p id="lr" role="alert" aria-live="assertive"></p>
     <div class="numpad" role="group" aria-label="Papan nombor PIN">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => h`<button type="button" data-n="${n}">${n}</button>`)}<button type="button" data-n="c" aria-label="Kosongkan">C</button><button type="button" data-n="0">0</button><button type="button" data-n="x" aria-label="Padam satu digit">⌫</button></div></div></div>`;
   const titik = [...document.querySelectorAll('.titik-pin i')], lr = $('#lr');
-  const papar = () => titik.forEach((x, i) => x.classList.toggle('isi', i < pin.length));
+  const papar = () => titik.forEach((x, i) => x.classList.toggle('pn', i < pin.length));
   const salah = m => { lr.textContent = m; const t2 = $('.titik-pin'); t2.classList.remove('goyang'); void t2.offsetWidth; t2.classList.add('goyang'); pin = ''; papar(); };
   async function cuba() {
     const c = cubaan.login ??= { n: 0, sampai: 0 };
@@ -1299,6 +1332,7 @@ function lukisTroli() {
       ${ada ? h`<div class="row sub"><span>${ada} item · ${unit} unit</span><span class="num">Subtotal ${rm(k.subtotal)}</span></div>` : ''}
       ${k.diskaun ? h`<div class="row sub"><span>Diskaun ${k.peratus.toFixed(1)}%</span><span class="num">-${rm(k.diskaun)}</span></div>` : ''}
       <div class="row"><b>Jumlah</b><span class="besar">${rm(k.total)}</span></div>
+      ${ada && bundar5(k.total) !== k.total ? h`<div class="row sub bundar"><span>Jika bayar tunai (bundar 5 sen)</span><span class="num">${rm(bundar5(k.total))}</span></div>` : ''}
       <button class="btn utama bayar" data-a="bayar" ${ada ? '' : new Raw('disabled')}>${ada ? h`Bayar ${rm(k.total)}<kbd>F9</kbd>` : 'Tambah item untuk bayar'}</button>
       <div class="tiga"><button class="btn" data-a="diskaun" ${ada ? '' : new Raw('disabled')}>Diskaun</button><button class="btn" data-a="tahan" ${ada ? '' : new Raw('disabled')}>Tahan<kbd>F8</kbd></button><button class="btn ${tahan ? 'ada-tahan' : ''}" data-a="senaraiTahan">Ditahan${tahan ? h`<i class="lencana-tahan">${tahan}</i>` : ''}</button></div></div>`;
   $('.senarai', el).scrollTop = skrol;
