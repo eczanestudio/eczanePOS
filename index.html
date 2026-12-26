@@ -844,6 +844,10 @@ dialog:has(.tq-kepala) .badan{gap:.75rem}.tq-sebab{display:grid;grid-template-co
 .be4-bar{display:flex;height:10px;border-radius:5px;overflow:hidden;gap:2px;margin:10px 0 2px}.be4-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:middle}
 .be4-z{font-size:9.5px;font-weight:700;color:#888}.be4-z.t{color:#e5484d}.be4-z.n{color:#2f9e44}.pl4-kpi .u .be4-z.n{color:#d4f53c}.pl4-kpi .u .be4-z.t{color:#ff9b9b}
 .be4-laci{display:flex;justify-content:space-between;font-size:10.5px;padding:5px 8px;margin-top:6px;border-radius:6px;background:#f6f5fb}.be4-t td{padding:.32rem .45rem!important;font-size:10.5px}
+.lu4-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px;margin:12px 0}.lu4-kpi>div{display:grid;padding:8px 10px;border-radius:8px;background:#f6f5fb;border-left:4px solid #c9c6e8}.lu4-kpi b{font-size:16px}.lu4-kpi small{font-size:10px;font-weight:400;color:#777}.lu4-kpi span:last-child{font-size:9.5px;color:#777}
+.lu4-kpi .lu4-dah{border-color:#e5484d;background:#fde7e4}.lu4-kpi .lu4-30{border-color:#ff7a1a}.lu4-kpi .lu4-90{border-color:#ffb020}.lu4-kpi .lu4-nl{background:#1d1b4b;color:#fff;border-color:#d4f53c}.lu4-kpi .lu4-nl b{color:#d4f53c}.lu4-kpi .lu4-nl span:last-child{color:#c9c6e8}
+.lu4-t td{padding:.32rem .4rem!important;font-size:10px}.lu4-g td{font-size:10px;padding:.4rem!important;border-left:4px solid #c9c6e8;background:#f6f5fb!important}.lu4-g span{float:right;color:#666}.lu4-g.lu4-dah td{border-color:#e5484d;background:#fde7e4!important;color:#b3261e}.lu4-g.lu4-30 td{border-color:#ff7a1a;background:#fff1e6!important}.lu4-g.lu4-90 td{border-color:#ffb020;background:#fff8e6!important}
+.lu4-h.dah{color:#e5484d}.lu4-h.\33 0{color:#d9580d}.lu4-cek{display:inline-flex;gap:3px;align-items:center;margin-right:5px;font-size:9px;white-space:nowrap}.lu4-cek i{width:9px;height:9px;border:1.3px solid #555;border-radius:2px}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -1758,7 +1762,7 @@ const PAPAR = {
     const semuaB = batchLuput(365), dah = semuaB.filter(b => hariKe(b.expiry) < 0), b30 = semuaB.filter(b => hariKe(b.expiry) >= 0 && hariKe(b.expiry) <= 30), b90 = semuaB.filter(b => hariKe(b.expiry) > 30 && hariKe(b.expiry) <= 90);
     const kpi = (ik, bg, wr, t, v, bw, id) => h`<button class="kpibtn" data-a="keLuput" data-id="${id}"><span class="lam" style="background:${bg};color:${wr}">${ikon(ik)}</span><div><span class="sub">${t}</span><b>${v}</b><span class="sub">${bw}</span></div></button>`;
     const warna = n => n < 0 ? ['ba', '#e5484d'] : n <= 30 ? ['ba', '#f06595'] : n <= 90 ? ['am', '#ffa94d'] : ['ok', '#3fb950'];
-    return h`${kepala('Batch & Expiry', h`<button class="btn" data-a="pergi" data-id="inventori">Stock Movement</button>${dah.length ? h`<button class="btn utama" data-a="dialogLuput">Semak ${dah.length} batch luput</button>` : ''}`)}
+    return h`${kepala('Batch & Expiry', h`<button class="btn" data-a="laporanLuput">${ikon('resit')}Cetak laporan luput</button><button class="btn" data-a="pergi" data-id="inventori">Stock Movement</button>${dah.length ? h`<button class="btn utama" data-a="dialogLuput">Semak ${dah.length} batch luput</button>` : ''}`)}
       <div class="kpi empat-kpi">${kpi('amaran', '#fde7e4', '#b3261e', 'Sudah luput', dah.length, 'disekat daripada jualan', -1)}${kpi('kalendar', '#fde7f0', '#d63384', 'Luput ≤ 30 hari', b30.length, 'keluarkan dahulu (FEFO)', 30)}
         ${kpi('jam', '#fff1dc', '#d9822b', 'Luput 31–90 hari', b90.length, 'rancang promosi / pulangan', 90)}${kpi('tunai', '#eeecff', '#6c5ce7', kos ? 'Nilai berisiko (kos)' : 'Nilai berisiko (jualan)', rm(jumlah([...dah, ...b30, ...b90], nilaiB)), 'luput dalam 90 hari')}</div>
       <section class="panel" style="padding:0;overflow:hidden"><div class="row" style="padding:1rem 1.2rem;border-bottom:1px solid var(--garis)"><div class="pil" style="margin:0">${pil.map(([n, t]) => h`<button data-a="keLuput" data-id="${n}" aria-pressed="${S.luput === n}">${t}</button>`)}</div><span class="grow"></span>
@@ -3109,6 +3113,14 @@ const A = {
   },
   tapisStaf: id => { S.tsf = id; lukisLaman(); },
   pgTapis: id => { S.pgf = id; lukisLaman(); },
+  async laporanLuput() {
+    const kos = boleh('kos');
+    await modal({ tajuk: 'Cetak laporan inventori luput', hantar: 'Cetak / PDF', lebar: true,
+      badan: h`<div class="row" style="gap:.6rem;align-items:end;flex-wrap:wrap"><div class="f"><span>Tempoh</span><div class="dk-tog">${[30, 90, 180, 365].map(n => h`<label><input type="radio" name="hari" value="${n}" ${n === 90 ? new Raw('checked') : ''}>${n} hari</label>`)}</div></div>
+        ${kos ? h`<label class="pe-cek" style="flex:1"><input type="checkbox" name="nilai" checked><span><b>Nilai kos</b><span class="sub">Nilai stok berisiko</span></span></label>` : ''}</div><div class="cs-kertas ls4-k" id="luP"></div>`,
+      sedia(f) { const o = () => ({ hari: +f.querySelector('[name=hari]:checked').value, nilai: !!f.nilai?.checked }); const u = () => { $('#luP', f).innerHTML = luputHtml(o()); }; f.addEventListener('change', u); u(); },
+      buat(f) { cetakA4(luputHtml({ hari: +f.hari, nilai: !!f.nilai })); return true; } });
+  },
   async laporanBelanja() {
     const bl = [...new Set(semua('expenses').map(e => e.date.slice(0, 7)))].concat(tkh().slice(0, 7)).filter((v, i, x) => x.indexOf(v) === i).sort().reverse();
     await modal({ tajuk: 'Cetak laporan perbelanjaan', hantar: 'Cetak / PDF', lebar: true,
@@ -3461,6 +3473,24 @@ function stokHtml(o) {
       ${A.length ? '' : h`<tr><td colspan="${kol}" style="text-align:center;color:#888">Tiada produk untuk tapisan ini</td></tr>`}</tbody></table>
     ${o.kira ? h`<div class="a4-tt"><div><span></span>Dikira oleh</div><div><span></span>Disemak oleh</div><div><span></span>Tarikh & masa kiraan</div></div>` : h`<div class="a4-tt"><div><span></span>Disediakan oleh: ${S.user.name}</div><div><span></span>Disemak oleh (ahli farmasi)</div></div>`}
     <div class="a4x-kaki"><span>${o.kira ? 'Rekod perbezaan melalui Stock Movement > Pelarasan.' : 'Baki mengikut sistem pada masa dicetak.'}</span><span>Dijana oleh komputer · ${tunjukMasa(Date.now())}</span></div></div>`;
+}
+function luputHtml(o) {
+  const t = tetapan(), kos = boleh('kos') && o.nilai, had = o.hari;
+  const B = semua('batches').filter(b => b.qty > 0).map(b => ({ b, p: D.products.get(b.productId), k: hariKe(b.expiry) })).filter(x => x.p && x.k <= had).sort((a, b) => a.k - b.k);
+  const G = [['dah', 'Sudah luput', 'Asingkan segera · jangan dijual', x => x.k < 0], ['30', '0–30 hari', 'Jual dahulu / pulangkan kepada pembekal', x => x.k >= 0 && x.k <= 30], ['90', '31–90 hari', 'Promosi · keutamaan FEFO', x => x.k > 30 && x.k <= 90], ['lain', `91–${had} hari`, 'Pantau', x => x.k > 90]].map(([id, n, tn, f]) => ({ id, n, tn, l: B.filter(f) })).filter(g => g.l.length || g.id !== 'lain');
+  const nil = l => jumlah(l, x => x.b.qty * x.b.cost), nj = l => jumlah(l, x => x.b.qty * x.p.price), pmb = p => { const po = semua('purchases').filter(q => q.lines.some(l => l.productId === p.id)).sort((a, b) => b.at - a.at)[0]; return po ? namaP(po) : '—'; };
+  return h`<div class="a4 a4x inv lu4">
+    <div class="a4x-band"><div class="a4x-brand"><span class="a4x-logo">${(t.nama || 'F').trim().charAt(0)}</span><div><b class="a4-nama">${t.nama}</b><div>${t.alamat}</div><div>Tel ${t.telefon}</div></div></div>
+      <div class="a4x-jenis"><span>LAPORAN INVENTORI LUPUT</span><b>${tunjukTkh(tkh())}</b><em>Batch luput dalam ${had} hari & sudah luput</em></div></div>
+    <div class="lu4-kpi">${G.map(g => h`<div class="lu4-${g.id}"><span class="a4x-lbl">${g.n}</span><b>${g.l.length} <small>batch</small></b><span>${jumlah(g.l, x => x.b.qty)} unit${kos ? ' · ' + rm(nil(g.l)) : ''}</span></div>`)}
+      ${kos ? h`<div class="lu4-nl"><span class="a4x-lbl">Nilai berisiko</span><b>${rm(nil(B))}</b><span>nilai jual ${rm(nj(B))}</span></div>` : ''}</div>
+    <table class="a4-item a4x-item lu4-t"><thead><tr><th>Produk</th><th>Batch</th><th>Tarikh luput</th><th class="r">Hari</th><th>Lokasi</th><th class="r">Kuantiti</th>${kos ? h`<th class="r">Nilai kos</th>` : ''}<th>Pembekal</th><th>Tindakan</th></tr></thead>
+      <tbody>${G.map(g => h`<tr class="lu4-g lu4-${g.id}"><td colspan="${kos ? 9 : 8}"><b>${g.n}</b> · ${g.tn}<span>${g.l.length} batch${kos ? ' · ' + rm(nil(g.l)) : ''}</span></td></tr>
+        ${g.l.length ? g.l.map(x => h`<tr><td><b>${x.p.name}</b><div class="a4x-kecil">${x.p.strength}</div></td><td><span class="grn4-b">${x.b.no}</span></td><td>${tunjukTkh(x.b.expiry)}</td><td class="r"><b class="lu4-h ${g.id}">${x.k < 0 ? `+${-x.k}` : x.k}</b></td><td>${x.p.lokasi || '—'}</td><td class="r"><b>${x.b.qty}</b> <span class="a4x-kecil">${x.p.unit || ''}</span></td>${kos ? h`<td class="r">${rm(x.b.qty * x.b.cost)}</td>` : ''}<td class="a4x-kecil">${pmb(x.p)}</td><td><span class="lu4-cek"><i></i>Asing</span><span class="lu4-cek"><i></i>Pulang</span><span class="lu4-cek"><i></i>Lupus</span></td></tr>`) : h`<tr><td colspan="${kos ? 9 : 8}" class="a4x-kecil" style="text-align:center">Tiada batch</td></tr>`}`)}</tbody></table>
+    <div class="a4x-bawah"><div class="a4x-nota"><div><span class="a4x-lbl">Panduan</span><p>"Hari" menunjukkan baki hari sebelum luput; tanda + bermaksud sudah luput sekian hari. Ubat luput mesti diasingkan dari rak jualan, direkod sebagai pelupusan dalam Stock Movement, dan dilupuskan mengikut garis panduan pelupusan farmaseutikal. Semak terma pemulangan pembekal bagi batch yang hampir luput.</p></div></div>
+      <div class="a4x-jum"><div class="l"><span>Batch</span><span>${B.length}</span></div><div class="l"><span>Unit</span><span>${jumlah(B, x => x.b.qty)}</span></div>${kos ? h`<div class="l a4x-tot"><span>Nilai kos</span><span>${rm(nil(B))}</span></div>` : ''}</div></div>
+    <div class="a4-tt"><div><span></span>Disemak oleh: ${S.user.name}</div><div><span></span>Ahli farmasi bertanggungjawab</div><div><span></span>Tarikh tindakan</div></div>
+    <div class="a4x-kaki"><span>Baki batch mengikut sistem pada masa dicetak.</span><span>Dijana oleh komputer · ${tunjukMasa(Date.now())}</span></div></div>`;
 }
 function belanjaHtml(bl, o = {}) {
   const t = tetapan(), E = semua('expenses'), dlm = (a, k) => E.filter(e => !e.voidedAt && e.date.startsWith(k)), sb = (() => { const d = new Date(bl + '-01T12:00'); d.setMonth(d.getMonth() - 1); return tkh(d).slice(0, 7); })();
