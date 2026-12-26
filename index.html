@@ -868,6 +868,11 @@ dialog:has(.tq-kepala) .badan{gap:.75rem}.tq-sebab{display:grid;grid-template-co
 .vu .vu-ring{grid-template-columns:repeat(3,1fr)}
 @media(max-width:1000px){.aw{grid-template-columns:1fr 1fr}.aw-p{display:none}.aw-j{grid-column:1/-1}}
 @media(max-width:600px){.aw{grid-template-columns:1fr 1fr 1fr;gap:.4rem}.aw-t{padding:.6rem;border-radius:14px}.aw-t b{font-size:.8rem;white-space:nowrap}.aw-t .sub:last-child,.aw-ik{display:none}.vu .vu-ring{grid-template-columns:1fr 1fr 1fr}.vu .vu-ring b{font-size:.85rem}.vu-ingat{flex-wrap:wrap}}
+.dp-alir{display:grid;grid-template-columns:1fr auto 1fr;gap:.6rem;align-items:center}.dp-alir>div{display:grid;padding:.7rem .9rem;border-radius:14px;background:var(--latar)}.dp-alir>div:last-child{text-align:right}.dp-alir b{font-size:1.05rem}.dp-alir small{font-size:.78rem;color:var(--teal);font-weight:600}
+.dp-p{display:grid;justify-items:center;gap:.1rem;color:var(--teal)}.dp-p svg{width:22px;height:22px}.dp-p b{font-size:.8rem}
+.dp-cip{display:flex;flex-wrap:wrap;gap:.4rem}.dp-cip .cip{border:1px solid var(--garis);background:#fff;border-radius:99px;padding:.35rem .75rem;font:inherit;font-size:.8rem;cursor:pointer}.dp-cip .cip.on{background:var(--teal);color:#fff;border-color:var(--teal)}
+@media(max-width:600px){.dp-alir{grid-template-columns:1fr 1fr}.dp-p{display:none}.dp-alir b{font-size:.9rem}.dp-alir>div{padding:.55rem .7rem}}
+.dp-den summary{cursor:pointer;display:flex;gap:.4rem;align-items:center;font-weight:600;font-size:.88rem;padding:.3rem 0}.dp-den summary svg{width:16px;height:16px}.dp-den[open] summary{margin-bottom:.5rem}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -1045,7 +1050,7 @@ function kadAkaun(ak, s, k) {
       <div class="vu-ring"><div><span class="sub">Masuk 30 hari</span><b class="hijau">+${rm(masuk)}</b></div><div><span class="sub">Keluar 30 hari</span><b class="merah">−${rm(keluar)}</b></div><div><span class="sub">${bk0 ? 'Belum dikreditkan' : 'Bersih 30 hari'}</span><b>${bk0 ? (s ? rm(tb) : '—') : (masuk - keluar >= 0 ? '+' : '−') + rm(Math.abs(masuk - keluar))}</b></div></div></div>
     ${lama ? h`<div class="vu-ingat">${ikon('amaran')}<span class="grow">${kira ? `${bk0 ? 'Penyata bank belum disemak' : 'Tunai utama belum dikira'} selama ${hk} hari. Semak secara berkala supaya beza dapat dikesan awal.` : bk0 ? 'Masukkan baki penyata bank semasa sebagai baki pembukaan.' : 'Kira tunai dalam peti untuk tetapkan baki pembukaan.'}</span><button class="btn kecil utama" data-a="${bk0 ? 'bankSemak' : 'utamaKira'}">${bk0 ? 'Semak penyata' : 'Kira sekarang'}</button></div>` : ''}
     <div class="vu-aksi">${bk0 ? h`<button class="btn utama" data-a="bankGerak" data-id="tarik">${ikon('tunai')}Keluarkan tunai</button><button class="btn" data-a="bankGerak" data-id="caj">${ikon('amaran')}Caj / faedah</button><button class="btn" data-a="bankGerak" data-id="lain">${ikon('gear')}Masuk / keluar lain</button><button class="btn" data-a="bankSemak">${ikon('semak')}Semak penyata</button>`
-      : h`<button class="btn utama" data-a="utamaGerak" data-id="bank">${ikon('tunai')}Deposit ke bank</button><button class="btn" data-a="utamaGerak" data-id="modal">${ikon('tambah')}Suntikan modal</button><button class="btn" data-a="utamaGerak" data-id="ambil">${ikon('orang')}Pengambilan</button><button class="btn" data-a="utamaKira">${ikon('semak')}Kira tunai</button>`}</div>
+      : h`<button class="btn utama" data-a="depositBank">${ikon('tunai')}Deposit ke bank</button><button class="btn" data-a="utamaGerak" data-id="modal">${ikon('tambah')}Suntikan modal</button><button class="btn" data-a="utamaGerak" data-id="ambil">${ikon('orang')}Pengambilan</button><button class="btn" data-a="utamaKira">${ikon('semak')}Kira tunai</button>`}</div>
     <div class="vu-lejar">${L.length ? L.map(({ v, baki }) => h`<div class="vu-r"><span class="vu-t ${v.amount >= 0 ? 'n' : 't'}">${ikon(VT[v.type]?.[1] || 'tunai')}</span><div class="grow"><b>${bk0 && v.type === 'tarik' ? 'Pengeluaran ke tunai utama' : !bk0 && v.type === 'tarik' ? 'Dari bank' : VT[v.type]?.[0] || v.type}</b><span class="sub">${[v.note, v.ref && 'Ruj. ' + v.ref, v.by, tunjukMasa(v.at)].filter(Boolean).join(' · ')}</span></div><div class="vu-a"><b class="${v.amount >= 0 ? 'hijau' : 'merah'}">${v.amount >= 0 ? '+' : '−'}${rm(Math.abs(v.amount))}</b><span class="sub">baki ${rm(baki)}</span></div></div>`) : h`<p class="sub" style="padding:.8rem 0">${bk0 ? 'Tiada pergerakan. Jualan kad, DuitNow & pindahan dikreditkan semasa tutup syif.' : 'Tiada pergerakan lagi. Tutup syif akan memindahkan lebihan laci ke sini secara automatik.'}</p>`}
       ${V.length > 6 ? h`<button class="btn kecil" data-a="vsAll" data-id="${ak}">${sa ? 'Tunjuk ringkas' : `Lihat semua ${V.length} pergerakan`}</button>` : ''}</div></section>`;
 }
@@ -3175,6 +3180,30 @@ const A = {
   pgTapis: id => { S.pgf = id; lukisLaman(); },
   vuTab(t) { S.vuTab = t; lukisLaman(); },
   vsAll(ak) { S['vs' + ak] = !S['vs' + ak]; lukisLaman(); },
+  async depositBank() {
+    wajib('lulus'); const u0 = bakiUtama(), b0 = bakiBank(), t = tetapan(), sy = syifBuka();
+    const lepas = semua('vault').filter(v => v.type === 'bank' && v.akaun !== 'bank').sort((a, b) => b.at - a.at)[0];
+    const dariSyif = jumlah(semua('vault').filter(v => v.type === 'syif' && (!lepas || v.at > lepas.at)), v => v.amount);
+    const ok = await modal({ tajuk: 'Deposit ke bank', hantar: 'Rekod deposit', lebar: true,
+      badan: h`<div class="dp-alir"><div><span class="sub">Tunai utama</span><b>${rm(u0)}</b><small id="dpU">→ ${rm(u0)}</small></div><span class="dp-p">${ikon('tunai')}<b id="dpN">RM 0.00</b></span><div><span class="sub">Akaun bank${t.bank ? ' · ' + t.bank : ''}</span><b>${rm(b0)}</b><small id="dpB">→ ${rm(b0)}</small></div></div>
+        <div class="rb2-amaun"><span class="sub">Amaun deposit</span><label class="rb2-rm">RM<input name="amaun" inputmode="decimal" placeholder="0.00" autocomplete="off" required aria-label="Amaun deposit"></label></div>
+        <div class="dp-cip">${u0 > 0 ? h`<button type="button" class="cip" data-v="${u0}">Semua baki</button>` : ''}${dariSyif > 0 && dariSyif <= u0 ? h`<button type="button" class="cip" data-v="${dariSyif}">Kutipan syif sejak deposit lepas · ${rm(dariSyif)}</button>` : ''}${u0 > 50000 ? h`<button type="button" class="cip" data-v="${u0 - 50000}">Simpan RM 500 dalam peti</button>` : ''}${u0 >= 10000 ? h`<button type="button" class="cip" data-v="${Math.floor(u0 / 10000) * 10000}">Bundar RM 100</button>` : ''}</div>
+        <div class="nota ba" id="dpW" hidden>Amaun melebihi baki tunai utama (${rm(u0)}).</div>
+        <details class="dp-den"><summary>${ikon('kotak')}Kira ikut denominasi <span class="sub">(pilihan, untuk slip deposit)</span></summary>${widgetDenom()}</details>
+        <div class="duo"><label class="f">No. slip / rujukan<input name="ref" required placeholder="cth. CDM 004512"></label><label class="f">Tarikh deposit<input type="date" name="tkh" value="${tkh()}" max="${tkh()}"></label></div>
+        <div class="f"><span>Cara deposit</span><div class="dk-tog" style="grid-template-columns:repeat(3,1fr);display:grid"><label><input type="radio" name="cara" value="CDM" checked>Mesin CDM</label><label><input type="radio" name="cara" value="Kaunter">Kaunter bank</label><label><input type="radio" name="cara" value="Diambil">Diambil pengawal</label></div></div>
+        <label class="f">Nota<input name="nota" placeholder="Pilihan, cth. dideposit oleh Farid"></label>
+        ${lepas ? h`<p class="sub" style="font-size:.78rem">Deposit terakhir ${tunjukMasa(lepas.at)} · ${rm(-lepas.amount)}${lepas.ref ? ' · ' + lepas.ref : ''}</p>` : ''}${sy ? h`<p class="sub" style="font-size:.78rem">Wang laci syif semasa (${sy.openedBy}) tidak termasuk; ia dipindah ke tunai utama semasa tutup syif.</p>` : ''}`,
+      sedia(f, d) { const btn = $('footer .btn.utama', d), u = () => { let n = 0; try { n = f.amaun.value ? sen(f.amaun.value) : 0; } catch {} $('#dpN', f).textContent = rm(n); $('#dpU', f).textContent = '→ ' + rm(u0 - n); $('#dpB', f).textContent = '→ ' + rm(b0 + n);
+          $('#dpW', f).hidden = n <= u0; btn.disabled = !n || n > u0; btn.textContent = n ? `Rekod deposit ${rm(n)}` : 'Rekod deposit'; f.querySelectorAll('[data-v]').forEach(c => c.classList.toggle('on', +c.dataset.v === n)); };
+        f.addEventListener('click', e => { const c = e.target.closest('[data-v]'); if (c) { f.amaun.value = (c.dataset.v / 100).toFixed(2); u(); } });
+        f.addEventListener('input', e => { if (e.target.dataset.nota !== undefined) { const v = jumlahDenom(f); if (v) f.amaun.value = (v / 100).toFixed(2); } u(); }); u(); f.amaun.focus(); },
+      async buat(f) { const n = sen(f.amaun); if (!n) throw Error('Masukkan amaun deposit.'); if (n > bakiUtama()) throw Error(`Baki tunai utama hanya ${rm(bakiUtama())}.`); if (!f.ref.trim()) throw Error('Masukkan no. slip deposit.');
+        const denom = {}; document.querySelectorAll('dialog[open] [data-nota]').forEach(x => { if (+x.value > 0) denom[x.dataset.nota] = +x.value; });
+        const o = { ref: f.ref.trim(), note: [f.cara, f.tkh !== tkh() ? 'tarikh ' + tunjukTkh(f.tkh) : '', f.nota.trim()].filter(Boolean).join(' · '), date: f.tkh, ...(Object.keys(denom).length ? { denom } : {}) };
+        await DB.commit([vEntri('bank', -n, o), bEntri('deposit', n, o), audit('Deposit ke bank', `${rm(n)}, ${f.cara}, slip ${o.ref}`)]); return n; } });
+    if (ok) { toast(`Deposit ${rm(ok)} direkodkan.`); lukisLaman(); }
+  },
   async bankGerak(j) {
     wajib('lulus'); const b0 = bakiBank(), J = { tarik: ['Keluarkan tunai', 'Wang dikeluarkan dari bank dan dimasukkan ke tunai utama.', -1], caj: ['Caj / faedah bank', 'Caj perkhidmatan (keluar) atau faedah (masuk).', 0], modal: ['Suntikan modal', 'Pemilik memindahkan wang ke akaun bank.', 1], ambil: ['Pengambilan pemilik', 'Pindahan ke akaun peribadi pemilik.', -1], lain: ['Masuk / keluar lain', 'Contoh: bayaran invois pelanggan, bil, dll.', 0] };
     const ok = await modal({ tajuk: 'Pergerakan akaun bank', hantar: 'Simpan',
