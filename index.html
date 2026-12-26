@@ -841,6 +841,9 @@ dialog:has(.tq-kepala) .badan{gap:.75rem}.tq-sebab{display:grid;grid-template-co
 .pl4-t{width:100%;border-collapse:collapse;font-size:11px}.pl4-t th{font-size:9.5px;text-transform:uppercase;letter-spacing:.05em;color:#777;padding:5px 6px;border-bottom:2px solid #1d1b4b}.pl4-t td{padding:4px 6px;border-bottom:1px solid #eee}.pl4-t td:first-child{padding-left:16px}
 .pl4-t .h td{padding:9px 6px 3px;font-weight:800;font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#5b4fdc;border:0}.pl4-t .jum td{font-weight:700;border-top:1px solid #1d1b4b;background:#f6f5fb}.pl4-t .akhir td{font-weight:800;font-size:13px;background:#1d1b4b;color:#fff;border:0;padding:8px 6px}.pl4-t .akhir td:first-child{padding-left:10px}
 .pl4-pc,.pl4-l{color:#888}.pl4-z{font-size:10px;font-weight:700}.pl4-z.n{color:#2f9e44}.pl4-z.t{color:#e5484d}.pl4-t .akhir .pl4-pc,.pl4-t .akhir .pl4-l{color:#c9c6e8}.pl4-t .akhir .pl4-z.n{color:#d4f53c}
+.be4-bar{display:flex;height:10px;border-radius:5px;overflow:hidden;gap:2px;margin:10px 0 2px}.be4-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.be4-z{font-size:9.5px;font-weight:700;color:#888}.be4-z.t{color:#e5484d}.be4-z.n{color:#2f9e44}.pl4-kpi .u .be4-z.n{color:#d4f53c}.pl4-kpi .u .be4-z.t{color:#ff9b9b}
+.be4-laci{display:flex;justify-content:space-between;font-size:10.5px;padding:5px 8px;margin-top:6px;border-radius:6px;background:#f6f5fb}.be4-t td{padding:.32rem .45rem!important;font-size:10.5px}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -1569,7 +1572,7 @@ const PAPAR = {
     const blnPil = Array.from({ length: 12 }, (_, i) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - i); return tkh(d).slice(0, 7); });
     const hari = {}; a.forEach(e => (hari[e.date] ||= []).push(e));
     const MET = [['semua', 'Semua bayaran'], ...Object.entries(KAEDAH_BELANJA), ['laci', 'Dari laci syif']];
-    return h`${kepala('Expenses', h`<div class="bj-bln"><button class="btn pl-ik" data-a="bjBln" data-id="${gerakB(-1)}" aria-label="Bulan sebelum" ${blnPil.includes(gerakB(-1)) ? '' : new Raw('disabled')}>‹</button><select data-julat="bb" aria-label="Bulan">${blnPil.map(k => h`<option value="${k}" ${k === S.bb ? SEL : ''}>${namaBln(k)}</option>`)}</select><button class="btn pl-ik" data-a="bjBln" data-id="${gerakB(1)}" aria-label="Bulan seterusnya" ${kini ? new Raw('disabled') : ''}>›</button></div><button class="btn utama" data-a="borangBelanja">${ikon('tambah')}Rekod perbelanjaan</button>`)}
+    return h`${kepala('Expenses', h`<div class="bj-bln"><button class="btn pl-ik" data-a="bjBln" data-id="${gerakB(-1)}" aria-label="Bulan sebelum" ${blnPil.includes(gerakB(-1)) ? '' : new Raw('disabled')}>‹</button><select data-julat="bb" aria-label="Bulan">${blnPil.map(k => h`<option value="${k}" ${k === S.bb ? SEL : ''}>${namaBln(k)}</option>`)}</select><button class="btn pl-ik" data-a="bjBln" data-id="${gerakB(1)}" aria-label="Bulan seterusnya" ${kini ? new Raw('disabled') : ''}>›</button></div><button class="btn" data-a="laporanBelanja">${ikon('resit')}Cetak laporan</button><button class="btn utama" data-a="borangBelanja">${ikon('tambah')}Rekod perbelanjaan</button>`)}
       ${ulang.length && kini ? h`<div class="bj-ulang"><div class="row" style="gap:.5rem"><span class="lam">${ikon('jam')}</span><div class="grow"><b>${ulang.length} perbelanjaan berulang belum direkod bulan ini</b><span class="sub">Berdasarkan ${namaBln(lalu)} · jumlah ${rm(jumlah(ulang, e => e.amount))}</span></div></div>
         <div class="bj-ulist">${ulang.map(e => h`<button type="button" class="bj-uitem" data-a="bjUlang" data-id="${e.id}"><span class="bj-kik" style="background:${KAT_BELANJA[e.category][1]}1f;color:${KAT_BELANJA[e.category][1]}">${ikon(KI[e.category])}</span><span class="grow"><b>${e.desc}</b><span class="sub">${rm(e.amount)} · ${tunjukTkh(e.date)}</span></span><span class="bj-tb">${ikon('tambah')}Rekod</span></button>`)}</div></div>` : ''}
       <div class="kpi empat-kpi">${kpi('belanja', '#eeecff', '#6c5ce7', 'Perbelanjaan ' + namaBln(S.bb), rm(jIni), h`${ubah} ${ini.length} rekod${unjuran ? ` · unjuran ${rm(unjuran)}` : ''}`)}${kpi('kalendar', '#dcf6f3', '#137a70', 'Purata sehari', rm(Math.round(jIni / Math.max(1, hariN))), `${namaBln(lalu)}: ${rm(jLalu)}`)}
@@ -3106,6 +3109,14 @@ const A = {
   },
   tapisStaf: id => { S.tsf = id; lukisLaman(); },
   pgTapis: id => { S.pgf = id; lukisLaman(); },
+  async laporanBelanja() {
+    const bl = [...new Set(semua('expenses').map(e => e.date.slice(0, 7)))].concat(tkh().slice(0, 7)).filter((v, i, x) => x.indexOf(v) === i).sort().reverse();
+    await modal({ tajuk: 'Cetak laporan perbelanjaan', hantar: 'Cetak / PDF', lebar: true,
+      badan: h`<div class="row" style="gap:.6rem;align-items:end;flex-wrap:wrap"><label class="f">Bulan<select name="bl">${bl.map(k => h`<option value="${k}" ${k === (S.bb || tkh().slice(0, 7)) ? new Raw('selected') : ''}>${BULAN[+k.slice(5) - 1]} ${k.slice(0, 4)}</option>`)}</select></label>
+        <label class="pe-cek" style="flex:1"><input type="checkbox" name="kump"><span><b>Kumpul senarai ikut kategori</b><span class="sub">Dengan jumlah setiap kategori</span></span></label></div><div class="cs-kertas ls4-k" id="beP"></div>`,
+      sedia(f) { const u = () => { $('#beP', f).innerHTML = belanjaHtml(f.bl.value, { kump: f.kump.checked }); }; f.addEventListener('change', u); u(); },
+      buat(f) { cetakA4(belanjaHtml(f.bl, { kump: !!f.kump })); return true; } });
+  },
   async laporanPL() {
     wajib('kos'); const bl = tkh().slice(0, 8) + '01', lb = tambahHari(-1, bl);
     await modal({ tajuk: 'Penyata untung rugi', hantar: 'Cetak / PDF', lebar: true,
@@ -3451,6 +3462,33 @@ function stokHtml(o) {
     ${o.kira ? h`<div class="a4-tt"><div><span></span>Dikira oleh</div><div><span></span>Disemak oleh</div><div><span></span>Tarikh & masa kiraan</div></div>` : h`<div class="a4-tt"><div><span></span>Disediakan oleh: ${S.user.name}</div><div><span></span>Disemak oleh (ahli farmasi)</div></div>`}
     <div class="a4x-kaki"><span>${o.kira ? 'Rekod perbezaan melalui Stock Movement > Pelarasan.' : 'Baki mengikut sistem pada masa dicetak.'}</span><span>Dijana oleh komputer · ${tunjukMasa(Date.now())}</span></div></div>`;
 }
+function belanjaHtml(bl, o = {}) {
+  const t = tetapan(), E = semua('expenses'), dlm = (a, k) => E.filter(e => !e.voidedAt && e.date.startsWith(k)), sb = (() => { const d = new Date(bl + '-01T12:00'); d.setMonth(d.getMonth() - 1); return tkh(d).slice(0, 7); })();
+  const a = dlm(E, bl).sort((x, y) => x.date.localeCompare(y.date) || x.at - y.at), p = dlm(E, sb), ja = jumlah(a, e => e.amount), jp = jumlah(p, e => e.amount), batal = E.filter(e => e.voidedAt && e.date.startsWith(bl));
+  const kat = {}; a.forEach(e => (kat[e.category] ||= []).push(e)); const kp = {}; p.forEach(e => kp[e.category] = (kp[e.category] || 0) + e.amount);
+  const kd = {}; a.forEach(e => kd[e.method] = (kd[e.method] || 0) + e.amount); const KS = Object.entries(kat).sort((x, y) => jumlah(y[1], e => e.amount) - jumlah(x[1], e => e.amount));
+  const [y, m] = bl.split('-'), hb = new Date(+y, +m, 0).getDate(), hariIni = bl === tkh().slice(0, 7) ? +tkh().slice(8) : hb, besar = [...a].sort((x, y) => y.amount - x.amount)[0];
+  const jual = metrik(bl + '-01', bl + '-' + String(hb).padStart(2, '0')), hasil = jual.jualan - jual.refund, kos = boleh('kos');
+  const bz = (c, q) => { if (!q) return h`<span class="be4-z">baru</span>`; const x = Math.round((c - q) / q * 100); return h`<span class="be4-z ${x > 0 ? 't' : 'n'}">${x > 0 ? '▲' : '▼'} ${Math.abs(x)}%</span>`; };
+  return h`<div class="a4 a4x inv be4">
+    <div class="a4x-band"><div class="a4x-brand"><span class="a4x-logo">${(t.nama || 'F').trim().charAt(0)}</span><div><b class="a4-nama">${t.nama}</b><div>${t.alamat}</div><div>Tel ${t.telefon}</div></div></div>
+      <div class="a4x-jenis"><span>LAPORAN PERBELANJAAN</span><b>${BULAN[+m - 1]} ${y}</b><em>${a.length} rekod · ${hariIni < hb ? `hingga ${tunjukTkh(tkh())}` : 'bulan penuh'}</em></div></div>
+    <div class="pl4-kpi"><div class="u"><span class="a4x-lbl">Jumlah perbelanjaan</span><b>${rm(ja)}</b><span>${bz(ja, jp)} vs ${BULAN[+sb.slice(5) - 1]}</span></div><div><span class="a4x-lbl">Purata sehari</span><b>${rm(Math.round(ja / hariIni))}</b><span>${hariIni} hari</span></div>
+      <div><span class="a4x-lbl">Terbesar</span><b>${besar ? rm(besar.amount) : '—'}</b><span>${besar ? besar.desc || KAT_BELANJA[besar.category]?.[0] : ''}</span></div><div><span class="a4x-lbl">${kos ? 'Nisbah kepada hasil' : 'Kategori'}</span><b>${kos ? (hasil ? Math.round(ja / hasil * 100) : 0) + '%' : KS.length}</b><span>${kos ? 'hasil ' + rm(hasil) : 'digunakan'}</span></div></div>
+    ${ja ? h`<div class="be4-bar">${KS.map(([k, l]) => h`<i style="flex:${jumlah(l, e => e.amount)};background:${KAT_BELANJA[k]?.[1] || '#999'}"></i>`)}</div>` : ''}
+    <div class="hr4-dua"><div><h4 class="be4-h">Ikut kategori</h4><table class="hr4-t be4-k"><tbody>${KS.map(([k, l]) => { const v = jumlah(l, e => e.amount); return h`<tr><td><span class="be4-dot" style="background:${KAT_BELANJA[k]?.[1]}"></span>${KAT_BELANJA[k]?.[0] || k} <span class="a4x-kecil">${l.length}</span></td><td class="r">${Math.round(v / ja * 100)}%</td><td class="r"><b>${rm(v)}</b></td><td class="r">${bz(v, kp[k])}</td></tr>`; })}
+        <tr class="b"><td>Jumlah</td><td class="r">100%</td><td class="r">${rm(ja)}</td><td class="r">${bz(ja, jp)}</td></tr></tbody></table></div>
+      <div><h4 class="be4-h">Cara bayaran</h4>${Object.entries(kd).sort((x, y) => y[1] - x[1]).map(([k, v]) => h`<div class="hr4-bar"><span>${KAEDAH_BELANJA[k] || k}</span><i><em style="width:${v / ja * 100}%"></em></i><b>${rm(v)}</b><small>${Math.round(v / ja * 100)}%</small></div>`)}
+        <div class="be4-laci"><span>Dibayar dari laci tunai</span><b>${rm(jumlah(a.filter(e => e.drawer), e => e.amount))}</b></div>${batal.length ? h`<div class="be4-laci"><span>Rekod dipadam (${batal.length})</span><b>${rm(jumlah(batal, e => e.amount))}</b></div>` : ''}</div></div>
+    <h4 class="be4-h">Senarai ${o.kump ? 'ikut kategori' : 'transaksi'}</h4>
+    <table class="a4-item a4x-item be4-t"><thead><tr><th>Tarikh</th><th>Keterangan</th>${o.kump ? '' : h`<th>Kategori</th>`}<th>Cara</th><th>Rujukan</th><th>Oleh</th><th class="r">Amaun</th></tr></thead><tbody>
+      ${(o.kump ? KS : [[null, a]]).map(([k, l]) => h`${k ? h`<tr class="st4-kat"><td colspan="6">${KAT_BELANJA[k]?.[0] || k} <span>${l.length} rekod · ${rm(jumlah(l, e => e.amount))}</span></td></tr>` : ''}${l.map(e => h`<tr><td>${tunjukTkh(e.date)}</td><td><b>${e.desc || '—'}</b>${e.drawer ? h` <span class="st4-tag am">laci</span>` : ''}</td>${o.kump ? '' : h`<td><span class="be4-dot" style="background:${KAT_BELANJA[e.category]?.[1]}"></span>${KAT_BELANJA[e.category]?.[0] || e.category}</td>`}<td>${KAEDAH_BELANJA[e.method] || e.method}</td><td>${e.ref || '—'}</td><td>${e.by}</td><td class="r"><b>${rm(e.amount)}</b></td></tr>`)}`)}
+      ${a.length ? '' : h`<tr><td colspan="7" style="text-align:center;color:#888">Tiada perbelanjaan bulan ini</td></tr>`}</tbody></table>
+    <div class="a4x-bawah"><div class="a4x-nota"><div><span class="a4x-lbl">Nota</span><p>Rekod yang dipadam tidak dikira dalam jumlah. Sila kepilkan resit/invois asal bagi setiap perbelanjaan.</p></div></div>
+      <div class="a4x-jum"><div class="l"><span>Rekod</span><span>${a.length}</span></div><div class="l"><span>Bulan lepas</span><span>${rm(jp)}</span></div><div class="l a4x-tot"><span>Jumlah</span><span>${rm(ja)}</span></div><div class="a4x-kata">${wangKata(ja)}</div></div></div>
+    <div class="a4-tt"><div><span></span>Disediakan oleh: ${S.user.name}</div><div><span></span>Diluluskan oleh (pemilik)</div></div>
+    <div class="a4x-kaki"><span>Laporan perbelanjaan ${BULAN[+m - 1]} ${y}</span><span>Dijana oleh komputer · ${tunjukMasa(Date.now())}</span></div></div>`;
+}
 function plHtml(dari, hingga) {
   const t = tetapan(), n = Math.round((new Date(hingga) - new Date(dari)) / 864e5) + 1, pd = tambahHari(-n, dari), ph = tambahHari(-1, dari);
   const kira = (a, b) => { const m = metrik(a, b), jl = semua('sales').filter(s => { const d = tkh(s.at); return d >= a && d <= b; }), dk = jumlah(jl, s => s.discount || 0);
@@ -3500,7 +3538,7 @@ function harianHtml(d) {
     <div class="hr4-dua"><div><h4>Staf</h4><table class="hr4-t"><tbody>${st.map(([n, v]) => h`<tr><td>${n}</td><td class="r">${jl.filter(s => s.user === n).length} tx</td><td class="r"><b>${rm(v)}</b></td></tr>`)}</tbody></table>
         ${sy.length ? h`<h4>Syif</h4><table class="hr4-t"><tbody>${sy.map(x => { const k = x.closedAt && x.counted != null ? x.counted - x.expected : null; return h`<tr><td>${x.openedBy}</td><td>${x.closedAt ? 'Ditutup' : 'Dibuka'}</td><td class="r">${k == null ? '—' : h`<b class="${k ? 'hr4-x' : ''}">${k > 0 ? '+' : ''}${rm(k)}</b>`}</td></tr>`; })}</tbody></table>` : ''}</div>
       <div><h4>Refund & pembatalan</h4>${jl.flatMap(s => s.refunds.filter(x => tkh(x.at) === d).map(x => [s, x])).length || semua('sales').some(s => s.refunds.some(x => tkh(x.at) === d)) ? h`<table class="hr4-t"><tbody>${semua('sales').flatMap(s => s.refunds.filter(x => tkh(x.at) === d).map(x => h`<tr><td>${s.no}<div class="a4x-kecil">${x.void ? 'Batal' : 'Refund'} · ${x.reason || ''}</div></td><td>${x.approvedBy || x.by}</td><td class="r">-${rm(x.amount)}</td></tr>`))}</tbody></table>` : h`<p class="a4x-kecil">Tiada refund.</p>`}
-        <h4>Perbelanjaan</h4>${bel.length ? h`<table class="hr4-t"><tbody>${bel.map(e => h`<tr><td>${e.description || KAT_BELANJA[e.category]?.[0]}</td><td class="r">-${rm(e.amount)}</td></tr>`)}</tbody></table>` : h`<p class="a4x-kecil">Tiada perbelanjaan.</p>`}</div></div>
+        <h4>Perbelanjaan</h4>${bel.length ? h`<table class="hr4-t"><tbody>${bel.map(e => h`<tr><td>${e.desc || KAT_BELANJA[e.category]?.[0]}</td><td class="r">-${rm(e.amount)}</td></tr>`)}</tbody></table>` : h`<p class="a4x-kecil">Tiada perbelanjaan.</p>`}</div></div>
     <div class="a4-tt"><div><span></span>Disediakan oleh: ${S.user.name}</div><div><span></span>Disemak oleh (pengurus)</div></div>
     <div class="a4x-kaki"><span>${sah.length} resit sah · ${jl.length - sah.length} dibatalkan</span><span>Dijana oleh komputer · ${tunjukMasa(Date.now())}</span></div></div>`;
 }
