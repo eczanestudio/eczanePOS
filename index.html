@@ -884,6 +884,10 @@ dialog:has(.tq-kepala) .badan{gap:.75rem}.tq-sebab{display:grid;grid-template-co
 .bl-arah label:first-child input:checked+span{border-color:#e5484d;background:#fff5f4;color:#b3261e}.bl-arah label:last-child input:checked+span{border-color:#2f9e44;background:#f2fbec;color:#2f7d14}
 .bl-jn{display:grid;grid-template-columns:repeat(5,1fr);gap:.4rem}.bl-k{display:grid;justify-items:center;gap:.3rem;padding:.6rem .3rem;border-radius:12px;border:1.5px solid var(--garis);background:#fff;font:inherit;font-size:.74rem;text-align:center;cursor:pointer;line-height:1.2}.bl-k svg{width:18px;height:18px;color:var(--teal)}.bl-k.on{border-color:var(--teal);background:#f3f1ff;font-weight:700}
 @media(max-width:700px){.bl-jn{grid-template-columns:repeat(3,1fr)}}
+.kt-jg{display:grid;grid-template-columns:1fr auto 1fr auto 1fr auto 1.1fr;gap:.4rem;align-items:center}.kt-jg>div{display:grid;padding:.55rem .7rem;border-radius:12px;background:var(--latar)}.kt-jg>span{color:#999;font-weight:700}.kt-jg small{font-size:.7rem;color:#888}.kt-jg .sub{font-size:.72rem}.kt-jg .u{background:#1d1b4b;color:#fff}.kt-jg .u .sub{color:#c9c6e8}.kt-jg .u b{color:#d4f53c}
+.kt-st{display:grid;gap:.1rem;padding:.8rem 1rem;border-radius:14px;background:var(--latar);border:1.5px solid var(--garis)}.kt-st b{font-size:1.05rem}.kt-st.ok{background:#e3f8d2;border-color:#9bd67a;color:#2f7d14}.kt-st.leb{background:#fff8e6;border-color:#ffd27a;color:#8a5a00}.kt-st.kur{background:#fde7e4;border-color:#f3a59f;color:#b3261e}
+.kt-sej{display:grid;gap:.2rem;font-size:.8rem}.kt-sej>div{display:flex;justify-content:space-between;padding:.3rem 0;border-bottom:1px dashed var(--garis)}
+@media(max-width:700px){.kt-jg{grid-template-columns:1fr 1fr}.kt-jg>span{display:none}}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -3348,18 +3352,32 @@ const A = {
     if (ok) { toast(`${ok} direkodkan.`); lukisLaman(); }
   },
   async utamaKira() {
-    wajib('lulus'); const b0 = bakiUtama(), pertama = !semua('vault').length;
+    wajib('lulus'); const b0 = bakiUtama(), V = semua('vault').filter(v => v.akaun !== 'bank').sort((a, b) => b.at - a.at), pertama = !V.length;
+    const K = V.filter(v => ['kira', 'buka'].includes(v.type)), lk = K[0], sej = lk ? V.filter(v => v.at > lk.at) : V, mk = jumlah(sej.filter(v => v.amount > 0), v => v.amount), kl = -jumlah(sej.filter(v => v.amount < 0), v => v.amount);
+    const staf = semua('users').filter(u => u.active !== false && u.id !== S.user.id);
     const ok = await modal({ tajuk: pertama ? 'Baki pembukaan tunai utama' : 'Kira tunai utama', hantar: 'Simpan kiraan', lebar: true,
-      badan: h`${pertama ? h`<div class="nota">Kira semua tunai dalam peti simpanan sekarang. Jumlah ini menjadi baki pembukaan tunai utama.</div>` : ''}${widgetDenom()}
-        <label class="f">Jumlah dikira (RM)<input name="kira" inputmode="decimal" required autocomplete="off"></label>
-        <div class="vu-pra"><span>Dijangka <b>${rm(b0)}</b></span><span>Dikira <b id="vkK">—</b></span><span>Beza <b id="vkB">—</b></span></div><label class="f">Nota<input name="nota" placeholder="Wajib jika ada beza"></label>`,
-      sedia(f) { const u = e => { if (e?.target?.dataset?.nota !== undefined || !e) { const t = jumlahDenom(f); if (t || e) f.kira.value = t ? (t / 100).toFixed(2) : f.kira.value; }
-          let n = null; try { n = f.kira.value ? sen(f.kira.value) : null; } catch {} $('#vkK', f).textContent = n == null ? '—' : rm(n); const z = n == null ? null : n - b0; const B = $('#vkB', f); B.textContent = z == null ? '—' : (z > 0 ? '+' : '') + rm(z); B.className = z ? 'merah' : 'hijau'; };
-        f.addEventListener('input', u); },
-      async buat(f) { const n = sen(f.kira), z = n - b0; if (z && !pertama && !f.nota.trim()) throw Error('Nyatakan sebab beza dalam nota.');
-        await DB.commit([vEntri(pertama ? 'buka' : 'kira', z, { counted: n, expected: b0, note: f.nota.trim() || (z ? '' : 'Sepadan') }), audit('Kira tunai utama', `Dijangka ${rm(b0)}, dikira ${rm(n)}, beza ${rm(z)}. ${f.nota.trim()}`)]); return z; } });
-    if (ok != null) { toast(ok ? `Kiraan disimpan. Beza ${rm(ok)} dilaraskan.` : 'Kiraan sepadan.'); lukisLaman(); }
+      badan: h`${pertama ? h`<div class="nota">Kira semua tunai dalam peti simpanan sekarang. Jumlah ini menjadi baki pembukaan tunai utama.</div>` : h`<div class="kt-jg"><div><span class="sub">Kiraan lepas</span><b>${lk ? rm(lk.counted ?? 0) : '—'}</b><small>${lk ? tunjukMasa(lk.at) + ' · ' + lk.by : ''}</small></div><span>+</span><div><span class="sub">Masuk sejak itu</span><b class="hijau">${rm(mk)}</b><small>${sej.filter(v => v.amount > 0).length} rekod</small></div><span>−</span><div><span class="sub">Keluar sejak itu</span><b class="merah">${rm(kl)}</b><small>${sej.filter(v => v.amount < 0).length} rekod</small></div><span>=</span><div class="u"><span class="sub">Dijangka dalam peti</span><b>${rm(b0)}</b></div></div>`}
+        <div class="pil" style="margin:0"><button type="button" data-cara="den" aria-pressed="true">Kira ikut denominasi</button><button type="button" data-cara="terus" aria-pressed="false">Masukkan jumlah terus</button></div>
+        <div id="ktD">${widgetDenom()}</div>
+        <div class="rb2-amaun"><span class="sub">Jumlah dikira</span><label class="rb2-rm">RM<input name="kira" inputmode="decimal" placeholder="0.00" autocomplete="off" required aria-label="Jumlah dikira" readonly></label></div>
+        <div class="kt-st" id="ktS"><b>Masukkan kiraan</b><span class="sub">Beza akan dipaparkan di sini</span></div>
+        <div id="ktX" hidden><div class="f"><span>Sebab beza</span><div class="tb-tj">${['Kesilapan kiraan / rekod', 'Pergerakan belum direkod', 'Wang hilang / tidak dapat dikesan', 'Lain-lain'].map((n, i) => h`<label class="pe-cek"><input type="radio" name="sebab" value="${n}" ${i ? '' : new Raw('checked')}><span><b>${n}</b></span></label>`)}</div></div></div>
+        <div class="duo"><label class="f">Disaksikan oleh<select name="saksi"><option value="">Tiada saksi</option>${staf.map(u => h`<option>${u.name}</option>`)}</select></label><label class="f">Nota<input name="nota" placeholder="Wajib jika ada beza"></label></div>
+        ${K.length > 1 || (K.length && !pertama) ? h`<div class="kt-sej"><span class="sub">Kiraan terdahulu</span>${K.slice(0, 3).map(x => h`<div><span>${tunjukMasa(x.at)} · ${x.by}</span><b class="${x.amount ? 'merah' : 'hijau'}">${x.type === 'buka' ? 'Pembukaan' : x.amount ? (x.amount > 0 ? '+' : '−') + rm(Math.abs(x.amount)) : '✓ Tepat'}</b></div>`)}</div>` : ''}`,
+      sedia(f, d) { const btn = $('footer .btn.utama', d); let cara = 'den';
+        const u = () => { if (cara === 'den') { const t = jumlahDenom(f); f.kira.value = t ? (t / 100).toFixed(2) : ''; }
+          let n = null; try { n = f.kira.value ? sen(f.kira.value) : null; } catch {} const z = n == null ? null : n - b0, S2 = $('#ktS', f);
+          S2.className = 'kt-st ' + (z == null ? '' : pertama ? 'ok' : z ? (z > 0 ? 'leb' : 'kur') : 'ok');
+          S2.innerHTML = z == null ? '<b>Masukkan kiraan</b><span class="sub">Beza akan dipaparkan di sini</span>' : pertama ? `<b>Baki pembukaan ${rm(n)}</b><span class="sub">Akan direkod sebagai baki permulaan</span>` : z ? `<b>${z > 0 ? 'Lebih' : 'Kurang'} ${rm(Math.abs(z))}</b><span class="sub">Dikira ${rm(n)} · dijangka ${rm(b0)}. Beza akan dilaraskan dalam lejar.</span>` : `<b>✓ Tepat</b><span class="sub">Dikira ${rm(n)} sama dengan rekod sistem</span>`;
+          $('#ktX', f).hidden = !z || pertama; btn.disabled = n == null; btn.textContent = n == null ? 'Simpan kiraan' : pertama ? 'Simpan baki pembukaan' : z ? `Laraskan ${z > 0 ? '+' : '−'}${rm(Math.abs(z))} & simpan` : 'Sahkan kiraan tepat'; };
+        f.addEventListener('click', e => { const c = e.target.closest('[data-cara]'); if (!c) return; cara = c.dataset.cara; f.querySelectorAll('[data-cara]').forEach(x => x.setAttribute('aria-pressed', x === c)); $('#ktD', f).hidden = cara !== 'den'; f.kira.readOnly = cara === 'den'; if (cara === 'terus') f.kira.focus(); u(); });
+        f.addEventListener('input', u); f.addEventListener('change', u); u(); f.querySelector('[data-nota]')?.focus(); },
+      async buat(f) { const n = sen(f.kira), z = n - b0; if (z && !pertama && !f.nota.trim()) throw Error('Nyatakan butiran beza dalam nota.');
+        const denom = {}; document.querySelectorAll('dialog[open] [data-nota]').forEach(x => { if (+x.value > 0) denom[x.dataset.nota] = +x.value; });
+        await DB.commit([vEntri(pertama ? 'buka' : 'kira', z, { counted: n, expected: b0, saksi: f.saksi || null, ...(Object.keys(denom).length ? { denom } : {}), note: [z && !pertama ? f.sebab : '', f.nota.trim(), f.saksi ? 'saksi ' + f.saksi : '', z ? '' : 'Tepat'].filter(Boolean).join(' · ') }), audit('Kira tunai utama', `Dijangka ${rm(b0)}, dikira ${rm(n)}, beza ${rm(z)}. ${f.nota.trim()}`)]); return [z]; } });
+    if (ok) { toast(ok[0] ? `Kiraan disimpan. Beza ${rm(ok[0])} dilaraskan.` : 'Kiraan tepat disahkan.'); lukisLaman(); }
   },
+
   async laporanLuput() {
     const kos = boleh('kos');
     await modal({ tajuk: 'Cetak laporan inventori luput', hantar: 'Cetak / PDF', lebar: true,
