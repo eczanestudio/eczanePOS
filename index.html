@@ -829,6 +829,13 @@ dialog:has(.tq-kepala) .badan{gap:.75rem}.tq-sebab{display:grid;grid-template-co
 .st4-b{display:grid;grid-template-columns:auto 1fr auto;gap:6px;font-size:9.5px}.st4-b span{font-family:ui-monospace,monospace}.st4-b.dk,.st4-dk{color:#a06a00}
 .st4-isi{display:inline-block;width:60px;height:16px;border-bottom:1px solid #555}
 .ls4-k .a4{width:794px;transform:scale(.42);transform-origin:0 0;margin-bottom:-58%;background:#fff;padding:30px;box-sizing:border-box}
+.hr4 h4{margin:14px 0 6px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#1d1b4b}.hr4 h4 small{text-transform:none;letter-spacing:0;color:#888;font-weight:400}
+.hr4-kpi{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:6px;margin-top:12px}.hr4-kpi>div{display:grid;gap:1px;padding:8px 10px;border-radius:8px;background:#f6f5fb}.hr4-kpi b{font-size:16px}.hr4-kpi>div>span:last-child{font-size:9.5px;color:#777}.hr4-kpi .u{background:#1d1b4b;color:#fff}.hr4-kpi .u b{font-size:20px;color:#d4f53c}.hr4-kpi .u span{color:#c9c6e8!important}
+.hr4-d{font-weight:700}.hr4-d.n{color:#2f9e44}.hr4-d.t{color:#e5484d}.hr4-kpi .u .hr4-d.n{color:#d4f53c}
+.hr4-dua{display:grid;grid-template-columns:1fr 1fr;gap:18px}.hr4-t{width:100%;border-collapse:collapse;font-size:10.5px}.hr4-t td{padding:3px 4px;border-bottom:1px solid #eee}.hr4-t .b td{font-weight:700;border-top:1px solid #1d1b4b}.hr4-x{color:#e5484d}
+.hr4-bar{display:grid;grid-template-columns:90px 1fr 70px 30px;gap:6px;align-items:center;font-size:10.5px;margin:3px 0}.hr4-bar i{height:7px;background:#eee;border-radius:4px;overflow:hidden}.hr4-bar em{display:block;height:100%;background:#5b4fdc}.hr4-bar b{text-align:right}.hr4-bar small{color:#888;text-align:right}
+.hr4-jam{display:flex;gap:2px;align-items:end;height:70px}.hr4-jam div{flex:1;display:flex;flex-direction:column;justify-content:end;height:100%;align-items:center}.hr4-jam i{width:100%;background:#c9c6e8;border-radius:2px 2px 0 0;min-height:1px}.hr4-jam .pk i{background:#5b4fdc}.hr4-jam span{font-size:8px;color:#888}
+.hr4-p td{padding:.3rem .45rem!important;font-size:10.5px}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -1774,7 +1781,7 @@ const PAPAR = {
     const hariT = hari.reduce((a, d, i) => nilai[i] > (nilai[a] || 0) ? i : a, 0), purata = m.bersih / Math.max(1, nH);
     const kpi2 = (ik, bg, wr, t, v, bw) => kpi(ik, bg, wr, t, v, bw);
     return h`${kepala('Reports', h`<div class="pil" style="margin:0">${pantas.map(([n, t]) => h`<button data-a="julatPantas" data-id="${n}" aria-pressed="${S.hingga === tkh() && S.dari === (n === 'b' ? tkh().slice(0, 8) + '01' : tambahHari(-n))}">${t}</button>`)}</div>
-        <label class="row julat">${ikon('kalendar')}<input type="date" data-julat="dari" value="${S.dari}" aria-label="Dari"><span class="sub">–</span><input type="date" data-julat="hingga" value="${S.hingga}" aria-label="Hingga"></label><button class="btn" data-a="csv">${ikon('laporan')}CSV</button>`)}
+        <label class="row julat">${ikon('kalendar')}<input type="date" data-julat="dari" value="${S.dari}" aria-label="Dari"><span class="sub">–</span><input type="date" data-julat="hingga" value="${S.hingga}" aria-label="Hingga"></label><button class="btn" data-a="laporanHarian">${ikon('resit')}Laporan harian</button><button class="btn" data-a="csv">${ikon('laporan')}CSV</button>`)}
       <div class="kpi empat-kpi">${kpi('tunai', '#eeecff', '#6c5ce7', 'Jualan bersih', rm(m.bersih), h`${dlt(m.bersih, mp.bersih)}${m.bil} transaksi`)}${kpi('resit', '#dcf6f3', '#137a70', 'Purata bil', rm(m.bil ? m.jualan / m.bil : 0), h`${dlt(m.bil ? m.jualan / m.bil : 0, mp.bil ? mp.jualan / mp.bil : 0)}sebelum refund`)}
         ${kos ? kpi('laporan', '#e3f8d2', '#3f8a17', 'Untung kasar', rm(m.untung), h`${dlt(m.untung, mp.untung)}margin ${sen2(m.untung, m.bersih)}`) : kpi('laporan', '#e3f8d2', '#3f8a17', 'Jualan kasar', rm(m.jualan), 'sebelum refund')}${kpi('amaran', '#fde7e4', '#b3261e', 'Refund', rm(m.refund), sen2(m.refund, m.jualan) + ' daripada jualan')}</div>
       ${kos && h`<div class="kpi" style="grid-template-columns:repeat(2,1fr)">${kpi('lori', '#fff1dc', '#d9822b', 'Hutang pembekal', rm(jumlah(semua('purchases').filter(p => !p.cancelledAt), hutangPO)), 'semua pesanan aktif')}${kpi('kotak', '#fde7f0', '#d63384', 'Nilai stok semasa (kos)', rm(jumlah(semua('batches'), b => b.qty * b.cost)), 'semua batch')}</div>`}
@@ -3094,6 +3101,13 @@ const A = {
   },
   tapisStaf: id => { S.tsf = id; lukisLaman(); },
   pgTapis: id => { S.pgf = id; lukisLaman(); },
+  async laporanHarian() {
+    await modal({ tajuk: 'Laporan jualan harian', hantar: 'Cetak / PDF', lebar: true,
+      badan: h`<div class="row" style="gap:.5rem;align-items:end"><label class="f grow">Tarikh<input type="date" name="d" max="${tkh()}" value="${S.hingga > tkh() ? tkh() : S.hingga}"></label><button type="button" class="btn" data-h="-1">‹ Sebelum</button><button type="button" class="btn" data-h="1">Seterusnya ›</button><button type="button" class="btn" data-h="0">Hari ini</button></div>
+        <div class="cs-kertas ls4-k" id="hrP"></div>`,
+      sedia(f) { const u = () => { $('#hrP', f).innerHTML = harianHtml(f.d.value); }; f.d.onchange = u; f.addEventListener('click', e => { const b = e.target.closest('[data-h]'); if (!b) return; const n = +b.dataset.h, v = n ? tambahHari(n, f.d.value) : tkh(); if (v <= tkh()) { f.d.value = v; u(); } }); u(); },
+      buat(f) { cetakA4(harianHtml(f.d)); return true; } });
+  },
   async laporanStok() {
     const kos = boleh('kos');
     await modal({ tajuk: 'Cetak laporan stok', hantar: 'Cetak / PDF', lebar: true,
@@ -3421,6 +3435,34 @@ function stokHtml(o) {
       ${A.length ? '' : h`<tr><td colspan="${kol}" style="text-align:center;color:#888">Tiada produk untuk tapisan ini</td></tr>`}</tbody></table>
     ${o.kira ? h`<div class="a4-tt"><div><span></span>Dikira oleh</div><div><span></span>Disemak oleh</div><div><span></span>Tarikh & masa kiraan</div></div>` : h`<div class="a4-tt"><div><span></span>Disediakan oleh: ${S.user.name}</div><div><span></span>Disemak oleh (ahli farmasi)</div></div>`}
     <div class="a4x-kaki"><span>${o.kira ? 'Rekod perbezaan melalui Stock Movement > Pelarasan.' : 'Baki mengikut sistem pada masa dicetak.'}</span><span>Dijana oleh komputer · ${tunjukMasa(Date.now())}</span></div></div>`;
+}
+function harianHtml(d) {
+  const t = tetapan(), kos = boleh('kos'), m = metrik(d, d), sm = metrik(tambahHari(-1, d), tambahHari(-1, d)), mg = metrik(tambahHari(-7, d), tambahHari(-7, d));
+  const jl = semua('sales').filter(s => tkh(s.at) === d), sah = jl.filter(s => !s.refunds.some(x => x.void)), bersih = m.jualan - m.refund, untung = bersih - m.kos;
+  const bel = semua('expenses').filter(e => !e.voidedAt && e.date === d), jb = jumlah(bel, e => e.amount), sy = semua('shifts').filter(x => tkh(x.openedAt) === d);
+  const jam = Array(24).fill(0); jl.forEach(s => jam[new Date(s.at).getHours()] += s.total); const j0 = jam.findIndex(Boolean), j1 = 23 - [...jam].reverse().findIndex(Boolean), jm = Math.max(1, ...jam), pk = jam.indexOf(Math.max(...jam));
+  const dl = (a, b) => { if (!b) return ''; const p = Math.round((a - b) / b * 100); return h`<span class="hr4-d ${p >= 0 ? 'n' : 't'}">${p >= 0 ? '▲' : '▼'} ${Math.abs(p)}%</span>`; };
+  const prod = Object.values(m.produk).sort((a, b) => b.net - a.net), kd = Object.entries(m.kaedah).sort((a, b) => b[1] - a[1]), st = Object.entries(m.staf).sort((a, b) => b[1] - a[1]);
+  const diskaun = jumlah(jl, s => s.discount || 0), unit = jumlah(jl, s => jumlah(s.items, i => i.qty)), hr = ['Ahad', 'Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu'][new Date(d + 'T00:00').getDay()];
+  return h`<div class="a4 a4x inv hr4">
+    <div class="a4x-band"><div class="a4x-brand"><span class="a4x-logo">${(t.nama || 'F').trim().charAt(0)}</span><div><b class="a4-nama">${t.nama}</b><div>${t.alamat}</div><div>Tel ${t.telefon}</div></div></div>
+      <div class="a4x-jenis"><span>LAPORAN JUALAN HARIAN</span><b>${tunjukTkh(d)}</b><em>${hr}${j0 >= 0 ? ` · ${String(j0).padStart(2, '0')}:00–${String(j1 + 1).padStart(2, '0')}:00` : ''}</em></div></div>
+    <div class="hr4-kpi"><div class="u"><span class="a4x-lbl">Jualan bersih</span><b>${rm(bersih)}</b><span>${dl(bersih, sm.jualan - sm.refund)} vs semalam · ${dl(bersih, mg.jualan - mg.refund)} vs ${hr} lepas</span></div>
+      <div><span class="a4x-lbl">Transaksi</span><b>${m.bil}</b><span>${dl(m.bil, sm.bil)} · ${unit} unit</span></div><div><span class="a4x-lbl">Purata bil</span><b>${rm(m.bil ? m.jualan / m.bil : 0)}</b><span>${dl(m.bil ? m.jualan / m.bil : 0, sm.bil ? sm.jualan / sm.bil : 0)}</span></div>
+      ${kos ? h`<div><span class="a4x-lbl">Untung kasar</span><b>${rm(untung)}</b><span>margin ${bersih ? Math.round(untung / bersih * 100) : 0}%</span></div>` : h`<div><span class="a4x-lbl">Refund</span><b>${rm(m.refund)}</b></div>`}</div>
+    <div class="hr4-dua"><div><h4>Ringkasan</h4><table class="hr4-t"><tbody>
+        <tr><td>Jualan kasar</td><td class="r">${rm(m.jualan + diskaun)}</td></tr><tr><td>Diskaun</td><td class="r">-${rm(diskaun)}</td></tr><tr><td>Jualan</td><td class="r">${rm(m.jualan)}</td></tr><tr><td>Refund & pembatalan</td><td class="r">-${rm(m.refund)}</td></tr>
+        <tr class="b"><td>Jualan bersih</td><td class="r">${rm(bersih)}</td></tr>${kos ? h`<tr><td>Kos barang dijual</td><td class="r">-${rm(m.kos)}</td></tr><tr class="b"><td>Untung kasar</td><td class="r">${rm(untung)}</td></tr>` : ''}
+        <tr><td>Perbelanjaan (${bel.length})</td><td class="r">-${rm(jb)}</td></tr>${kos ? h`<tr class="b"><td>Selepas perbelanjaan</td><td class="r">${rm(untung - jb)}</td></tr>` : ''}</tbody></table></div>
+      <div><h4>Cara bayaran</h4>${kd.length ? kd.map(([k, v]) => h`<div class="hr4-bar"><span>${KAEDAH[k] || k}</span><i><em style="width:${v / m.jualan * 100}%"></em></i><b>${rm(v)}</b><small>${Math.round(v / m.jualan * 100)}%</small></div>`) : h`<p class="a4x-kecil">Tiada jualan</p>`}
+        <h4>Jualan ikut jam${pk >= 0 && jam[pk] ? h` <small>puncak ${String(pk).padStart(2, '0')}:00</small>` : ''}</h4><div class="hr4-jam">${jam.slice(Math.max(0, j0), j1 + 1).map((v, i) => h`<div class="${i + j0 === pk ? 'pk' : ''}"><i style="height:${v / jm * 100}%"></i><span>${String(i + Math.max(0, j0)).padStart(2, '0')}</span></div>`)}</div></div></div>
+    <h4>Produk terlaris</h4><table class="a4-item a4x-item hr4-p"><thead><tr><th>#</th><th>Produk</th><th class="r">Unit</th><th class="r">Jualan</th><th class="r">%</th></tr></thead><tbody>${prod.slice(0, 10).map((p, i) => h`<tr><td class="a4x-no">${String(i + 1).padStart(2, '0')}</td><td><b>${p.name}</b></td><td class="r">${p.qty}</td><td class="r"><b>${rm(p.net)}</b></td><td class="r">${m.jualan ? Math.round(p.net / m.jualan * 100) : 0}%</td></tr>`)}${prod.length > 10 ? h`<tr><td></td><td class="a4x-kecil">+ ${prod.length - 10} produk lain</td><td class="r">${jumlah(prod.slice(10), p => p.qty)}</td><td class="r">${rm(jumlah(prod.slice(10), p => p.net))}</td><td></td></tr>` : ''}</tbody></table>
+    <div class="hr4-dua"><div><h4>Staf</h4><table class="hr4-t"><tbody>${st.map(([n, v]) => h`<tr><td>${n}</td><td class="r">${jl.filter(s => s.user === n).length} tx</td><td class="r"><b>${rm(v)}</b></td></tr>`)}</tbody></table>
+        ${sy.length ? h`<h4>Syif</h4><table class="hr4-t"><tbody>${sy.map(x => { const k = x.closedAt && x.counted != null ? x.counted - x.expected : null; return h`<tr><td>${x.openedBy}</td><td>${x.closedAt ? 'Ditutup' : 'Dibuka'}</td><td class="r">${k == null ? '—' : h`<b class="${k ? 'hr4-x' : ''}">${k > 0 ? '+' : ''}${rm(k)}</b>`}</td></tr>`; })}</tbody></table>` : ''}</div>
+      <div><h4>Refund & pembatalan</h4>${jl.flatMap(s => s.refunds.filter(x => tkh(x.at) === d).map(x => [s, x])).length || semua('sales').some(s => s.refunds.some(x => tkh(x.at) === d)) ? h`<table class="hr4-t"><tbody>${semua('sales').flatMap(s => s.refunds.filter(x => tkh(x.at) === d).map(x => h`<tr><td>${s.no}<div class="a4x-kecil">${x.void ? 'Batal' : 'Refund'} · ${x.reason || ''}</div></td><td>${x.approvedBy || x.by}</td><td class="r">-${rm(x.amount)}</td></tr>`))}</tbody></table>` : h`<p class="a4x-kecil">Tiada refund.</p>`}
+        <h4>Perbelanjaan</h4>${bel.length ? h`<table class="hr4-t"><tbody>${bel.map(e => h`<tr><td>${e.description || KAT_BELANJA[e.category]}</td><td class="r">-${rm(e.amount)}</td></tr>`)}</tbody></table>` : h`<p class="a4x-kecil">Tiada perbelanjaan.</p>`}</div></div>
+    <div class="a4-tt"><div><span></span>Disediakan oleh: ${S.user.name}</div><div><span></span>Disemak oleh (pengurus)</div></div>
+    <div class="a4x-kaki"><span>${sah.length} resit sah · ${jl.length - sah.length} dibatalkan</span><span>Dijana oleh komputer · ${tunjukMasa(Date.now())}</span></div></div>`;
 }
 function grnHtml(po, rc) {
   const t = tetapan(), sp = D.suppliers.get(po.supplierId) || {}, k = po.receipts.findIndex(x => x.id === rc.id), no = `GRN-${po.no}-${k + 1}`, kos = boleh('kos');
