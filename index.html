@@ -836,6 +836,11 @@ dialog:has(.tq-kepala) .badan{gap:.75rem}.tq-sebab{display:grid;grid-template-co
 .hr4-bar{display:grid;grid-template-columns:90px 1fr 70px 30px;gap:6px;align-items:center;font-size:10.5px;margin:3px 0}.hr4-bar i{height:7px;background:#eee;border-radius:4px;overflow:hidden}.hr4-bar em{display:block;height:100%;background:#5b4fdc}.hr4-bar b{text-align:right}.hr4-bar small{color:#888;text-align:right}
 .hr4-jam{display:flex;gap:2px;align-items:end;height:70px}.hr4-jam div{flex:1;display:flex;flex-direction:column;justify-content:end;height:100%;align-items:center}.hr4-jam i{width:100%;background:#c9c6e8;border-radius:2px 2px 0 0;min-height:1px}.hr4-jam .pk i{background:#5b4fdc}.hr4-jam span{font-size:8px;color:#888}
 .hr4-p td{padding:.3rem .45rem!important;font-size:10.5px}
+.pl4-kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px}.pl4-kpi>div{display:grid;padding:8px 10px;border-radius:8px;background:#f6f5fb}.pl4-kpi b{font-size:16px}.pl4-kpi span:last-child{font-size:9.5px;color:#777}.pl4-kpi .u{background:#1d1b4b;color:#fff}.pl4-kpi .u b{color:#d4f53c}.pl4-kpi .rg{background:#fde7e4}.pl4-kpi .rg b{color:#b3261e}
+.pl4-alir{display:flex;height:22px;border-radius:6px;overflow:hidden;margin:10px 0;font-size:9px;color:#fff}.pl4-alir div{display:flex;align-items:center;padding:0 6px;white-space:nowrap;overflow:hidden}.pl4-alir .k{background:#8f88d8}.pl4-alir .b{background:#ffb020;color:#3a2a00}.pl4-alir .u{background:#1d1b4b;color:#d4f53c}
+.pl4-t{width:100%;border-collapse:collapse;font-size:11px}.pl4-t th{font-size:9.5px;text-transform:uppercase;letter-spacing:.05em;color:#777;padding:5px 6px;border-bottom:2px solid #1d1b4b}.pl4-t td{padding:4px 6px;border-bottom:1px solid #eee}.pl4-t td:first-child{padding-left:16px}
+.pl4-t .h td{padding:9px 6px 3px;font-weight:800;font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#5b4fdc;border:0}.pl4-t .jum td{font-weight:700;border-top:1px solid #1d1b4b;background:#f6f5fb}.pl4-t .akhir td{font-weight:800;font-size:13px;background:#1d1b4b;color:#fff;border:0;padding:8px 6px}.pl4-t .akhir td:first-child{padding-left:10px}
+.pl4-pc,.pl4-l{color:#888}.pl4-z{font-size:10px;font-weight:700}.pl4-z.n{color:#2f9e44}.pl4-z.t{color:#e5484d}.pl4-t .akhir .pl4-pc,.pl4-t .akhir .pl4-l{color:#c9c6e8}.pl4-t .akhir .pl4-z.n{color:#d4f53c}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -1781,7 +1786,7 @@ const PAPAR = {
     const hariT = hari.reduce((a, d, i) => nilai[i] > (nilai[a] || 0) ? i : a, 0), purata = m.bersih / Math.max(1, nH);
     const kpi2 = (ik, bg, wr, t, v, bw) => kpi(ik, bg, wr, t, v, bw);
     return h`${kepala('Reports', h`<div class="pil" style="margin:0">${pantas.map(([n, t]) => h`<button data-a="julatPantas" data-id="${n}" aria-pressed="${S.hingga === tkh() && S.dari === (n === 'b' ? tkh().slice(0, 8) + '01' : tambahHari(-n))}">${t}</button>`)}</div>
-        <label class="row julat">${ikon('kalendar')}<input type="date" data-julat="dari" value="${S.dari}" aria-label="Dari"><span class="sub">–</span><input type="date" data-julat="hingga" value="${S.hingga}" aria-label="Hingga"></label><button class="btn" data-a="laporanHarian">${ikon('resit')}Laporan harian</button><button class="btn" data-a="csv">${ikon('laporan')}CSV</button>`)}
+        <label class="row julat">${ikon('kalendar')}<input type="date" data-julat="dari" value="${S.dari}" aria-label="Dari"><span class="sub">–</span><input type="date" data-julat="hingga" value="${S.hingga}" aria-label="Hingga"></label>${boleh('kos') ? h`<button class="btn" data-a="laporanPL">${ikon('laporan')}Untung rugi</button>` : ''}<button class="btn" data-a="laporanHarian">${ikon('resit')}Laporan harian</button><button class="btn" data-a="csv">${ikon('laporan')}CSV</button>`)}
       <div class="kpi empat-kpi">${kpi('tunai', '#eeecff', '#6c5ce7', 'Jualan bersih', rm(m.bersih), h`${dlt(m.bersih, mp.bersih)}${m.bil} transaksi`)}${kpi('resit', '#dcf6f3', '#137a70', 'Purata bil', rm(m.bil ? m.jualan / m.bil : 0), h`${dlt(m.bil ? m.jualan / m.bil : 0, mp.bil ? mp.jualan / mp.bil : 0)}sebelum refund`)}
         ${kos ? kpi('laporan', '#e3f8d2', '#3f8a17', 'Untung kasar', rm(m.untung), h`${dlt(m.untung, mp.untung)}margin ${sen2(m.untung, m.bersih)}`) : kpi('laporan', '#e3f8d2', '#3f8a17', 'Jualan kasar', rm(m.jualan), 'sebelum refund')}${kpi('amaran', '#fde7e4', '#b3261e', 'Refund', rm(m.refund), sen2(m.refund, m.jualan) + ' daripada jualan')}</div>
       ${kos && h`<div class="kpi" style="grid-template-columns:repeat(2,1fr)">${kpi('lori', '#fff1dc', '#d9822b', 'Hutang pembekal', rm(jumlah(semua('purchases').filter(p => !p.cancelledAt), hutangPO)), 'semua pesanan aktif')}${kpi('kotak', '#fde7f0', '#d63384', 'Nilai stok semasa (kos)', rm(jumlah(semua('batches'), b => b.qty * b.cost)), 'semua batch')}</div>`}
@@ -3101,6 +3106,16 @@ const A = {
   },
   tapisStaf: id => { S.tsf = id; lukisLaman(); },
   pgTapis: id => { S.pgf = id; lukisLaman(); },
+  async laporanPL() {
+    wajib('kos'); const bl = tkh().slice(0, 8) + '01', lb = tambahHari(-1, bl);
+    await modal({ tajuk: 'Penyata untung rugi', hantar: 'Cetak / PDF', lebar: true,
+      badan: h`<div class="row" style="gap:.5rem;align-items:end;flex-wrap:wrap"><label class="f">Dari<input type="date" name="dari" value="${S.dari}" max="${tkh()}"></label><label class="f">Hingga<input type="date" name="hingga" value="${S.hingga}" max="${tkh()}"></label>
+        <div class="pil" style="margin:0">${[['Bulan ini', bl, tkh()], ['Bulan lepas', lb.slice(0, 8) + '01', lb], ['30 hari', tambahHari(-29), tkh()], ['Tahun ini', tkh().slice(0, 5) + '01-01', tkh()]].map(([n, a, b]) => h`<button type="button" data-pl="${a}|${b}">${n}</button>`)}</div></div>
+        <div class="cs-kertas ls4-k" id="plP"></div>`,
+      sedia(f) { const u = () => { if (f.dari.value > f.hingga.value) return; $('#plP', f).innerHTML = plHtml(f.dari.value, f.hingga.value); }; f.dari.onchange = f.hingga.onchange = u;
+        f.addEventListener('click', e => { const b = e.target.closest('[data-pl]'); if (!b) return; [f.dari.value, f.hingga.value] = b.dataset.pl.split('|'); u(); }); u(); },
+      buat(f) { if (f.dari > f.hingga) throw Error('Tarikh mula selepas tarikh akhir.'); cetakA4(plHtml(f.dari, f.hingga)); return true; } });
+  },
   async laporanHarian() {
     await modal({ tajuk: 'Laporan jualan harian', hantar: 'Cetak / PDF', lebar: true,
       badan: h`<div class="row" style="gap:.5rem;align-items:end"><label class="f grow">Tarikh<input type="date" name="d" max="${tkh()}" value="${S.hingga > tkh() ? tkh() : S.hingga}"></label><button type="button" class="btn" data-h="-1">‹ Sebelum</button><button type="button" class="btn" data-h="1">Seterusnya ›</button><button type="button" class="btn" data-h="0">Hari ini</button></div>
@@ -3436,6 +3451,31 @@ function stokHtml(o) {
     ${o.kira ? h`<div class="a4-tt"><div><span></span>Dikira oleh</div><div><span></span>Disemak oleh</div><div><span></span>Tarikh & masa kiraan</div></div>` : h`<div class="a4-tt"><div><span></span>Disediakan oleh: ${S.user.name}</div><div><span></span>Disemak oleh (ahli farmasi)</div></div>`}
     <div class="a4x-kaki"><span>${o.kira ? 'Rekod perbezaan melalui Stock Movement > Pelarasan.' : 'Baki mengikut sistem pada masa dicetak.'}</span><span>Dijana oleh komputer · ${tunjukMasa(Date.now())}</span></div></div>`;
 }
+function plHtml(dari, hingga) {
+  const t = tetapan(), n = Math.round((new Date(hingga) - new Date(dari)) / 864e5) + 1, pd = tambahHari(-n, dari), ph = tambahHari(-1, dari);
+  const kira = (a, b) => { const m = metrik(a, b), jl = semua('sales').filter(s => { const d = tkh(s.at); return d >= a && d <= b; }), dk = jumlah(jl, s => s.discount || 0);
+    const bel = semua('expenses').filter(e => !e.voidedAt && e.date >= a && e.date <= b), kat = {}; bel.forEach(e => kat[e.category] = (kat[e.category] || 0) + e.amount);
+    const bersih = m.jualan - m.refund, kasar = bersih - m.kos, jb = jumlah(bel, e => e.amount); return { kotor: m.jualan + dk, dk, refund: m.refund, bersih, kos: m.kos, kasar, kat, jb, net: kasar - jb, bil: m.bil }; };
+  const c = kira(dari, hingga), p = kira(pd, ph), pc = (a, b) => b ? Math.round(a / b * 1000) / 10 : 0;
+  const bz = (a, b, neg) => { if (!b) return h`<td class="r pl4-z">—</td>`; const x = Math.round((a - b) / Math.abs(b) * 100), baik = neg ? x <= 0 : x >= 0; return h`<td class="r pl4-z ${baik ? 'n' : 't'}">${x > 0 ? '+' : ''}${x}%</td>`; };
+  const L = (lbl, a, b, o = {}) => h`<tr class="${o.c || ''}"><td>${lbl}</td><td class="r">${o.neg && a ? '(' + rm(a) + ')' : rm(a)}</td><td class="r pl4-pc">${pc(a, c.bersih)}%</td><td class="r pl4-l">${o.neg && b ? '(' + rm(b) + ')' : rm(b)}</td>${bz(a, b, o.neg)}</tr>`;
+  const kats = Object.keys({ ...c.kat, ...p.kat }).sort((a, b) => (c.kat[b] || 0) - (c.kat[a] || 0)), mg = pc(c.kasar, c.bersih), mn = pc(c.net, c.bersih);
+  return h`<div class="a4 a4x inv pl4">
+    <div class="a4x-band"><div class="a4x-brand"><span class="a4x-logo">${(t.nama || 'F').trim().charAt(0)}</span><div><b class="a4-nama">${t.nama}</b><div>${t.alamat}</div><div>Tel ${t.telefon}${t.ssm ? ` · ${t.ssm}` : ''}</div></div></div>
+      <div class="a4x-jenis"><span>PENYATA UNTUNG RUGI</span><b>${tunjukTkh(dari)} – ${tunjukTkh(hingga)}</b><em>${n} hari · berbanding ${tunjukTkh(pd)} – ${tunjukTkh(ph)}</em></div></div>
+    <div class="pl4-kpi"><div><span class="a4x-lbl">Hasil bersih</span><b>${rm(c.bersih)}</b><span>${c.bil} transaksi</span></div><div><span class="a4x-lbl">Untung kasar</span><b>${rm(c.kasar)}</b><span>margin ${mg}%</span></div>
+      <div><span class="a4x-lbl">Perbelanjaan</span><b>${rm(c.jb)}</b><span>${pc(c.jb, c.bersih)}% daripada hasil</span></div><div class="${c.net >= 0 ? 'u' : 'rg'}"><span class="a4x-lbl">${c.net >= 0 ? 'Untung bersih' : 'Rugi bersih'}</span><b>${rm(Math.abs(c.net))}</b><span>margin ${mn}%</span></div></div>
+    <div class="pl4-alir"><div style="flex:${Math.max(c.kos, 1)}" class="k"><span>Kos barang ${pc(c.kos, c.bersih)}%</span></div><div style="flex:${Math.max(c.jb, 1)}" class="b"><span>Belanja ${pc(c.jb, c.bersih)}%</span></div>${c.net > 0 ? h`<div style="flex:${c.net}" class="u"><span>Untung ${mn}%</span></div>` : ''}</div>
+    <table class="pl4-t"><thead><tr><th></th><th class="r">Tempoh ini</th><th class="r">% hasil</th><th class="r">Tempoh lepas</th><th class="r">Beza</th></tr></thead><tbody>
+      <tr class="h"><td colspan="5">Hasil</td></tr>${L('Jualan kasar', c.kotor, p.kotor)}${L('Diskaun', c.dk, p.dk, { neg: 1 })}${L('Refund & pembatalan', c.refund, p.refund, { neg: 1 })}${L('Hasil bersih', c.bersih, p.bersih, { c: 'jum' })}
+      <tr class="h"><td colspan="5">Kos jualan</td></tr>${L('Kos barang dijual', c.kos, p.kos, { neg: 1 })}${L('Untung kasar', c.kasar, p.kasar, { c: 'jum' })}
+      <tr class="h"><td colspan="5">Perbelanjaan operasi</td></tr>${kats.length ? kats.map(k => L(KAT_BELANJA[k]?.[0] || k, c.kat[k] || 0, p.kat[k] || 0, { neg: 1 })) : h`<tr><td colspan="5" class="a4x-kecil">Tiada perbelanjaan direkod</td></tr>`}${L('Jumlah perbelanjaan', c.jb, p.jb, { neg: 1, c: 'jum' })}
+      ${L(c.net >= 0 ? 'UNTUNG BERSIH' : 'RUGI BERSIH', c.net, p.net, { c: 'akhir' })}</tbody></table>
+    <div class="a4x-bawah"><div class="a4x-nota"><div><span class="a4x-lbl">Nota</span><p>Hasil dikira daripada jualan POS selepas diskaun, ditolak refund dan pembatalan. Kos barang dijual berdasarkan kos batch sebenar (FEFO). Perbelanjaan merangkumi rekod yang tidak dipadam dalam tempoh ini. Angka dalam kurungan ( ) ialah tolakan.</p></div></div>
+      <div class="a4x-jum"><div class="l"><span>Margin kasar</span><span>${mg}%</span></div><div class="l"><span>Margin bersih</span><span>${mn}%</span></div><div class="l a4x-tot"><span>${c.net >= 0 ? 'Untung' : 'Rugi'}</span><span>${rm(Math.abs(c.net))}</span></div><div class="a4x-kata">${wangKata(Math.abs(c.net))}</div></div></div>
+    <div class="a4-tt"><div><span></span>Disediakan oleh: ${S.user.name}</div><div><span></span>Disemak & disahkan oleh (pemilik)</div></div>
+    <div class="a4x-kaki"><span>Penyata dalaman · tidak diaudit</span><span>Dijana oleh komputer · ${tunjukMasa(Date.now())}</span></div></div>`;
+}
 function harianHtml(d) {
   const t = tetapan(), kos = boleh('kos'), m = metrik(d, d), sm = metrik(tambahHari(-1, d), tambahHari(-1, d)), mg = metrik(tambahHari(-7, d), tambahHari(-7, d));
   const jl = semua('sales').filter(s => tkh(s.at) === d), sah = jl.filter(s => !s.refunds.some(x => x.void)), bersih = m.jualan - m.refund, untung = bersih - m.kos;
@@ -3460,7 +3500,7 @@ function harianHtml(d) {
     <div class="hr4-dua"><div><h4>Staf</h4><table class="hr4-t"><tbody>${st.map(([n, v]) => h`<tr><td>${n}</td><td class="r">${jl.filter(s => s.user === n).length} tx</td><td class="r"><b>${rm(v)}</b></td></tr>`)}</tbody></table>
         ${sy.length ? h`<h4>Syif</h4><table class="hr4-t"><tbody>${sy.map(x => { const k = x.closedAt && x.counted != null ? x.counted - x.expected : null; return h`<tr><td>${x.openedBy}</td><td>${x.closedAt ? 'Ditutup' : 'Dibuka'}</td><td class="r">${k == null ? '—' : h`<b class="${k ? 'hr4-x' : ''}">${k > 0 ? '+' : ''}${rm(k)}</b>`}</td></tr>`; })}</tbody></table>` : ''}</div>
       <div><h4>Refund & pembatalan</h4>${jl.flatMap(s => s.refunds.filter(x => tkh(x.at) === d).map(x => [s, x])).length || semua('sales').some(s => s.refunds.some(x => tkh(x.at) === d)) ? h`<table class="hr4-t"><tbody>${semua('sales').flatMap(s => s.refunds.filter(x => tkh(x.at) === d).map(x => h`<tr><td>${s.no}<div class="a4x-kecil">${x.void ? 'Batal' : 'Refund'} · ${x.reason || ''}</div></td><td>${x.approvedBy || x.by}</td><td class="r">-${rm(x.amount)}</td></tr>`))}</tbody></table>` : h`<p class="a4x-kecil">Tiada refund.</p>`}
-        <h4>Perbelanjaan</h4>${bel.length ? h`<table class="hr4-t"><tbody>${bel.map(e => h`<tr><td>${e.description || KAT_BELANJA[e.category]}</td><td class="r">-${rm(e.amount)}</td></tr>`)}</tbody></table>` : h`<p class="a4x-kecil">Tiada perbelanjaan.</p>`}</div></div>
+        <h4>Perbelanjaan</h4>${bel.length ? h`<table class="hr4-t"><tbody>${bel.map(e => h`<tr><td>${e.description || KAT_BELANJA[e.category]?.[0]}</td><td class="r">-${rm(e.amount)}</td></tr>`)}</tbody></table>` : h`<p class="a4x-kecil">Tiada perbelanjaan.</p>`}</div></div>
     <div class="a4-tt"><div><span></span>Disediakan oleh: ${S.user.name}</div><div><span></span>Disemak oleh (pengurus)</div></div>
     <div class="a4x-kaki"><span>${sah.length} resit sah · ${jl.length - sah.length} dibatalkan</span><span>Dijana oleh komputer · ${tunjukMasa(Date.now())}</span></div></div>`;
 }
