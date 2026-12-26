@@ -874,6 +874,10 @@ dialog:has(.tq-kepala) .badan{gap:.75rem}.tq-sebab{display:grid;grid-template-co
 @media(max-width:600px){.dp-alir{grid-template-columns:1fr 1fr}.dp-p{display:none}.dp-alir b{font-size:.9rem}.dp-alir>div{padding:.55rem .7rem}}
 .dp-den summary{cursor:pointer;display:flex;gap:.4rem;align-items:center;font-weight:600;font-size:.88rem;padding:.3rem 0}.dp-den summary svg{width:16px;height:16px}.dp-den[open] summary{margin-bottom:.5rem}
 .tb-tj{display:grid;grid-template-columns:1fr 1fr;gap:.4rem}.tb-tj .pe-cek{padding:.5rem .7rem}
+.sp-sen{display:grid;border:1px solid var(--garis);border-radius:14px;max-height:240px;overflow:auto}.sp-kep{position:sticky;top:0;background:#fff;padding:.4rem .6rem;border-bottom:1px solid var(--garis);z-index:1}.sp-kep .pe-cek{border:0;padding:.2rem}
+.sp-r{display:flex;gap:.6rem;align-items:center;padding:.5rem .8rem;border-bottom:1px solid var(--garis);cursor:pointer;font-size:.86rem}.sp-r:last-child{border:0}.sp-r .sub{display:block;font-size:.74rem}.sp-r input{width:17px;height:17px;accent-color:var(--teal)}.sp-r:has(input:not(:checked)){background:#fafafe;opacity:.7}
+.sp-ring{display:grid;grid-template-columns:repeat(5,1fr);gap:.4rem}.sp-ring>div{display:grid;padding:.55rem .7rem;border-radius:12px;background:var(--latar)}.sp-ring span{font-size:.72rem;color:var(--sub,#777)}.sp-ring b{font-size:.92rem}.sp-beza.ok{background:#e3f8d2;color:#2f7d14}.sp-beza.x{background:#fde7e4;color:#b3261e}
+@media(max-width:700px){.sp-ring{grid-template-columns:1fr 1fr}.sp-beza{grid-column:1/-1}}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -3244,15 +3248,27 @@ const A = {
     if (ok) { toast(`${ok} direkodkan.`); lukisLaman(); }
   },
   async bankSemak() {
-    wajib('lulus'); const b0 = bakiBank(), pertama = !semua('vault').some(v => v.akaun === 'bank');
-    const ok = await modal({ tajuk: pertama ? 'Baki pembukaan akaun bank' : 'Semak dengan penyata bank', hantar: 'Simpan',
-      badan: h`<div class="nota">${pertama ? 'Masukkan baki semasa akaun bank perniagaan (dari aplikasi bank atau penyata). Ini menjadi baki pembukaan.' : 'Bandingkan baki sistem dengan baki dalam penyata atau aplikasi bank. Beza seperti caj, faedah atau transaksi tertinggal akan dilaraskan.'}</div>
-        <div class="duo"><label class="f">Baki penyata (RM)<input name="baki" inputmode="decimal" required autocomplete="off"></label><label class="f">Tarikh penyata<input type="date" name="tkh" value="${tkh()}" max="${tkh()}"></label></div>
-        <div class="vu-pra"><span>Sistem <b>${rm(b0)}</b></span><span>Penyata <b id="bsK">—</b></span><span>Beza <b id="bsB">—</b></span></div><label class="f">Nota<input name="nota" placeholder="Wajib jika ada beza, cth: caj bulanan"></label>`,
-      sedia(f) { f.addEventListener('input', () => { let n = null; try { n = f.baki.value ? sen(f.baki.value) : null; } catch {} $('#bsK', f).textContent = n == null ? '—' : rm(n); const z = n == null ? null : n - b0, B = $('#bsB', f); B.textContent = z == null ? '—' : (z > 0 ? '+' : '') + rm(z); B.className = z ? 'merah' : 'hijau'; }); },
-      async buat(f) { const n = sen(f.baki), z = n - b0; if (z && !pertama && !f.nota.trim()) throw Error('Nyatakan sebab beza dalam nota.');
-        await DB.commit([bEntri(pertama ? 'buka' : 'penyata', z, { counted: n, expected: b0, note: f.nota.trim() || `Penyata ${tunjukTkh(f.tkh)}${z ? '' : ', sepadan'}` }), audit('Semak penyata bank', `Sistem ${rm(b0)}, penyata ${rm(n)}, beza ${rm(z)}. ${f.nota.trim()}`)]); return z; } });
-    if (ok != null) { toast(ok ? `Disimpan. Beza ${rm(ok)} dilaraskan.` : 'Baki sepadan dengan penyata.'); lukisLaman(); }
+    wajib('lulus'); const b0 = bakiBank(), Vb = semua('vault').filter(v => v.akaun === 'bank'), pertama = !Vb.length, akhir = Vb.filter(v => ['penyata', 'buka'].includes(v.type)).sort((a, b) => b.at - a.at)[0];
+    const L = Vb.filter(v => !v.cleared && !['penyata', 'buka'].includes(v.type)).sort((a, b) => a.at - b.at);
+    const ok = await modal({ tajuk: pertama ? 'Baki pembukaan akaun bank' : 'Semak penyata bank', hantar: 'Simpan semakan', lebar: true,
+      badan: h`${pertama ? h`<div class="nota">Masukkan baki semasa akaun bank perniagaan (dari aplikasi bank atau penyata). Ini menjadi baki pembukaan.</div>` : h`<p class="sub" style="font-size:.82rem">Tandakan transaksi yang <b>sudah muncul</b> dalam penyata. Yang belum ditanda dianggap belum dikliarkan (cth. jualan kad belum dikreditkan, cek belum ditunaikan).${akhir ? ` Semakan terakhir ${tunjukMasa(akhir.at)}.` : ''}</p>`}
+        <div class="duo"><div class="rb2-amaun"><span class="sub">Baki dalam penyata / aplikasi bank</span><label class="rb2-rm">RM<input name="baki" inputmode="decimal" placeholder="0.00" autocomplete="off" required aria-label="Baki penyata"></label></div><label class="f">Tarikh penyata<input type="date" name="tkh" value="${tkh()}" max="${tkh()}"></label></div>
+        ${L.length ? h`<div class="sp-sen"><div class="sp-kep"><label class="pe-cek"><input type="checkbox" id="spAll" checked><span><b>Transaksi sejak semakan lepas</b><span class="sub">${L.length} transaksi</span></span></label></div>
+          ${L.map(v => h`<label class="sp-r"><input type="checkbox" name="cl" value="${v.id}" checked><span class="grow"><b>${VT[v.type]?.[0] || v.type}</b><span class="sub">${[v.note, v.ref, tunjukMasa(v.at)].filter(Boolean).join(' · ')}</span></span><b class="${v.amount >= 0 ? 'hijau' : 'merah'}">${v.amount >= 0 ? '+' : '−'}${rm(Math.abs(v.amount))}</b></label>`)}</div>` : ''}
+        <div class="sp-ring"><div><span>Baki sistem</span><b>${rm(b0)}</b></div><div><span>Belum dikliarkan</span><b id="spU">RM 0.00</b></div><div><span>Dijangka dalam penyata</span><b id="spJ">${rm(b0)}</b></div><div><span>Baki penyata</span><b id="spK">—</b></div><div class="sp-beza" id="spBz"><span>Beza</span><b id="spB">—</b></div></div>
+        <div id="spX" hidden><div class="f"><span>Sebab beza</span><div class="tb-tj">${[['caj', 'Caj bank'], ['faedah', 'Faedah / dividen'], ['tertinggal', 'Transaksi tidak direkod'], ['lain', 'Lain-lain']].map(([k, n], i) => h`<label class="pe-cek"><input type="radio" name="sebab" value="${n}" ${i ? '' : new Raw('checked')}><span><b>${n}</b></span></label>`)}</div></div></div>
+        <label class="f">Nota<input name="nota" placeholder="Pilihan, cth. caj SMS bulanan"></label>`,
+      sedia(f, d) { const btn = $('footer .btn.utama', d), all = $('#spAll', f);
+        const u = () => { const un = jumlah(L.filter(v => !f.querySelector(`[name=cl][value="${v.id}"]`)?.checked), v => v.amount), jg = b0 - un; let n = null; try { n = f.baki.value ? sen(f.baki.value) : null; } catch {}
+          $('#spU', f).textContent = (un > 0 ? '−' : un < 0 ? '+' : '') + rm(Math.abs(un)); $('#spJ', f).textContent = rm(jg); $('#spK', f).textContent = n == null ? '—' : rm(n); const z = n == null ? null : n - jg;
+          $('#spB', f).textContent = z == null ? '—' : z ? (z > 0 ? '+' : '−') + rm(Math.abs(z)) : '✓ Sepadan'; $('#spBz', f).className = 'sp-beza ' + (z == null ? '' : z ? 'x' : 'ok'); $('#spX', f).hidden = !z || pertama;
+          btn.disabled = n == null; btn.textContent = n == null ? 'Simpan semakan' : z && !pertama ? `Laraskan ${z > 0 ? '+' : '−'}${rm(Math.abs(z))} & simpan` : 'Sahkan sepadan'; if (all) { const c = [...f.querySelectorAll('[name=cl]')]; all.checked = c.every(x => x.checked); all.indeterminate = !all.checked && c.some(x => x.checked); } };
+        all?.addEventListener('change', () => { f.querySelectorAll('[name=cl]').forEach(x => x.checked = all.checked); u(); }); f.addEventListener('input', u); f.addEventListener('change', u); u(); f.baki.focus(); },
+      async buat(f) { const n = sen(f.baki), cl = new Set([...document.querySelectorAll('dialog[open] [name=cl]:checked')].map(x => x.value)), un = jumlah(L.filter(v => !cl.has(v.id)), v => v.amount), z = n - (b0 - un);
+        const ops = L.filter(v => cl.has(v.id)).map(v => ['vault', { ...v, cleared: Date.now() }]);
+        ops.push(bEntri(pertama ? 'buka' : 'penyata', z, { counted: n, expected: b0 - un, uncleared: un, note: [z && !pertama ? f.sebab : '', `Penyata ${tunjukTkh(f.tkh)}`, z ? '' : 'sepadan', f.nota.trim()].filter(Boolean).join(' · '), cleared: Date.now() }));
+        await DB.commit([...ops, audit('Semak penyata bank', `Penyata ${rm(n)}, dijangka ${rm(b0 - un)} (belum dikliarkan ${rm(un)}), beza ${rm(z)}. ${f.nota.trim()}`)]); return [z, cl.size]; } });
+    if (ok) { toast(ok[0] ? `Disimpan. Beza ${rm(ok[0])} dilaraskan · ${ok[1]} transaksi dikliarkan.` : `Penyata sepadan · ${ok[1]} transaksi dikliarkan.`); lukisLaman(); }
   },
   async utamaGerak(j) {
     wajib('lulus'); const b0 = bakiUtama(), J = { bank: ['Deposit ke bank', 'Tunai keluar dari peti ke akaun bank.', -1], modal: ['Suntikan modal', 'Tunai dimasukkan oleh pemilik ke peti.', 1], ambil: ['Pengambilan pemilik', 'Tunai diambil oleh pemilik untuk kegunaan peribadi.', -1], lain: ['Pelarasan lain', 'Masuk atau keluar atas sebab lain.', 0] };
