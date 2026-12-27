@@ -1050,6 +1050,7 @@ const salin = x => structuredClone(x);
    Data tempatan (IndexedDB) kekal sumber utama. Setiap commit dihantar ke
    kedai/{kedai}/{jadual}/{id} sebagai { d: JSON, t, oleh }. Perubahan dari
    peranti lain diterima melalui onSnapshot dan ditulis ke IndexedDB. */
+const FB_LALAI = { apiKey: 'AIzaSyDiYHk6GsLfJEGI3BTxrWNAlrYN2hhoD8Y', authDomain: 'eczane-pos-58036.firebaseapp.com', projectId: 'eczane-pos-58036', storageBucket: 'eczane-pos-58036.firebasestorage.app', messagingSenderId: '242689490633', appId: '1:242689490633:web:19d1edb5500d3587b19718' };
 const FB_VER = '10.12.2', FB_URL = n => `https://www.gstatic.com/firebasejs/${FB_VER}/firebase-${n}.js`;
 const AWAN = {
   cfg: (() => { try { return JSON.parse(localStorage.getItem('ecz-awan')) || null; } catch { return null; } })(),
@@ -1111,7 +1112,7 @@ function panelAwan() {
   const W = st === 'aktif' ? ['#e3f8d2', '#3f8a17'] : st === 'ralat' ? ['#fde7e4', '#b3261e'] : ['#eeecff', '#6c5ce7'];
   return h`<section class="panel" id="awPanel" style="margin:0">${kad('gerak', 'Penyegerakan awan', on ? `Firestore · projek ${c.firebase.projectId} · kedai "${c.kedai}"` : 'Simpan dan kongsi data antara peranti melalui Firebase Firestore', W)}
     ${!on ? h`<ol class="aw-l"><li>Cipta projek di <b>console.firebase.google.com</b>, aktifkan <b>Firestore Database</b> dan <b>Authentication → E-mel/Kata laluan</b>.</li><li>Project settings → Your apps → tambah <b>Web app</b>, salin <code>firebaseConfig</code>.</li><li>Tampal di bawah dan klik Sambung.</li></ol>
-      <label class="f">firebaseConfig<textarea id="awCfg" rows="6" placeholder="const firebaseConfig = {\n  apiKey: &quot;...&quot;,\n  authDomain: &quot;...&quot;,\n  projectId: &quot;...&quot;, ...\n};">${c?.firebase ? JSON.stringify(c.firebase, null, 2) : ''}</textarea></label>
+      <label class="f">firebaseConfig<textarea id="awCfg" rows="6" placeholder="const firebaseConfig = {\n  apiKey: &quot;...&quot;,\n  authDomain: &quot;...&quot;,\n  projectId: &quot;...&quot;, ...\n};">${JSON.stringify(c?.firebase || FB_LALAI, null, 2)}</textarea></label>
       <label class="f">ID kedai / cawangan<input id="awKedai" value="${c?.kedai || 'utama'}" placeholder="utama"><span class="sub">Peranti dengan ID sama berkongsi data. Guna ID berbeza untuk cawangan lain.</span></label>
       <div class="row"><button class="btn utama" data-a="awanSambung">Sambung ke Firestore</button></div>`
     : h`<div class="aw-sts ${st}"><b>${st === 'aktif' ? (a.tunggu ? 'Menyegerak perubahan…' : navigator.onLine ? '✓ Disegerak' : 'Luar talian · perubahan disimpan dan akan dihantar') : st === 'logmasuk' ? 'Log masuk akaun kedai' : st === 'sambung' ? 'Menyambung ke Firebase…' : 'Ralat'}</b><span class="sub">${st === 'ralat' ? a.ralat : st === 'aktif' ? `${a.user.email} · segerak terakhir ${ms}` : ''}</span></div>
