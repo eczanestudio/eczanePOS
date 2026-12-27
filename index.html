@@ -895,6 +895,11 @@ dialog:has(.tq-kepala) .badan{gap:.75rem}.tq-sebab{display:grid;grid-template-co
 .lk-kep{display:flex;gap:.8rem;align-items:center;padding:.8rem 1rem;border-radius:14px;background:var(--latar)}.lk-kep b{font-size:1.25rem;display:block}.lk-kep.ok{background:#e3f8d2;color:#2f7d14}.lk-kep.leb{background:#fff8e6;color:#8a5a00}.lk-kep.kur{background:#fde7e4;color:#b3261e}
 [data-cetakk] svg{margin-right:.35rem}.lk-dua{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}.lk-k{display:grid;padding:.7rem .9rem;border-radius:12px;border:1px solid var(--garis)}.lk-k b{font-size:1.3rem}
 .lk-den table{width:100%;border-collapse:collapse;font-size:.85rem}.lk-den td{padding:.3rem .4rem;border-bottom:1px solid var(--garis)}.lk-bar{width:35%}.lk-bar i{display:block;height:6px;border-radius:3px;background:var(--teal)}
+.aw-st{border:0;font:inherit;font-size:.75rem;font-weight:600;padding:.3rem .7rem;border-radius:99px;cursor:pointer;background:#eeecff;color:#5243c9;display:inline-flex;align-items:center;gap:.35rem}.aw-st::before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor}
+.aw-st.aktif{background:#e3f8d2;color:#2f7d14}.aw-st.aktif.tg{background:#fff4d6;color:#8a5a00}.aw-st.ralat,.aw-st.logmasuk{background:#fde7e4;color:#b3261e}
+.aw-l{margin:.2rem 0 .8rem;padding-left:1.2rem;font-size:.84rem;display:grid;gap:.3rem}.aw-sts{display:grid;padding:.7rem .9rem;border-radius:12px;background:var(--latar);margin-bottom:.7rem}.aw-sts.aktif{background:#e3f8d2;color:#2f7d14}.aw-sts.ralat{background:#fde7e4;color:#b3261e}
+#awPanel .btn svg{margin-right:.35rem}#awPanel .row{flex-wrap:wrap;gap:.5rem;margin:.4rem 0}.aw-pre{background:#1d1b4b;color:#e8e6ff;padding:.8rem;border-radius:10px;font-size:.72rem;overflow:auto;white-space:pre}
+@media(max-width:600px){.aw-st{font-size:0;padding:.45rem}.aw-st::before{width:9px;height:9px}}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -1023,7 +1028,7 @@ const DB = {
     });
   },
   /* ops: [jadual, rekod] simpan | [jadual, null, id] padam */
-  commit(ops, gantiSemua = false) {
+  commit(ops, gantiSemua = false, dariAwan = false) {
     return new Promise((ok, no) => {
       const tx = this.db.transaction(JADUAL, 'readwrite');
       if (gantiSemua) JADUAL.forEach(t => tx.objectStore(t).clear());
@@ -1032,6 +1037,7 @@ const DB = {
         if (gantiSemua) JADUAL.forEach(t => D[t].clear());
         for (const [t, rec, id] of ops) rec ? D[t].set(rec.id, rec) : D[t].delete(id);
         this.siaran.postMessage(1); ok();
+        if (!dariAwan) AWAN.hantar(ops, gantiSemua);
       };
       tx.onerror = tx.onabort = () => no(Error('Data gagal disimpan: ' + (tx.error?.message || 'storan browser bermasalah')));
     });
@@ -1039,7 +1045,82 @@ const DB = {
 };
 const semua = t => [...D[t].values()];
 const salin = x => structuredClone(x);
+
+/* ---- Penyegerakan awan (Firebase Firestore) ----
+   Data tempatan (IndexedDB) kekal sumber utama. Setiap commit dihantar ke
+   kedai/{kedai}/{jadual}/{id} sebagai { d: JSON, t, oleh }. Perubahan dari
+   peranti lain diterima melalui onSnapshot dan ditulis ke IndexedDB. */
+const FB_VER = '10.12.2', FB_URL = n => `https://www.gstatic.com/firebasejs/${FB_VER}/firebase-${n}.js`;
+const AWAN = {
+  cfg: (() => { try { return JSON.parse(localStorage.getItem('ecz-awan')) || null; } catch { return null; } })(),
+  fs: null, au: null, db: null, auth: null, user: null, status: 'mati', ralat: '', akhir: +localStorage.getItem('ecz-awan-akhir') || 0, tunggu: 0, unsub: [], sedia: false,
+  get aktif() { return !!(this.cfg?.on && this.user && this.db); },
+  simpanCfg(c) { this.cfg = c; c ? localStorage.setItem('ecz-awan', JSON.stringify(c)) : localStorage.removeItem('ecz-awan'); },
+  set(st, ralat = '') { this.status = st; this.ralat = ralat; document.dispatchEvent(new Event('awan')); },
+  async mula() {
+    if (!this.cfg?.on || this.sedia) return; this.set('sambung');
+    try {
+      const [app, au, fs] = await Promise.all(['app', 'auth', 'firestore'].map(n => import(FB_URL(n))));
+      this.fs = fs; this.au = au; const a = app.initializeApp(this.cfg.firebase, 'ecz');
+      try { this.db = fs.initializeFirestore(a, { localCache: fs.persistentLocalCache({ tabManager: fs.persistentMultipleTabManager() }) }); } catch { this.db = fs.getFirestore(a); }
+      this.auth = au.getAuth(a); this.sedia = true;
+      au.onAuthStateChanged(this.auth, u => { this.user = u; this.unsub.forEach(f => f()); this.unsub = []; if (u) this.dengar(); else this.set('logmasuk'); });
+    } catch (e) { this.sedia = false; this.set('ralat', 'Gagal memuat Firebase: ' + e.message); }
+  },
+  col(t) { return this.fs.collection(this.db, 'kedai', this.cfg.kedai, t); },
+  dengar() {
+    this.set('aktif'); let kali = null;
+    for (const t of JADUAL) this.unsub.push(this.fs.onSnapshot(this.col(t), { includeMetadataChanges: true }, sn => {
+      const ops = [];
+      for (const c of sn.docChanges()) { if (c.doc.metadata.hasPendingWrites) continue;
+        if (c.type === 'removed') { if (D[t].has(c.doc.id)) ops.push([t, null, c.doc.id]); continue; }
+        let rec; try { rec = JSON.parse(c.doc.data().d); } catch { continue; } if (JSON.stringify(D[t].get(rec.id)) !== c.doc.data().d) ops.push([t, rec]); }
+      this.tunggu = sn.metadata.hasPendingWrites ? 1 : 0; if (!sn.metadata.fromCache) this.tanda();
+      if (ops.length) { DB.commit(ops, false, true).then(() => DB.siaran.onmessage?.()).catch(e => this.set('ralat', e.message)); clearTimeout(kali); kali = setTimeout(() => document.dispatchEvent(new Event('awan')), 300); }
+    }, e => this.set('ralat', e.code === 'permission-denied' ? 'Akses ditolak oleh Security Rules Firestore.' : e.message)));
+  },
+  tanda() { this.akhir = Date.now(); localStorage.setItem('ecz-awan-akhir', this.akhir); },
+  async hantar(ops, semuaSekali) {
+    if (!this.aktif) return; const fs = this.fs;
+    if (semuaSekali) return this.muatNaik();
+    try { for (let i = 0; i < ops.length; i += 400) { const b = fs.writeBatch(this.db);
+        for (const [t, rec, id] of ops.slice(i, i + 400)) rec ? b.set(fs.doc(this.col(t), rec.id), { d: JSON.stringify(rec), t: fs.serverTimestamp(), oleh: S.user?.name || '' }) : b.delete(fs.doc(this.col(t), id));
+        this.tunggu = 1; document.dispatchEvent(new Event('awan')); await b.commit(); }
+      this.tunggu = 0; this.tanda(); document.dispatchEvent(new Event('awan'));
+    } catch (e) { this.set('ralat', e.code === 'permission-denied' ? 'Akses ditolak oleh Security Rules Firestore.' : 'Gagal menyegerak: ' + e.message); }
+  },
+  async muatNaik() { const ops = JADUAL.flatMap(t => semua(t).map(r => [t, r])); await this.hantar(ops); return ops.length; },
+  async tarik() { const fs = this.fs, ops = [];
+    for (const t of JADUAL) (await fs.getDocs(this.col(t))).forEach(d => { try { ops.push([t, JSON.parse(d.data().d)]); } catch {} });
+    if (!ops.some(([t]) => t === 'users')) throw Error('Tiada data pengguna dalam awan. Muat naik data dahulu dari peranti utama.');
+    await DB.commit(ops, true, true); this.tanda(); return ops.length; },
+  async kiraAwan() { const fs = this.fs, o = {}; for (const t of ['sales', 'products', 'users']) o[t] = (await fs.getCountFromServer(this.col(t))).data().count; return o; }
+};
 const tetapan = () => D.settings.get('kedai');
+const chipAwan = () => { const a = AWAN; return a.status === 'aktif' ? (a.tunggu ? 'Menyegerak…' : navigator.onLine ? 'Disegerak' : 'Luar talian') : a.status === 'logmasuk' ? 'Log masuk awan' : a.status === 'sambung' ? 'Menyambung…' : a.status === 'ralat' ? 'Ralat awan' : 'Awan mati'; };
+document.addEventListener('awan', () => { const c = document.getElementById('awSt'); if (c) { c.className = `aw-st ${AWAN.status}${AWAN.tunggu ? ' tg' : ''}`; c.textContent = chipAwan(); } if (S.laman === 'tetapan' && !document.querySelector('dialog[open]') && !document.activeElement?.closest?.('#awPanel input,#awPanel textarea')) { const p = document.getElementById('awPanel'); if (p) p.outerHTML = panelAwan(); } });
+addEventListener('online', () => document.dispatchEvent(new Event('awan'))); addEventListener('offline', () => document.dispatchEvent(new Event('awan')));
+function bacaCfg(teks) { const m = teks.match(/\{[\s\S]*\}/); if (!m) throw Error('Tampal objek firebaseConfig { ... } dari Firebase console.');
+  const j = m[0].replace(/\/\/.*$/gm, '').replace(/([{,]\s*)([A-Za-z_$][\w$]*)\s*:/g, '$1"$2":').replace(/'/g, '"').replace(/,\s*}/g, '}'); let c; try { c = JSON.parse(j); } catch { throw Error('Format firebaseConfig tidak dapat dibaca.'); }
+  for (const k of ['apiKey', 'authDomain', 'projectId', 'appId']) if (!c[k]) throw Error(`firebaseConfig tiada "${k}".`); return c; }
+function peraturanAwan() { const e = AWAN.user?.email || 'emel@kedai.com';
+  return `rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    match /kedai/{kedai}/{jadual}/{id} {\n      allow read, write: if request.auth != null\n        && request.auth.token.email in ['${e}'];\n    }\n  }\n}`; }
+function panelAwan() {
+  const a = AWAN, c = a.cfg, on = c?.on, st = a.status, ms = a.akhir ? tunjukMasa(a.akhir) : 'belum pernah';
+  const kad = (ik, n, sub, k) => h`<div class="row" style="flex-wrap:nowrap;margin-bottom:.3rem"><span class="lam" style="display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:${k[0]};color:${k[1]}">${ikon(ik)}</span><div><h2 style="margin:0">${n}</h2><span class="sub">${sub}</span></div></div>`;
+  const W = st === 'aktif' ? ['#e3f8d2', '#3f8a17'] : st === 'ralat' ? ['#fde7e4', '#b3261e'] : ['#eeecff', '#6c5ce7'];
+  return h`<section class="panel" id="awPanel" style="margin:0">${kad('gerak', 'Penyegerakan awan', on ? `Firestore · projek ${c.firebase.projectId} · kedai "${c.kedai}"` : 'Simpan dan kongsi data antara peranti melalui Firebase Firestore', W)}
+    ${!on ? h`<ol class="aw-l"><li>Cipta projek di <b>console.firebase.google.com</b>, aktifkan <b>Firestore Database</b> dan <b>Authentication → E-mel/Kata laluan</b>.</li><li>Project settings → Your apps → tambah <b>Web app</b>, salin <code>firebaseConfig</code>.</li><li>Tampal di bawah dan klik Sambung.</li></ol>
+      <label class="f">firebaseConfig<textarea id="awCfg" rows="6" placeholder="const firebaseConfig = {\n  apiKey: &quot;...&quot;,\n  authDomain: &quot;...&quot;,\n  projectId: &quot;...&quot;, ...\n};">${c?.firebase ? JSON.stringify(c.firebase, null, 2) : ''}</textarea></label>
+      <label class="f">ID kedai / cawangan<input id="awKedai" value="${c?.kedai || 'utama'}" placeholder="utama"><span class="sub">Peranti dengan ID sama berkongsi data. Guna ID berbeza untuk cawangan lain.</span></label>
+      <div class="row"><button class="btn utama" data-a="awanSambung">Sambung ke Firestore</button></div>`
+    : h`<div class="aw-sts ${st}"><b>${st === 'aktif' ? (a.tunggu ? 'Menyegerak perubahan…' : navigator.onLine ? '✓ Disegerak' : 'Luar talian · perubahan disimpan dan akan dihantar') : st === 'logmasuk' ? 'Log masuk akaun kedai' : st === 'sambung' ? 'Menyambung ke Firebase…' : 'Ralat'}</b><span class="sub">${st === 'ralat' ? a.ralat : st === 'aktif' ? `${a.user.email} · segerak terakhir ${ms}` : ''}</span></div>
+      ${st === 'logmasuk' ? h`<div class="duo"><label class="f">E-mel akaun kedai<input id="awE" type="email" autocomplete="username"></label><label class="f">Kata laluan<input id="awP" type="password" autocomplete="current-password"></label></div>
+        <div class="row"><button class="btn utama" data-a="awanMasuk">Log masuk</button><button class="btn" data-a="awanDaftar">Cipta akaun baharu</button></div><p class="sub" style="font-size:.78rem">Akaun ini untuk kedai (bukan PIN staf). Selepas cipta akaun, matikan pendaftaran awam di Firebase → Authentication → Settings → User actions.</p>` : ''}
+      ${st === 'aktif' ? h`<div class="row"><button class="btn" data-a="awanNaik">${ikon('gerak')}Muat naik semua data peranti ini</button><button class="btn" data-a="awanTarik">Ganti data peranti ini dengan data awan</button><button class="btn" data-a="awanSemak">Semak kiraan awan</button></div>
+        <details class="dp-den"><summary>${ikon('perisai')}Security Rules Firestore (wajib)</summary><p class="sub" style="font-size:.8rem">Tampal di Firebase → Firestore Database → Rules supaya hanya akaun kedai boleh membaca dan menulis.</p><pre class="aw-pre">${peraturanAwan()}</pre><button type="button" class="btn kecil" data-a="awanSalinRule">Salin rules</button></details>` : ''}
+      <div class="row" style="justify-content:flex-end">${st === 'aktif' ? h`<button class="btn kecil" data-a="awanKeluar">Log keluar awan</button>` : ''}<button class="btn kecil bahaya" data-a="awanPutus">Putuskan sambungan</button></div>`}</section>`;
+}
 
 /* ============================================================
    3. PENGGUNA & AKSES
@@ -1466,7 +1547,7 @@ function lukis() {
       <div class="akaun"><span class="avatar">${inisial(u.name)}</span><div><b>${u.name}</b><div class="sub">${PERANAN[u.role]} · Online</div></div><button data-a="keluar" aria-label="Log keluar" title="Log keluar">${ikon('keluar')}</button></div>
     </div><div class="kolum"><header class="atas"><button class="ikon menu-btn" data-a="menu" aria-label="Menu">${ikon('menu')}</button>
       <button class="cariatas" data-a="pergi" data-id="jualan">${ikon('cari')}<span>Cari ubat atau barcode</span><kbd>F2</kbd></button><span class="grow"></span>
-      <span class="sub">${tunjukTkh(tkh())}</span><button class="ikon" data-a="pergi" data-id="${boleh('luput') ? 'luput' : 'stok'}" aria-label="Amaran stok">${ikon('loceng')}</button>
+      ${AWAN.cfg?.on ? h`<button class="aw-st ${AWAN.status}${AWAN.tunggu ? ' tg' : ''}" id="awSt" data-a="pergi" data-id="tetapan" title="Penyegerakan awan">${chipAwan()}</button>` : ''}<span class="sub">${tunjukTkh(tkh())}</span><button class="ikon" data-a="pergi" data-id="${boleh('luput') ? 'luput' : 'stok'}" aria-label="Amaran stok">${ikon('loceng')}</button>
       <div class="siapa"><span class="avatar">${inisial(u.name)}</span><div><b>${u.name}</b><div class="sub">${peranan}</div></div></div></header>
     <div id="laman"></div></div></div>`;
   lukisLaman();
@@ -1940,9 +2021,10 @@ const PAPAR = {
       <div style="display:grid;gap:1rem;align-content:start">
         <section class="panel" style="margin:0">${tajuk('resit', '#dcf6f3', '#137a70', 'Pratonton resit', 'Kemas kini selepas simpan.')}<div class="pratonton"><div class="t"><b>${t.nama}</b><br>${t.alamat}<br>Tel ${t.telefon}${t.ssm ? h`<br>${t.ssm}` : ''}</div><hr><div class="l"><span>Paracetamol 500mg x2</span><span>RM 9.80</span></div><div class="l"><span>Vitamin C 1000mg x1</span><span>RM 24.90</span></div><hr><div class="l"><b>JUMLAH</b><b>RM 34.70</b></div><hr><div class="t">${t.kaki}</div></div></section>
         <section class="panel" style="margin:0">${tajuk('kotak', hariB == null || hariB > 7 ? '#fde7e4' : '#e3f8d2', hariB == null || hariB > 7 ? '#b3261e' : '#3f8a17', 'Backup', t.backupAkhir ? `Terakhir ${tunjukMasa(t.backupAkhir)}` : 'Belum pernah dibackup')}
-          <p class="sub" style="margin:.3rem 0 .8rem">Data hanya disimpan dalam browser komputer ini. Fail backup tidak disulitkan, jadi simpan di tempat selamat.</p>
+          <p class="sub" style="margin:.3rem 0 .8rem">${AWAN.aktif ? 'Data juga disegerak ke Firestore, tetapi backup fail masih disyorkan.' : 'Data hanya disimpan dalam browser komputer ini.'} Fail backup tidak disulitkan, jadi simpan di tempat selamat.</p>
           ${(hariB == null || hariB > 7) && h`<div class="nota" style="margin-bottom:.8rem">${hariB == null ? 'Buat backup pertama sekarang.' : `Backup terakhir ${hariB} hari lalu.`}</div>`}
           <div class="row"><button class="btn utama" data-a="backup">Muat turun backup</button><button class="btn" data-a="pulih">Pulihkan backup</button></div></section>
+        ${boleh('lulus') ? panelAwan() : ''}
         <section class="panel bahaya-zon" style="margin:0">${tajuk('amaran', '#fde7e4', '#b3261e', 'Zon bahaya', 'Tindakan ini tidak boleh dibatalkan.')}<p class="sub" style="margin:.3rem 0 .8rem">Padam semua data ${t.demo ? 'contoh ' : ''}dan cipta akaun owner baharu.</p><button class="btn bahaya" data-a="reset">Padam semua data</button></section></div></div>`;
   }
 };
@@ -3576,6 +3658,21 @@ const A = {
     if (!r) return; toast('Pengguna disimpan.');
     if (r.id === S.user.id) { S.user = r; if (!r.active) return logKeluar(); if (!boleh('pengguna')) return pergi('jualan'); } lukis();
   },
+  async awanSambung() {
+    wajib('lulus'); try { const fb = bacaCfg($('#awCfg').value), kedai = ($('#awKedai').value.trim() || 'utama').replace(/[^\w-]/g, '-');
+      AWAN.simpanCfg({ on: true, firebase: fb, kedai }); toast('Menyambung ke Firestore…'); lukisLaman(); await AWAN.mula(); lukis(); audit && DB.commit([audit('Sambung awan', `Firestore ${fb.projectId}, kedai ${kedai}`)]); } catch (e) { toast(e.message, true); }
+  },
+  async awanMasuk() { try { await AWAN.au.signInWithEmailAndPassword(AWAN.auth, $('#awE').value.trim(), $('#awP').value); toast('Log masuk awan berjaya.'); } catch (e) { toast(e.code === 'auth/invalid-credential' ? 'E-mel atau kata laluan salah.' : e.message, true); } },
+  async awanDaftar() { const p = $('#awP').value; if (p.length < 8) return toast('Kata laluan sekurang-kurangnya 8 aksara.', true); try { await AWAN.au.createUserWithEmailAndPassword(AWAN.auth, $('#awE').value.trim(), p); toast('Akaun kedai dicipta. Sila tetapkan Security Rules.'); } catch (e) { toast(e.code === 'auth/email-already-in-use' ? 'E-mel sudah didaftar. Guna Log masuk.' : e.message, true); } },
+  async awanKeluar() { await AWAN.au.signOut(AWAN.auth); toast('Log keluar dari awan. Data tempatan kekal.'); },
+  async awanPutus() { if (!await sahkan('Putuskan sambungan awan?', 'Peranti ini berhenti menyegerak. Data tempatan dan data dalam Firestore tidak dipadam.', 'Putuskan', true)) return;
+    AWAN.unsub.forEach(f => f()); if (AWAN.auth) await AWAN.au.signOut(AWAN.auth).catch(() => {}); AWAN.simpanCfg(null); AWAN.sedia = false; AWAN.user = null; AWAN.db = null; AWAN.set('mati'); lukis(); toast('Sambungan awan diputuskan.'); },
+  async awanNaik() { if (!await sahkan('Muat naik semua data?', `Semua rekod dalam peranti ini (${JADUAL.reduce((n, t) => n + D[t].size, 0)} rekod) akan ditulis ke Firestore. Rekod dengan ID sama dalam awan akan digantikan.`, 'Muat naik')) return;
+    toast('Memuat naik…'); try { const n = await AWAN.muatNaik(); if (AWAN.status !== 'ralat') toast(`${n} rekod dimuat naik ke Firestore.`); } catch (e) { toast(e.message, true); } },
+  async awanTarik() { if (!await sahkan('Ganti data peranti ini?', 'Semua data dalam peranti ini akan digantikan dengan data dari Firestore. Buat backup dahulu jika perlu.', 'Ganti data', true)) return;
+    try { const n = await AWAN.tarik(); toast(`${n} rekod dimuat turun dari awan.`); S.user = null; lukis(); } catch (e) { toast(e.message, true); } },
+  async awanSemak() { try { const o = await AWAN.kiraAwan(); toast(`Awan: ${o.sales} jualan, ${o.products} produk, ${o.users} pengguna · peranti: ${D.sales.size} jualan, ${D.products.size} produk.`); } catch (e) { toast(e.message, true); } },
+  async awanSalinRule() { try { await navigator.clipboard.writeText(peraturanAwan()); toast('Rules disalin.'); } catch { toast('Tidak dapat menyalin.', true); } },
   async backup() {
     wajib('tetapan'); await DB.commit([['settings', { ...tetapan(), backupAkhir: Date.now() }], audit('Backup', 'Fail backup dimuat turun')]);
     muatTurun(`eczanepos-backup-${tkh()}.json`, JSON.stringify({ app: 'eczanePOS', versi: 2, at: Date.now(), data: Object.fromEntries(JADUAL.map(t => [t, semua(t)])) }), 'application/json'); lukisLaman();
@@ -4482,7 +4579,7 @@ async function benih() {
   try {
     if (!crypto.subtle) throw Error('Buka fail ini terus dari komputer atau melalui HTTPS. PIN tidak dapat disemak pada sambungan HTTP biasa.');
     const tunggu = new Promise(r => setTimeout(r, 2500));
-    await DB.open(); await DB.load(); if (!D.users.size) await benih();
+    await DB.open(); await DB.load(); if (!D.users.size) await benih(); AWAN.mula();
     navigator.storage?.persist?.();
     try { const t = JSON.parse(sessionStorage.getItem('troli')); if (t?.items?.every(i => D.products.has(i.productId))) S.troli = t; } catch { }
     await tunggu;
