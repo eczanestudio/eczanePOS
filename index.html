@@ -82,7 +82,7 @@ label.c{display:flex;gap:.6rem;align-items:center;min-height:44px}
 .sisi nav button[aria-current=page]::after{content:"";width:7px;height:7px;border-radius:50%;background:var(--lime);margin-left:auto}
 .sisi nav i{margin-left:auto;font-style:normal;background:#ffffff1c;color:#e9e7ff;border-radius:10px;padding:0 .5rem;font-size:.76rem;font-weight:700}
 .akaun{margin-top:1rem;padding:.8rem;border-radius:14px;background:var(--botol-2);border:1px solid #ffffff12;display:flex;gap:.7rem;align-items:center;font-size:.92rem}
-.akaun .sub{color:#a3a1c2;font-size:.8rem}
+.akaun .sub{color:#a3a1c2;font-size:.8rem}.akaun>.avatar,.akaun>button{flex:none}.ak-isi{flex:1;min-width:0}.ak-isi b,.ak-isi .sub{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .akaun .sub::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#3ddc84;margin-right:.35rem}
 .akaun button{margin-left:auto;width:36px;height:36px;border:0;border-radius:9px;background:none;color:#cfcde6;cursor:pointer;display:grid;place-items:center}@media(hover:hover){
 .akaun button:hover{background:#ffffff14}}.akaun button svg{width:18px;height:18px}
@@ -1823,7 +1823,7 @@ function lukis() {
     <div class="tirai" data-a="menu" aria-hidden="true"></div><div class="sisi"><div class="jenama"><span>${LOGO}</span>eczanePOS</div>
       <nav aria-label="Menu utama">${Object.entries(KUMPULAN).map(([g, nama]) => { const a = Object.entries(LAMAN).filter(([, v]) => v[0] === g && boleh(v[2])); return a.length ? h`<h3>${nama.toUpperCase()}</h3>${a.map(([k, v]) =>
         h`<button data-a="pergi" data-id="${k}" ${S.laman === k ? new Raw('aria-current="page"') : ''}>${ikon(v[3])}<span>${v[1]}</span>${lencana[k] ? h`<i>${lencana[k]}</i>` : ''}</button>`)}` : ''; })}</nav>
-      <div class="akaun"><span class="avatar">${inisial(u.name)}</span><div><b>${u.name}</b><div class="sub">${PERANAN[u.role]} · Online</div></div><button data-a="keluar" aria-label="Log keluar" title="Log keluar">${ikon('keluar')}</button></div>
+      <div class="akaun"><span class="avatar">${inisial(u.name)}</span><div class="ak-isi" title="${u.name}"><b>${u.name}</b><div class="sub">${PERANAN[u.role]} · Online</div></div><button data-a="keluar" aria-label="Log keluar" title="Log keluar">${ikon('keluar')}</button></div>
     </div><div class="kolum"><header class="atas"><button class="ikon menu-btn" data-a="menu" aria-label="Menu">${ikon('menu')}</button>
       <button class="cariatas" data-a="pergi" data-id="jualan">${ikon('cari')}<span>Cari ubat atau barcode</span><kbd>F2</kbd></button><span class="grow"></span>
       ${AWAN.cfg?.on ? h`<button class="aw-st ${AWAN.status}${AWAN.tunggu ? ' tg' : ''}" id="awSt" data-a="pergi" data-id="tetapan" title="Sync awan">${chipAwan()}</button>` : ''}<span class="sub">${tunjukTkh(tkh())}</span><button class="ikon" data-a="pergi" data-id="${boleh('luput') ? 'luput' : 'stok'}" aria-label="Amaran stok">${ikon('loceng')}</button>
