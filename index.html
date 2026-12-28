@@ -1006,6 +1006,7 @@ body.paparan{background:#1d1b4b;color:#fff;margin:0;font-family:inherit;overflow
 .mk-ed{grid-column:1/-1;border:1px solid #d9d4ff;background:#faf9ff;border-radius:14px;padding:.8rem;margin:.4rem 0}.mk-ed b svg{width:15px;height:15px;vertical-align:-2px;color:#6c5ce7}.mk-atas{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:.6rem;margin:.5rem 0}.mk-inv{display:flex;gap:.4rem}.mk-inv select,.mk-ed select{font:inherit;padding:.45rem .5rem;border:1px solid var(--garis);border-radius:10px;background:#fff;min-width:0}.mk-pc i{order:2}.mk-tx{background:#fff;border-radius:10px;overflow:hidden}.mk-tx td,.mk-tx th{padding:.45rem .6rem}.mk-cad{white-space:nowrap}.mk-cad .btn{margin-left:.25rem}.mk-loose{background:#fff1dc;border-color:#ffc078}@media(max-width:700px){.mk-atas{grid-template-columns:1fr 1fr}}
 .hs-langkah{display:flex;align-items:baseline;gap:.5rem;flex-wrap:wrap;margin:.9rem 0 .45rem}.hs-langkah:first-of-type{margin-top:.2rem}.hs-no{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#1d1b4b;color:#d4f53c;font-size:.75rem;font-weight:800;flex:none}.hs-langkah .sub{flex-basis:100%;margin-left:30px;font-size:.8rem}
 .pr-harga.hs-dua{grid-template-columns:1fr 1fr}.pk-ed .pk-baris{grid-template-columns:1.2fr .8fr 1.6fr}.mk-kos{grid-template-columns:2fr 1fr}.mk-set{grid-template-columns:1fr 1fr 1fr}.mk-h{width:132px;margin-left:auto;padding:.3rem .6rem}.mk-h input{text-align:right;font-size:1rem!important;width:100%;min-width:0}#mkJ td:nth-child(2){min-width:140px}#mkJ{border:1px solid var(--garis);border-radius:12px;overflow:hidden}#mkJ tr[hidden]{display:none}
+.mg-u{display:block;font-size:.7rem}.mg-nota{margin:.8rem 1.2rem}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -1682,6 +1683,10 @@ function kalkMargin(f) {
   f.addEventListener('change', e => { if (e.target === U) { U.dataset.pilih = 1; kosInv(); } if (e.target.tagName === 'SELECT' || e.target.type === 'checkbox' || e.target.type === 'radio') lukis(); });
   f.addEventListener('click', e => { const b = e.target.closest('[data-mk]'); if (!b) return; const v = (Number(b.dataset.h) / 100).toFixed(2); const el = b.dataset.mk === 'a' ? f.price : f['pkH' + b.dataset.mk.slice(1)]; el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); });
   lukis(); }
+/* Margin terendah merentas unit asas & bungkusan: { mg, u } */
+function mgProduk(p) { if (!p.cost || p.servis) return null; const L = [{ u: p.unit, h: p.price, k: p.cost }, ...pekOf(p).map(k => ({ u: k.u, h: k.price, k: p.cost * k.f }))].map(x => ({ u: x.u, mg: x.h ? (x.h - x.k) / x.h * 100 : -100 }));
+  return L.sort((a, z) => a.mg - z.mg)[0]; }
+const mgRendah = p => { const m = mgProduk(p); return p.active && m && m.mg < (tetapan().marginMin ?? 20); };
 function pecahPek(p, n) { const k = pekOf(p).sort((a, b) => b.f - a.f)[0]; if (!k || n < k.f) return `${n} ${p.unit}`; const a = Math.floor(n / k.f), b = n % k.f; return `${a} ${k.u}${b ? ` + ${b} ${p.unit}` : ''}`; }
 const stokTeks = p => p.servis ? 'Servis' : pecahPek(p, baki(p.id));
 function pekDariKod(q) { for (const p of semua('products')) { const k = pekOf(p).find(k => k.barcode && k.barcode === q); if (k) return { p, u: k.u }; } return null; }
@@ -2696,22 +2701,24 @@ const PAPAR = {
     S.pk ||= 'Semua';
     const semuaP = semua('products'), kos = boleh('kos');
     const tl = S.pk === 'Luput belum ditetapkan' && new Set(semua('batches').filter(b => b.expiry === TANPA_LUPUT && b.qty > 0).map(b => b.productId));
-    const a = cariProduk(S.q).filter(p => S.pk === 'Semua' || (S.pk === 'Tidak aktif' ? !p.active : S.pk === 'Kos RM0' ? !p.cost && !p.servis : tl ? tl.has(p.id) : p.category === S.pk));
+    const MR = 'Margin rendah', a = cariProduk(S.q).filter(p => S.pk === 'Semua' || (S.pk === 'Tidak aktif' ? !p.active : S.pk === MR ? mgRendah(p) : S.pk === 'Kos RM0' ? !p.cost && !p.servis : tl ? tl.has(p.id) : p.category === S.pk));
+    if (S.pk === MR) a.sort((x, y) => mgProduk(x).mg - mgProduk(y).mg); const nMR = kos ? semuaP.filter(mgRendah).length : 0;
     const aktif = semuaP.filter(p => p.active), tanpaLok = aktif.filter(p => !p.lokasi).length, rendah = stokRendah().length;
     const nilai = jumlah(semua('batches'), b => b.qty * (kos ? b.cost : D.products.get(b.productId)?.price || 0));
     const kpi = (ik, bg, wr, t, v, b) => h`<div><span class="lam" style="background:${bg};color:${wr}">${ikon(ik)}</span><div><span class="sub">${t}</span><b>${v}</b><span class="sub">${b}</span></div></div>`;
     const WK = Object.fromEntries(katInfo().map(k => [k.nama, [k.warna + '1f', k.warna]]));
-    const pil = ['Semua', ...katSenarai(), 'Tidak aktif', ...(kos && semuaP.some(p => !p.cost && !p.servis) ? ['Kos RM0'] : []), ...(semua('batches').some(b => b.expiry === TANPA_LUPUT && b.qty > 0) ? ['Luput belum ditetapkan'] : [])];
+    const pil = ['Semua', ...katSenarai(), 'Tidak aktif', ...(kos && (nMR || S.pk === MR) ? [MR] : []), ...(kos && semuaP.some(p => !p.cost && !p.servis) ? ['Kos RM0'] : []), ...(semua('batches').some(b => b.expiry === TANPA_LUPUT && b.qty > 0) ? ['Luput belum ditetapkan'] : [])];
     return h`${kepala('Products', h`<button class="btn" data-a="importProduk">Import CSV</button><button class="btn" data-a="larasHarga">Pelarasan harga</button><button class="btn utama" data-a="borangProduk">Tambah produk</button>`)}
       <div class="kpi empat-kpi">${kpi('kotak', '#eeecff', '#6c5ce7', 'Produk aktif', aktif.length, `${semuaP.length - aktif.length} tidak aktif`)}${kpi('tag', '#fff1dc', '#d9822b', 'Tanpa lokasi', tanpaLok, 'perlu ditetapkan')}
         ${kpi('amaran', '#fde7f0', '#d63384', 'Stok rendah', rendah, 'bawah paras minimum')}${kpi('tunai', '#e3f8d2', '#3f8a17', kos ? 'Nilai stok (kos)' : 'Nilai stok (jualan)', rm(nilai), 'semua batch')}</div>
       <section class="panel" style="padding:0;overflow:hidden"><div class="row" style="padding:1rem 1.2rem;border-bottom:1px solid var(--garis)">${pilKat(pil, S.pk, 'pkTapis', 'margin:0')}<span class="grow"></span>${kotakCari('Cari produk, bahan aktif, barcode atau lokasi')}</div>
+      ${S.pk === MR ? h`<div class="nota mg-nota">${a.length} produk dengan margin di bawah ${tetapan().marginMin ?? 20}% (termasuk bungkusan). Klik <b>Edit</b> untuk guna kalkulator harga, atau <b>Pelarasan harga</b> untuk ubah banyak produk.</div>` : ''}
       ${a.length ? h`<table class="tx"><thead><tr><th>Produk</th><th>Barcode</th><th>Kategori</th><th>Lokasi</th><th class="r">Stok</th>${kos && h`<th class="r">Kos</th><th class="r">Margin</th>`}<th class="r">Harga</th><th></th></tr></thead><tbody>${a.slice(0, hadBaris()).map(p => { const n = baki(p.id), w = WK[p.category] || ['#eef0f6', '#555']; return h`<tr>
         <td><div class="row" style="flex-wrap:nowrap"><span class="lam kecil" style="background:${w[0]};color:${w[1]}">${ikon('kotak')}</span><div><b>${p.name}</b> <span class="sub">${p.strength}</span> ${tagKelas(p)} ${!p.active && h`<span class="tag ba">Tidak aktif</span>`}<div class="sub">${p.ingredients.join(', ') || '-'}</div></div></div></td>
         <td class="sub" style="font-variant-numeric:tabular-nums">${p.barcode || '-'}</td><td><span class="tag" style="background:${w[0]};color:${w[1]}">${p.category}</span></td>
         <td>${p.lokasi ? h`<span class="lok">${ikon('kotak')}${p.lokasi}</span>` : h`<span class="sub">Belum ditetapkan</span>`}</td>
         <td class="r">${!p.servis && boleh('urusstok') ? h`<button class="tag eq-tag ${!n && !bakiNeg(p.id) ? 'ba' : bakiNeg(p.id) ? 'ba' : n <= p.min ? 'am' : 'ok'}" data-a="editQty" data-id="${p.id}" title="Edit kuantiti">${bakiNeg(p.id) && !n ? `${bakiNeg(p.id)} ${p.unit}` : stokTeks(p)}${ikon('pensel')}</button>` : h`<span class="tag ${p.servis ? '' : !n ? 'ba' : n <= p.min ? 'am' : 'ok'}">${stokTeks(p)}</span>`}</td>
-        ${kos && h`<td class="r sub">${rm(p.cost)}</td><td class="r">${p.price ? ((p.price - p.cost) / p.price * 100).toFixed(0) + '%' : '-'}</td>`}
+        ${kos && h`<td class="r sub">${rm(p.cost)}</td><td class="r">${(() => { const m = mgProduk(p), mn = tetapan().marginMin ?? 20; return m ? h`<span class="tag ${m.mg < 0 ? 'ba' : m.mg < mn ? 'am' : 'ok'}" title="Margin terendah (${m.u})">${m.mg.toFixed(0)}%</span>${pekOf(p).length ? h`<span class="sub mg-u">${m.u}</span>` : ''}` : h`<span class="sub">-</span>`; })()}</td>`}
         <td class="r"><b>${rm(p.price)}</b></td><td class="akt">${!p.servis && boleh('urusstok') ? h`<button class="btn kecil" data-a="editQty" data-id="${p.id}">Kuantiti</button> ` : ''}<button class="btn kecil" data-a="borangProduk" data-id="${p.id}">Edit</button></td></tr>`; })}</tbody></table>` : h`<div class="kosong">Tiada produk ditemui.</div>`}
       ${lagiBaris(a.length)}</section>`;
   },
