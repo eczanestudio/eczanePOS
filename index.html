@@ -958,6 +958,10 @@ body.paparan{background:#1d1b4b;color:#fff;margin:0;font-family:inherit;overflow
 .mod-cek .siapa>div{display:none}.mod-cek .isi{padding:.8rem .8rem 6.5rem}.mod-cek .ci-grid{grid-template-columns:minmax(0,1fr)!important;gap:.8rem}.mod-cek .ci-kiri{display:contents}.mod-cek .ci-imbas{order:1}.mod-cek #ciHasil{order:2}.mod-cek .ci-sej{order:3}
 .mod-cek .ci-kam{aspect-ratio:4/3}.mod-cek .ci-kam-b .btn{display:none}.mod-cek .ci-kosong ul{display:none}.mod-cek .ci-kosong{padding:1.6rem 1rem}
 .cek-bawah{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:.7rem .9rem calc(.7rem + env(safe-area-inset-bottom));background:linear-gradient(transparent,#f3f4f9 35%)}.cek-bawah .btn{width:100%;min-height:62px;font-size:1.15rem;border-radius:18px;display:flex;justify-content:center;align-items:center;gap:.55rem;box-shadow:0 10px 28px #6c5ce755}.cek-bawah svg{width:24px;height:24px}
+.ci-lokmod{margin:0 0 .8rem;display:flex;gap:.8rem;align-items:center;background:#1d1b4b;color:#fff;border-color:#1d1b4b}.ci-lokmod .lam{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:#d4f53c;color:#1d1b4b;flex:none}.ci-lokmod>div{display:grid;min-width:0}.ci-lokmod b{font-size:1.25rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ci-lokmod .sub{color:#c9c7e3}.ci-lokmod.tunggu .lam{animation:lokdenyut 1.2s infinite}@keyframes lokdenyut{50%{opacity:.45}}
+.ci-lok.baru{border:2px solid #3fb950;background:#eefbe5}.ci-lok.baru .sub{color:#2e7d1b;font-weight:600}
+.cek-bawah{display:flex;gap:.6rem}.cek-bawah .btn.utama{flex:1}.cek-bawah .cek-lok{width:auto;flex:none;min-width:86px;flex-direction:column;gap:.1rem;font-size:.78rem;background:#fff;color:var(--dakwat)}.cek-bawah .cek-lok svg{width:24px;height:24px}.cek-bawah .cek-lok.aktif{background:#1d1b4b;color:#d4f53c;border-color:#1d1b4b}
+.btn.aktif-lok{background:#1d1b4b;color:#d4f53c;border-color:#1d1b4b}.ci-lokmod .btn{color:#1d1b4b;background:#fff;flex:none}.mod-cek #toast{bottom:calc(6rem + env(safe-area-inset-bottom))}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -1837,6 +1841,7 @@ const LAMAN = {
 };
 const inisial = n => n.split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
 function pergi(l) {
+  if (l !== 'cekitem') { S.lok = null; S.lokBaru = null; }
   if (MOD_CEK && l !== 'cekitem') return toast('Fungsi ini ada dalam aplikasi eczanePOS penuh.');
   if (!boleh(LAMAN[l][2])) return; if (l !== 'cekitem') tutupKamera();
   S.laman = l; S.ruang = LAMAN[l][0]; S.q = ''; S.had = {}; lukis(); $('.isi')?.scrollTo(0, 0);
@@ -1938,7 +1943,7 @@ function kadItem(p) {
   const L = (k, v) => v || v === 0 ? h`<div class="ci-l"><span>${k}</span><b>${v}</b></div>` : '';
   return h`<section class="panel ci-kad"><div class="row" style="flex-wrap:nowrap;align-items:flex-start;gap:.8rem"><div class="grow" style="min-width:0"><span class="tag" style="margin-bottom:.35rem">${p.category || 'Tiada kategori'}</span><h2 class="ci-nama">${p.name}</h2><div class="sub">${p.strength || ''}</div></div>${boleh('produk') ? h`<button class="btn kecil" data-a="ciEdit" data-id="${p.id}">Edit</button>` : ''}</div>
     <div class="ci-stok ${st[0]}"><div><span class="sub">Baki boleh dijual</span><b>${p.servis ? '—' : n.toLocaleString('ms-MY')}</b><span class="sub">${p.servis ? '' : p.unit}</span></div><span class="tag ${st[0] === 'ok' ? 'ok' : st[0]}">${st[1]}</span></div>
-    <div class="ci-lok">${ikon('kotak')}<div><span class="sub">Lokasi rak</span><b>${p.lokasi || 'Belum ditetapkan'}</b></div></div>
+    <div class="ci-lok ${S.lokBaru?.id === p.id ? 'baru' : ''}">${ikon('kotak')}<div class="grow"><span class="sub">${S.lokBaru?.id === p.id ? (S.lokBaru.sama ? 'Sudah berada di rak ini' : `Didaftarkan · sebelum ini: ${S.lokBaru.lama || 'tiada'}`) : 'Lokasi rak'}</span><b>${p.lokasi || 'Belum ditetapkan'}</b></div>${S.lokBaru?.id === p.id && !S.lokBaru.sama ? h`<button class="btn kecil" data-a="lokUndo" data-id="${p.id}">Batal</button>` : ''}</div>
     <div class="ci-ls">${L('Harga jual', rm(p.price))}${boleh('kos') ? L('Harga kos', rm(p.cost || 0)) : ''}${boleh('kos') && p.price ? L('Margin', Math.round((p.price - (p.cost || 0)) / p.price * 100) + '%') : ''}${L('Paras minimum', p.servis ? '' : `${p.min || 0} ${p.unit}`)}${L('Barcode', p.barcode || '—')}${L('SKU', p.sku || '')}${L('Pembekal', sup?.name || '')}${L('Terjual 30 hari', p.servis ? '' : `${jual30} ${p.unit}`)}${L('Jualan terakhir', akhir ? tunjukMasa(akhir) : 'Belum pernah')}</div>
     ${!p.servis ? h`<div class="ci-bt"><h3>Batch (${bt.length})</h3>${bt.length ? bt.map(b => { const hk = hariKe(b.expiry); return h`<div class="ci-b ${hk < 0 ? 'ba' : hk <= tetapan().luputHari ? 'am' : ''}"><div><b>${b.no || 'Tanpa no. batch'}</b><span class="sub">Luput ${tunjukTkh(b.expiry)}${hk < 0 ? ' · sudah luput' : b.expiry !== TANPA_LUPUT ? ` · ${hk} hari lagi` : ''}</span></div><b>${b.qty} ${p.unit}</b></div>`; }) : h`<p class="sub">Tiada batch dengan stok.</p>`}</div>` : ''}
     ${p.nota ? h`<p class="sub ci-nota">${p.nota}</p>` : ''}</section>`;
@@ -1953,7 +1958,23 @@ function ciSegar() { if (!KAM.strim || S.laman !== 'cekitem') return lukisLaman(
   if (sl) sl.replaceWith(sb || ''); else if (sb) $('.ci-imbas').after(sb); const c = $('#ciCadang'); if (c) c.innerHTML = ''; }
 function ciTunjuk(p, dariImbas) { S.ci = p.id; S.ciTiada = null; S.ciSej = [p.id, ...(S.ciSej || []).filter(x => x !== p.id)].slice(0, 12);
   if (dariImbas) { try { navigator.vibrate?.(60); } catch { } } ciSegar(); if (!KAM.strim) $('#ciQ')?.focus(); }
+/* Tetapkan lokasi rak dengan QR: imbas QR rak, kemudian setiap produk yang diimbas didaftarkan ke rak itu */
+const lokasiDikenali = () => { const m = new Map(); for (const p of D.products.values()) if (p.lokasi) m.set(p.lokasi.trim().toLowerCase(), p.lokasi.trim()); return m; };
+function lokasiDari(kod) { const t = String(kod || '').trim(); if (!t) return null;
+  const awal = t.match(/^(?:lokasi|lok|rak|loc|location)\s*[:=]\s*(.+)$/i); if (awal) return awal[1].trim();
+  try { const u = new URL(t); const l = u.searchParams.get('lokasi') || u.searchParams.get('rak'); if (l) return l.trim(); } catch { }
+  return lokasiDikenali().get(t.toLowerCase()) || null; }
+function mulaLokasi(rak) { S.lok = { rak, n: 0 }; S.lokBaru = null; try { navigator.vibrate?.([30, 40, 30, 40, 30]); } catch { } toast(`Lokasi aktif: ${rak}. Imbas produk untuk didaftarkan ke rak ini.`); ciSegar(); cekLabel(); }
+async function daftarLokasi(p) { const rak = S.lok.rak, lama = p.lokasi || '';
+  if (lama.trim() === rak) { S.lokBaru = { id: p.id, sama: true }; return ciTunjuk(p, true); }
+  await DB.commit([['products', { ...p, lokasi: rak }], audit('Tetapkan lokasi', `${p.name}: ${lama || '(tiada)'} → ${rak} (imbas QR)`)]);
+  S.lok.n++; S.lokBaru = { id: p.id, lama, rak }; ciTunjuk(D.products.get(p.id), true); }
+function bannerLok() { const L = S.lok; if (!L) return '';
+  return h`<section class="panel ci-lokmod ${L.rak ? '' : 'tunggu'}"><span class="lam">${ikon('kotak')}</span><div class="grow"><span class="sub">${L.rak ? 'Mod tetapkan lokasi' : 'Tetapkan lokasi'}</span><b>${L.rak || 'Imbas QR rak dahulu'}</b><span class="sub">${L.rak ? `${L.n} produk didaftarkan · imbas produk seterusnya` : 'Halakan kamera ke QR yang ditampal pada rak'}</span></div><button class="btn kecil" data-a="lokTamat">Tamat</button></section>`; }
 function ciCari(q, dariImbas) { q = (q || '').trim(); if (!q) return;
+  if (S.lok && !S.lok.rak) { const rak = lokasiDari(q) || (semua('products').some(p => p.barcode === q || p.sku === q) ? null : q); if (!rak) return toast('Ini barcode produk. Imbas QR rak dahulu.', true); return mulaLokasi(rak); }
+  { const rak = lokasiDari(q); if (rak && !semua('products').some(p => p.barcode === q || p.sku === q)) { if (S.lok?.rak === rak) return toast(`Sudah dalam ${rak}.`); return mulaLokasi(rak); } }
+  if (S.lok?.rak) { const pr = semua('products').find(p => p.barcode === q || p.sku === q); if (pr) return daftarLokasi(pr); }
   const tepat = semua('products').find(p => p.barcode === q || p.sku === q);
   if (tepat) return ciTunjuk(tepat, dariImbas);
   if (/^\d{6,}$/.test(q)) { S.ci = null; S.ciTiada = q; try { navigator.vibrate?.([40, 60, 40]); } catch { } ciSegar(); if (!KAM.strim) $('#ciQ')?.focus(); return; }
@@ -1977,13 +1998,13 @@ async function bukaKamera() {
         if (KAM.pengesan) { const r = await KAM.pengesan.detect(v); kod = r[0]?.rawValue; }
         else { const W = v.videoWidth, H = v.videoHeight, cw = Math.round(W * .8), ch = Math.round(H * .5); kanvas.width = cw; kanvas.height = ch; cx.drawImage(v, (W - cw) / 2, (H - ch) / 2, cw, ch, 0, 0, cw, ch);
           const Z = window.ZXing; try { kod = KAM.zx.decode(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(kanvas)))).getText(); } catch { } } } } catch { }
-      if (kod && (kod !== KAM.akhir || Date.now() - KAM.masa > 2500)) { KAM.akhir = kod; KAM.masa = Date.now(); w.classList.add('kena'); setTimeout(() => w.classList.remove('kena'), 350); ciCari(kod, true); const s2 = $('#ciKamSt'); if (s2) s2.textContent = `Diimbas: ${kod}`; }
+      if (kod && (kod !== KAM.akhir || (Date.now() - KAM.masa > 2500 && !lokasiDari(kod)))) { KAM.akhir = kod; KAM.masa = Date.now(); w.classList.add('kena'); setTimeout(() => w.classList.remove('kena'), 350); ciCari(kod, true); const s2 = $('#ciKamSt'); if (s2) s2.textContent = `Diimbas: ${kod}`; }
       setTimeout(imbas, KAM.pengesan ? 120 : 220); };
     imbas();
   } catch (e) { tutupKamera(); toast(e.name === 'NotAllowedError' ? 'Akses kamera ditolak. Benarkan kamera untuk laman ini dalam tetapan pelayar.' : e.name === 'NotFoundError' ? 'Tiada kamera pada peranti ini.' : e.message, true); }
 }
 function tutupKamera() { KAM.gelung++; KAM.strim?.getTracks().forEach(t => t.stop()); KAM.strim = null; const w = $('#ciKam'); if (w) w.hidden = true; cekLabel(); }
-function cekLabel() { const b = document.getElementById('cekBtn'); if (b) b.innerHTML = `${ikon('cari')}${KAM.strim ? 'Tutup kamera' : 'Imbas barcode'}`; }
+function cekLabel() { const b = document.getElementById('cekBtn'); if (b) b.innerHTML = `${ikon('cari')}${KAM.strim ? 'Tutup kamera' : 'Imbas barcode'}`; document.querySelectorAll('[data-a=lokMula]').forEach(x => x.classList.toggle(MOD_CEK ? 'aktif' : 'aktif-lok', !!S.lok)); }
 document.addEventListener('visibilitychange', () => { if (document.hidden && KAM.strim) { tutupKamera(); KAM.sambungSemula = MOD_CEK; } else if (!document.hidden && KAM.sambungSemula && S.user && S.laman === 'cekitem') { KAM.sambungSemula = false; bukaKamera(); } });
 document.addEventListener('keydown', e => { const t = e.target; if (t.id === 'ciQ' && e.key === 'Enter') { e.preventDefault(); const q = t.value; S.ciQ = ''; t.value = ''; ciCari(q, true); } });
 document.addEventListener('input', e => { const t = e.target;
@@ -2099,13 +2120,13 @@ const PAPAR = {
             <td class="r">${x.counted === x.expected ? h`<span class="tag ok">Tepat</span>` : h`<span class="tag ${x.counted < x.expected ? 'ba' : 'am'}">${x.counted > x.expected ? '+' : ''}${rm(x.counted - x.expected)}</span>`}</td></tr>`; })}</tbody></table>` : h`<div class="kosong">${lama.length ? 'Tiada syif untuk tapisan ini.' : 'Belum ada syif yang ditutup.'}</div>`}</section>`}`;  },
   cekitem() {
     const p = S.ci && D.products.get(S.ci), sej = (S.ciSej || []).map(id => D.products.get(id)).filter(Boolean);
-    return h`${kepala('Item Check', h`<button class="btn utama" data-a="ciKamera">${ikon('cari')}Imbas dengan kamera</button>`)}
+    return h`${kepala('Item Check', h`<button class="btn ${S.lok ? 'aktif-lok' : ''}" data-a="lokMula">${ikon('kotak')}Tetapkan lokasi</button><button class="btn utama" data-a="ciKamera">${ikon('cari')}Imbas dengan kamera</button>`)}
       <div class="ci-grid ci-mob"><div class="ci-kiri">
         <section class="panel ci-imbas"><div class="cariwrap">${ikon('cari')}<input class="cari" id="ciQ" type="search" autocomplete="off" placeholder="Imbas barcode atau taip nama / SKU" aria-label="Imbas barcode atau cari produk" value="${S.ciQ || ''}"></div>
           <div id="ciKam" class="ci-kam" ${KAM.strim ? '' : new Raw('hidden')}><video id="ciVid" playsinline muted></video><div class="ci-bingkai"><i></i></div><div class="ci-kam-b"><span id="ciKamSt" class="sub">Halakan kamera ke barcode</span><button type="button" class="btn kecil" data-a="ciTutupKamera">Tutup kamera</button></div></div>
           <div id="ciCadang"></div></section>
         ${sej.length ? h`<section class="panel ci-sej"><div class="row"><h2 style="margin:0;font-size:1rem" class="grow">Imbasan terkini</h2><button class="btn kecil" data-a="ciKosong">Kosongkan</button></div>${sej.map(x => h`<button class="ci-sb ${x.id === S.ci ? 'aktif' : ''}" data-a="ciPilih" data-id="${x.id}"><b>${x.name} <span class="sub">${x.strength || ''}</span></b><span class="tag ${baki(x.id) ? (x.min > 0 && baki(x.id) <= x.min ? 'am' : 'ok') : 'ba'}">${stokTeks(x)}</span></button>`)}</section>` : ''}
-      </div>${MOD_CEK ? h`<div class="cek-bawah"><button class="btn utama" data-a="ciKamera" id="cekBtn">${ikon('cari')}${KAM.strim ? 'Tutup kamera' : 'Imbas barcode'}</button></div>` : ''}<div id="ciHasil">${S.ciTiada ? kadTiada(S.ciTiada) : p ? kadItem(p) : h`<section class="panel ci-kosong"><span class="lam">${ikon('cari')}</span><h3>Imbas atau cari produk</h3><p class="sub">Maklumat stok, lokasi rak, batch dan tarikh luput akan dipaparkan di sini.</p><ul class="sub"><li>Pengimbas USB / Bluetooth: terus imbas</li><li>Telefon: tekan <b>Imbas dengan kamera</b></li></ul></section>`}</div></div>`;
+      </div>${MOD_CEK ? h`<div class="cek-bawah"><button class="btn utama" data-a="ciKamera" id="cekBtn">${ikon('cari')}${KAM.strim ? 'Tutup kamera' : 'Imbas barcode'}</button><button class="btn cek-lok ${S.lok ? 'aktif' : ''}" data-a="lokMula" aria-label="Tetapkan lokasi rak" title="Tetapkan lokasi rak">${ikon('kotak')}<span>Lokasi</span></button></div>` : ''}<div id="ciHasil">${bannerLok()}${S.ciTiada ? kadTiada(S.ciTiada) : p ? kadItem(p) : h`<section class="panel ci-kosong"><span class="lam">${ikon('cari')}</span><h3>Imbas atau cari produk</h3><p class="sub">Maklumat stok, lokasi rak, batch dan tarikh luput akan dipaparkan di sini.</p><ul class="sub"><li>Pengimbas USB / Bluetooth: terus imbas</li><li>Telefon: tekan <b>Imbas dengan kamera</b></li></ul></section>`}</div></div>`;
   },
   stok() {
     S.sc ||= 'semua';
@@ -3224,6 +3245,11 @@ const A = {
   skrinPelanggan() { bukaSkrinPelanggan(); },
   skrinPenuh() { togolPenuh(); },
   ciKamera() { if (KAM.strim) return tutupKamera(); bukaKamera(); },
+  lokMula() { if (S.lok) return A.lokTamat(); S.lok = { rak: '', n: 0 }; S.lokBaru = null; ciSegar(); cekLabel(); if (!KAM.strim) bukaKamera(); else { const s2 = $('#ciKamSt'); if (s2) s2.textContent = 'Imbas QR rak'; } },
+  lokTamat() { const n = S.lok?.n || 0, rak = S.lok?.rak; S.lok = null; S.lokBaru = null; ciSegar(); cekLabel(); if (rak) toast(`Selesai: ${n} produk didaftarkan ke ${rak}.`); },
+  async lokUndo(id) { const p = D.products.get(id), b = S.lokBaru; if (!p || !b || b.id !== id) return;
+    await DB.commit([['products', { ...p, lokasi: b.lama }], audit('Batal tetapkan lokasi', `${p.name}: ${b.rak} → ${b.lama || '(tiada)'}`)]); if (S.lok) S.lok.n = Math.max(0, S.lok.n - 1); S.lokBaru = null; toast('Dibatalkan.'); ciTunjuk(D.products.get(id)); },
+
   ciTutupKamera() { tutupKamera(); $('#ciQ')?.focus(); },
   ciPilih(id) { const p = D.products.get(id); if (p) ciTunjuk(p); },
   ciKosong() { S.ciSej = []; lukisLaman(); },
