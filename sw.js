@@ -2,7 +2,7 @@
    - Halaman (index.html): rangkaian dahulu, simpanan jika luar talian atau lambat (>4 s).
    - Pustaka Firebase (www.gstatic.com, berversi): simpanan dahulu.
    Data kedai tidak disimpan di sini; ia kekal dalam IndexedDB dan Firestore. */
-const VERSI = 'ecz-v1';
+const VERSI = 'ecz-v2';
 const HALAMAN = './index.html';
 const FB = ['app', 'auth', 'firestore'].map(n => `https://www.gstatic.com/firebasejs/10.12.2/firebase-${n}.js`);
 
@@ -38,6 +38,11 @@ self.addEventListener('fetch', e => {
       try { return await tamat(segar, 4000); }
       catch { const s = await c.match(HALAMAN); if (s) { segar.catch(() => {}); return s; } return segar; }
     })());
+    return;
+  }
+  // Pustaka dalam repo (pengimbas barcode)
+  if (u.origin === location.origin && u.pathname.includes('/vendor/')) {
+    e.respondWith((async () => { const c = await caches.open(VERSI), s = await c.match(r); if (s) return s; const res = await fetch(r); if (res.ok) c.put(r, res.clone()); return res; })());
     return;
   }
   // Pustaka Firebase berversi

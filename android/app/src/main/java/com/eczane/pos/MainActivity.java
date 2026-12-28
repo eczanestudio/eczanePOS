@@ -8,6 +8,8 @@ import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.Manifest;
 import android.hardware.display.DisplayManager;
 import android.net.Uri;
 import android.os.Bundle;
@@ -41,6 +43,8 @@ public class MainActivity extends Activity {
     private String mesejAkhir = null;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private SharedPreferences pref;
+    private PermissionRequest mintaKamera;
+    private static final int KOD_KAMERA = 41;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -82,7 +86,16 @@ public class MainActivity extends Activity {
             @Override public void onPageFinished(WebView v, String u) { if (paparan && mesejAkhir != null) hantarKePelanggan(mesejAkhir); }
         });
         w.setWebChromeClient(new WebChromeClient() {
-            @Override public void onPermissionRequest(PermissionRequest r) { r.grant(r.getResources()); }
+            @Override public void onPermissionRequest(PermissionRequest r) {
+                ui.post(() -> {
+                    boolean video = false;
+                    for (String x : r.getResources()) if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(x)) video = true;
+                    if (video && checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+                        mintaKamera = r;
+                        requestPermissions(new String[]{Manifest.permission.CAMERA}, KOD_KAMERA);
+                    } else r.grant(r.getResources());
+                });
+            }
         });
         if (!paparan) w.addJavascriptInterface(new Jambatan(), "EczaneAndroid");
         return w;
@@ -165,6 +178,13 @@ public class MainActivity extends Activity {
             })
             .setNeutralButton("Lalai", (x, y) -> { pref.edit().remove("url").apply(); utama.loadUrl(url()); })
             .setNegativeButton("Batal", null).show();
+    }
+
+    @Override public void onRequestPermissionsResult(int kod, String[] izin, int[] hasil) {
+        if (kod != KOD_KAMERA || mintaKamera == null) return;
+        if (hasil.length > 0 && hasil[0] == PackageManager.PERMISSION_GRANTED) mintaKamera.grant(mintaKamera.getResources());
+        else { mintaKamera.deny(); Toast.makeText(this, "Kebenaran kamera ditolak. Benarkan di Tetapan > Aplikasi > eczanePOS.", Toast.LENGTH_LONG).show(); }
+        mintaKamera = null;
     }
 
     @Override public void onBackPressed() { if (utama.canGoBack()) utama.goBack(); }
