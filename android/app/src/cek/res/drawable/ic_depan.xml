@@ -1,0 +1,16 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- bucu pengimbas -->
+    <path android:fillColor="#FFFFFF" android:pathData="M30,32h10v3h-7v7h-3zM78,32h-10v3h7v7h3zM30,76h10v-3h-7v-7h-3zM78,76h-10v-3h7v-7h3z"/>
+    <!-- barcode -->
+    <path android:fillColor="#FFFFFF" android:pathData="M36,40h3v28h-3z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M41,40h2v28h-2z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M45,40h4v28h-4z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M51,40h2v28h-2z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M55,40h3v28h-3z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M60,40h2v28h-2z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M64,40h4v28h-4z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M70,40h2v28h-2z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M74,40h3v28h-3z"/>
+    <!-- garis imbas -->
+    <path android:fillColor="#D4F53C" android:pathData="M32,52.5h44a1.5,1.5 0,0 1,0 3h-44a1.5,1.5 0,0 1,0 -3z"/>
+</vector>
