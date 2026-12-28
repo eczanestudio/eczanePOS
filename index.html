@@ -1021,6 +1021,8 @@ body.paparan{background:#1d1b4b;color:#fff;margin:0;font-family:inherit;overflow
 .tgc-E{border:.3mm solid #d6d4ea;border-left:3.2mm solid var(--kt);padding-left:2.4mm}.tgc-E .tgrx{position:absolute;right:2mm;top:1.8mm;font:800 5.5pt Inter,sans-serif;color:#b3261e;border:.25mm solid #b3261e;border-radius:1mm;padding:.2mm .8mm;font-style:normal}.tgc-E .tgn{padding-right:12mm}.tgc-E .tgac{font-size:5.8pt;color:color-mix(in srgb,var(--kt) 70%,#000)}.tgc-E .tgh{font-size:calc(16pt*var(--z))}
 .tga4{display:grid;grid-auto-rows:30mm;width:210mm;height:297mm;box-sizing:border-box;break-after:page;page:tagA4}.tga4:last-child{break-after:auto}.tga4-g .tgc{outline:.1mm dashed #bbb;outline-offset:0}.tgc-kosong{border:0!important;background:none!important}
 @page tagA4{size:A4;margin:0}body.cetak-tag #cetak .tga4{page:tagA4}
+.kotak .stk.stk-habis{background:#fde7e4;color:#b3261e}.kotak .stk.stk-neg{background:#fde7e4;color:#b3261e;outline:1.5px dashed #e5484d;outline-offset:-1.5px;display:inline-flex;flex-direction:column;align-items:flex-end;line-height:1.15;border-radius:10px}.kotak .stk.stk-neg small{font-size:.62rem;font-weight:600}.kotak .stk.stk-rendah{background:#fff1dc;color:#b45309}
+.kotak .bawah .harga{white-space:nowrap}.kotak .stk.stk-rendah{white-space:nowrap;font-size:.72rem}.kotak.stk-habis,.kotak.stk-neg{border-color:#f6c4bf}.kotak.stk-rendah{border-color:#fbd9a8}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -1758,6 +1760,8 @@ async function cetakTag(senarai, o) { if (o.alat === 'a4') { const L = senarai.m
   if (guna_rawbt()) hantarRawBT(escTag(kv, o.potong)); else { $('#cetak').innerHTML = kv.map(k => `<img src="${k.toDataURL()}" style="display:block;width:72mm">`).join(''); window.print(); }
   await DB.commit([...senarai.map(([p]) => ['products', { ...D.products.get(p.id), tagHarga: p.price, tagAt: Date.now() }]), audit('Cetak tag harga', `${kv.length} tag · ${TAG_REKA[o.reka]} · ${o.saiz}mm`)]); }
 function pecahPek(p, n) { const k = pekOf(p).sort((a, b) => b.f - a.f)[0]; if (!k || n < k.f) return `${n} ${p.unit}`; const a = Math.floor(n / k.f), b = n % k.f; return `${a} ${k.u}${b ? ` + ${b} ${p.unit}` : ''}`; }
+/* Tahap stok untuk tag POS: neg | habis | rendah | '' */
+const stokTahap = p => { if (p.servis) return ''; const n = baki(p.id); return !n && bakiNeg(p.id) ? 'neg' : !n ? 'habis' : n <= (p.min || 0) ? 'rendah' : ''; };
 const stokTeks = p => p.servis ? 'Servis' : pecahPek(p, baki(p.id));
 function pekDariKod(q) { for (const p of semua('products')) { const k = pekOf(p).find(k => k.barcode && k.barcode === q); if (k) return { p, u: k.u }; } return null; }
 const stokRendah = () => semua('products').filter(p => p.active && !p.servis && p.min > 0 && baki(p.id) <= p.min);
@@ -2515,7 +2519,7 @@ const PAPAR = {
         <div><span class="lam" style="background:#e3f8d2;color:#3f8a17">${ikon('resit')}</span><div><span class="sub">Bil hari ini</span><b>${semua('sales').filter(x => tkh(x.at) === tkh(Date.now())).length}</b><span class="sub">transaksi</span></div></div>
         <div><span class="lam" style="background:#fde7f0;color:#d63384">${ikon('amaran')}</span><div><span class="sub">Stok rendah</span><b>${rendah}</b><span class="sub">produk bawah minimum</span></div></div></div>
       <div class="cariwrap">${ikon('cari')}<input class="cari" id="cari" type="search" autocomplete="off" placeholder="Imbas barcode atau cari ubat (F2)" aria-label="Imbas barcode atau cari ubat" inputmode="${sentuhAktif() && !S.kbCari ? 'none' : 'search'}"><button type="button" class="cari-kb" data-a="kbCari" aria-pressed="${!!S.kbCari}" title="Papan kekunci">⌨ Taip</button></div>
-      ${pilKat(['Semua', ...katSenarai()], S.kat, 'kat')}<div class="grid" id="grid"></div></section>
+      ${pilKat(['Semua', ...katSenarai(), 'Habis / rendah'], S.kat, 'kat')}<div class="grid" id="grid"></div></section>
       <aside class="troli" id="troli" aria-label="Bil semasa"></aside>`;
     lukisGrid(); lukisTroli(); $('#cari').focus();
   },
@@ -2959,8 +2963,9 @@ function jadualStok(urus) {
 }
 function lukisGrid() {
   const g = $('#grid'); if (!g) return;
-  const q = $('#cari').value.trim(), a = cariProduk(q).filter(p => p.active && (S.kat === 'Semua' || p.category === S.kat));
-  g.innerHTML = a.length ? a.slice(0, 120).map(p => { const n = baki(p.id), b = bolehJual(p.id)[0]; return h`<button class="kotak" data-a="tambah" data-id="${p.id}" ${n || bolehNeg(p) ? '' : new Raw('disabled')}><strong>${p.name}</strong><span class="sub">${p.strength}</span>${p.lokasi ? h`<span class="lok">${ikon('kotak')}${p.lokasi}</span>` : ''}<span>${tagKelas(p)} ${b && tagLuput(b.expiry)}</span><span class="bawah"><span class="harga">${rm(p.price)}</span><span class="stk${!n && bakiNeg(p.id) ? ' neg' : ''}">${n ? stokTeks(p) : bakiNeg(p.id) ? `${bakiNeg(p.id)} ${p.unit}` : 'Habis'}</span></span></button>`; }).join('')
+  const q = $('#cari').value.trim(), HR = 'Habis / rendah', a = cariProduk(q).filter(p => p.active && (S.kat === 'Semua' || (S.kat === HR ? stokTahap(p) : p.category === S.kat)));
+  if (S.kat === HR) a.sort((x, y) => baki(x.id) + bakiNeg(x.id) - baki(y.id) - bakiNeg(y.id));
+  g.innerHTML = a.length ? a.slice(0, 120).map(p => { const n = baki(p.id), b = bolehJual(p.id)[0], t = stokTahap(p); return h`<button class="kotak ${t ? 'stk-' + t : ''}" data-a="tambah" data-id="${p.id}" ${n || bolehNeg(p) ? '' : new Raw('disabled')}><strong>${p.name}</strong><span class="sub">${p.strength}</span>${p.lokasi ? h`<span class="lok">${ikon('kotak')}${p.lokasi}</span>` : ''}<span>${tagKelas(p)} ${b && tagLuput(b.expiry)}</span><span class="bawah"><span class="harga">${rm(p.price)}</span><span class="stk${t ? ' stk-' + t : ''}">${t === 'neg' ? h`${bakiNeg(p.id)} ${p.unit}<small>belum direkod</small>` : t === 'habis' ? 'Habis' : t === 'rendah' ? `Tinggal ${n}` : stokTeks(p)}</span></span></button>`; }).join('')
     : h`<div class="kosong" style="grid-column:1/-1">Tiada produk sepadan dengan carian ini. Cuba nama bahan aktif.</div>`;
 }
 const simpanTroli = () => sessionStorage.setItem('troli', JSON.stringify(S.troli));
