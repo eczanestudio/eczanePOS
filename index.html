@@ -1837,6 +1837,17 @@ function kiraSyif(sy) {
   return r;
 }
 /* Refund dikira pada tarikh refund, bukan tarikh jualan asal */
+/* Rancang padam jualan & syif dalam julat: syif dibuka dalam julat, serta semua jualannya; jualan dalam julat walaupun syifnya di luar */
+function rancangUjian(dari, hingga) {
+  const dlm = t => { const d = tkh(t); return d >= dari && d <= hingga; };
+  const syif = semua('shifts').filter(y => dlm(y.openedAt)), sid = new Set(syif.map(y => y.id));
+  const jual = semua('sales').filter(j => dlm(j.at) || sid.has(j.shiftId)), no = new Set(jual.map(j => j.no)), jid = new Set(jual.map(j => j.id));
+  const gerak = semua('movements').filter(m => no.has(m.ref) && ['Jualan', 'Refund', 'Batal jualan'].includes(m.jenis)), batch = {}; let unit = 0;
+  for (const m of gerak) { const b0 = D.batches.get(m.batchId); if (!b0) continue; const b = batch[m.batchId] ??= salin(b0); b.qty -= m.qty; unit -= m.qty; }
+  const mata = semua('mata').filter(m => no.has(String(m.ref || '').split(' ')[0]));
+  const vault = semua('vault').filter(v => sid.has(v.shiftId) || jid.has(v.saleId));
+  return { syif, jual, gerak, batch, unit, mata, vault, buka: syif.some(y => !y.closedAt) };
+}
 function kadUntungKat(m, dari, hingga) { const K = new Map();
   for (const p of Object.values(m.produk)) { const c = D.products.get(p.id)?.category || 'Tiada kategori', o = K.get(c) || K.set(c, { net: 0, kos: 0, qty: 0 }).get(c); o.net += p.net; o.kos += p.kos; o.qty += p.qty; }
   const L = [...K.entries()].sort((a, b) => (b[1].net - b[1].kos) - (a[1].net - a[1].kos)), uMax = Math.max(1, ...L.map(([, o]) => o.net - o.kos));
@@ -2780,7 +2791,7 @@ const PAPAR = {
           ${(hariB == null || hariB > 7) && h`<div class="nota" style="margin-bottom:.8rem">${hariB == null ? 'Buat backup pertama sekarang.' : `Backup terakhir ${hariB} hari lalu.`}</div>`}
           <div class="row"><button class="btn utama" data-a="backup">Muat turun backup</button><button class="btn" data-a="pulih">Pulihkan backup</button></div></section>`}
         ${B === 'tPeranti' ? panelPeranti() : ''}${B === 'tMata' && boleh('lulus') ? panelMata() : ''}${B === 'tNotif' && boleh('lulus') ? panelRingkasan() : ''}${B === 'tData' && boleh('lulus') ? panelAwan() : ''}
-        ${B !== 'tData' ? '' : h`<section class="panel bahaya-zon" style="margin:0">${tajuk('amaran', '#fde7e4', '#b3261e', 'Zon bahaya', 'Tindakan ini tidak boleh dibatalkan.')}<p class="sub" style="margin:.3rem 0 .8rem">Padam semua data ${t.demo ? 'contoh ' : ''}dan cipta akaun owner baharu.</p><button class="btn bahaya" data-a="reset">Padam semua data</button></section>`}</div></div>`;
+        ${B !== 'tData' ? '' : h`<section class="panel" style="margin:0">${tajuk('resit', '#fff1dc', '#d9822b', 'Padam jualan & syif ujian', 'Untuk membuang transaksi percubaan sebelum kedai mula beroperasi')}<p class="sub" style="margin:.3rem 0 .8rem">Pilih tempoh tarikh. Jualan, refund, syif dan pergerakan tunai dalam tempoh itu dipadam, stok dipulangkan dan mata pelanggan dibetulkan. Produk dan pelanggan kekal.</p><button class="btn" data-a="padamUjian">${ikon('resit')}Padam jualan & syif ujian</button></section>`}${B !== 'tData' ? '' : h`<section class="panel bahaya-zon" style="margin:0">${tajuk('amaran', '#fde7e4', '#b3261e', 'Zon bahaya', 'Tindakan ini tidak boleh dibatalkan.')}<p class="sub" style="margin:.3rem 0 .8rem">Padam semua data ${t.demo ? 'contoh ' : ''}dan cipta akaun owner baharu.</p><button class="btn bahaya" data-a="reset">Padam semua data</button></section>`}</div></div>`;
   }
 };
 function jadualStok(urus) {
@@ -4669,6 +4680,25 @@ const A = {
         S.troli = trolibaru(); simpanTroli(); S.user = null; lukis(); toast('Backup dipulihkan.');
       } catch (e) { toast(e.message, true); }
     }; i.click();
+  },
+  async padamUjian() {
+    wajib('tetapan'); const hari = tkh();
+    const ok = await modal({ tajuk: 'Padam jualan & syif ujian', hantar: 'Padam rekod ini', bahaya: true,
+      badan: h`<p class="sub" style="margin-top:0">Produk, pelanggan, pembekal, PO dan tetapan <b>tidak disentuh</b>. Stok yang dijual dipulangkan ke batch asal dan mata pelanggan dari jualan ini dibuang.</p>
+        <div class="duo"><label class="f">Dari<input type="date" name="dari" value="${hari}" required></label><label class="f">Hingga<input type="date" name="hingga" value="${hari}" required></label></div>
+        <div id="puRing" class="nota" style="margin:.6rem 0"></div>
+        <label class="f">Taip PADAM untuk sahkan<input name="sah" autocomplete="off" required></label>`,
+      sedia: d => { const kemas = () => { const x = rancangUjian($('[name=dari]', d).value, $('[name=hingga]', d).value);
+          $('#puRing', d).innerHTML = h`<b>${x.jual.length} jualan</b> (${rm(jumlah(x.jual, j => j.total))}) · <b>${x.syif.length} syif</b> · ${x.unit} unit stok dipulangkan · ${x.mata.length} entri mata · ${x.vault.length} entri akaun tunai/bank${x.buka ? h`<br>Syif yang sedang dibuka juga akan dipadam.` : ''}`; };
+        d.addEventListener('input', kemas); kemas(); },
+      buat: async f => { if (f.sah !== 'PADAM') throw Error('Taip PADAM dengan huruf besar.');
+        const x = rancangUjian(f.dari, f.hingga); if (!x.jual.length && !x.syif.length) throw Error('Tiada jualan atau syif dalam tempoh ini.');
+        const ops = [...Object.values(x.batch).map(b => ['batches', b]), ...x.gerak.map(m => ['movements', null, m.id]), ...x.mata.map(m => ['mata', null, m.id]), ...x.vault.map(v => ['vault', null, v.id]),
+          ...x.jual.map(j => ['sales', null, j.id]), ...x.syif.map(y => ['shifts', null, y.id])];
+        const tinggal = semua('sales').length - x.jual.length; if (!tinggal) ops.push(['settings', { ...tetapan(), resit: 1 }]);
+        ops.push(audit('Padam data ujian', `${tunjukTkh(f.dari)} – ${tunjukTkh(f.hingga)}: ${x.jual.length} jualan, ${x.syif.length} syif, ${x.unit} unit dipulangkan`));
+        await DB.commit(ops); return x; } });
+    if (ok) { S.troli = trolibaru(); simpanTroli(); toast(`${ok.jual.length} jualan dan ${ok.syif.length} syif dipadam. Stok dipulangkan.`); lukis(); }
   },
   async reset() {
     wajib('tetapan');
