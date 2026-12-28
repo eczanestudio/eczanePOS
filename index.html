@@ -79,6 +79,9 @@ label.c{display:flex;gap:.6rem;align-items:center;min-height:44px}
 .sisi nav button svg{width:19px;height:19px;flex:none;opacity:.85}@media(hover:hover){
 .sisi nav button:hover{background:#ffffff0f;color:#fff}}
 .sisi nav button[aria-current=page]{background:#ffffff14;color:#fff;font-weight:650}
+.nav-utama{display:grid;gap:2px;margin-bottom:.5rem;padding-bottom:.6rem;border-bottom:1px solid #ffffff14}
+.nav-k{display:grid}.sisi nav .nav-kt{font-weight:650;color:#e4e2f5}.nav-panah{margin-left:auto;flex:none;opacity:.6;transition:transform .18s}.nav-kt>i+.nav-panah{margin-left:.4rem}.nav-k.buka .nav-panah{transform:rotate(90deg)}
+.nav-sub{display:none;gap:2px;margin:1px 0 .35rem 1.05rem;padding-left:.55rem;border-left:1px solid #ffffff1c}.nav-k.buka .nav-sub{display:grid}.sisi nav .nav-sub button{min-height:38px;font-size:.9rem}.sentuh .sisi nav .nav-sub button{min-height:46px}
 .sisi nav button[aria-current=page]::after{content:"";width:7px;height:7px;border-radius:50%;background:var(--lime);margin-left:auto}
 .sisi nav i{margin-left:auto;font-style:normal;background:#ffffff1c;color:#e9e7ff;border-radius:10px;padding:0 .5rem;font-size:.76rem;font-weight:700}
 .akaun{margin-top:1rem;padding:.8rem;border-radius:14px;background:var(--botol-2);border:1px solid #ffffff12;display:flex;gap:.7rem;align-items:center;font-size:.92rem}
@@ -1937,6 +1940,18 @@ const IKON = {
   amaran: '<path d="M12 3l10 18H2zM12 10v5M12 18v.5"/>'
 };
 const ikon = n => new Raw(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IKON[n]}</svg>`);
+/* Sidebar bertingkat: menu utama sentiasa kelihatan, selebihnya dalam kumpulan yang boleh dibuka/tutup */
+const MENU = [['utama', '', '', ['dashboard', 'jualan', 'syif']], ['jual', 'Jualan', 'resit', ['transaksi', 'pelanggan', 'dokumen']],
+  ['inv', 'Inventori', 'kotak', ['produk', 'kategori', 'luput', 'inventori', 'stok', 'cekitem']], ['beli', 'Pembelian', 'lori', ['belian', 'pembekal']],
+  ['wang', 'Kewangan', 'laporan', ['belanja', 'laporan']], ['admin', 'Pentadbiran', 'perisai', ['pengguna', 'audit', 'tetapan']]];
+const kumpLaman = l => MENU.find(m => m[3].includes(l));
+const MENU_KEY = 'ecz-menu', menuBuka = () => { try { return new Set(JSON.parse(localStorage.getItem(MENU_KEY))); } catch { return new Set(['inv']); } };
+function navMenu(lencana) { const B = menuBuka(), sekarang = kumpLaman(S.laman)?.[0];
+  const item = k => { const v = LAMAN[k]; return h`<button data-a="pergi" data-id="${k}" ${S.laman === k ? new Raw('aria-current="page"') : ''}>${ikon(v[3])}<span>${v[1]}</span>${lencana[k] ? h`<i>${lencana[k]}</i>` : ''}</button>`; };
+  return MENU.map(([g, nama, ik, ls]) => { const a = ls.filter(k => LAMAN[k] && boleh(LAMAN[k][2])); if (!a.length) return '';
+    if (!nama) return h`<div class="nav-utama">${a.map(item)}</div>`;
+    const buka = B.has(g) || g === sekarang, jum = a.reduce((t, k) => t + (+lencana[k] || 0), 0);
+    return h`<div class="nav-k ${buka ? 'buka' : ''} ${g === sekarang ? 'semasa' : ''}" data-g="${g}"><button class="nav-kt" data-a="menuKump" data-id="${g}" aria-expanded="${buka}">${ikon(ik)}<span>${nama}</span>${jum && !buka ? h`<i>${jum}</i>` : ''}<svg class="nav-panah" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button><div class="nav-sub">${a.map(item)}</div></div>`; }); }
 const KUMPULAN = { overview: 'Overview', inventori: 'Product & Inventory', belian: 'Purchasing', kewangan: 'Customer & Finance', admin: 'Administration' };
 // [kumpulan, label, kebenaran, ikon]
 const LAMAN = {
@@ -1960,8 +1975,7 @@ function lukis() {
   const u = S.user, peranan = PERANAN[u.role] + (u.pharmacist ? ', ahli farmasi' : '');
   $('#root').innerHTML = h`<div class="app">
     <div class="tirai" data-a="menu" aria-hidden="true"></div><div class="sisi"><div class="jenama"><span>${LOGO}</span>eczanePOS</div>
-      <nav aria-label="Menu utama">${Object.entries(KUMPULAN).map(([g, nama]) => { const a = Object.entries(LAMAN).filter(([, v]) => v[0] === g && boleh(v[2])); return a.length ? h`<h3>${nama.toUpperCase()}</h3>${a.map(([k, v]) =>
-        h`<button data-a="pergi" data-id="${k}" ${S.laman === k ? new Raw('aria-current="page"') : ''}>${ikon(v[3])}<span>${v[1]}</span>${lencana[k] ? h`<i>${lencana[k]}</i>` : ''}</button>`)}` : ''; })}</nav>
+      <nav aria-label="Menu utama">${navMenu(lencana)}</nav>
       <div class="akaun"><span class="avatar">${inisial(u.name)}</span><div class="ak-isi" title="${u.name}"><b>${u.name}</b><div class="sub">${PERANAN[u.role]} · Online</div></div><button data-a="keluar" aria-label="Log keluar" title="Log keluar">${ikon('keluar')}</button></div>
     </div><div class="kolum"><header class="atas">${MOD_CEK ? h`<span class="cek-jenama"><span>${LOGO}</span><b>eczanePOS <i>Cek</i></b></span>` : ''}<button class="ikon menu-btn" data-a="menu" aria-label="Menu">${ikon('menu')}</button>
       <button class="cariatas" data-a="pergi" data-id="jualan">${ikon('cari')}<span>Cari ubat atau barcode</span><kbd>F2</kbd></button><span class="grow"></span>
@@ -1976,7 +1990,7 @@ function lukisLaman() {
   else { el.className = 'isi'; el.innerHTML = PAPAR[S.laman](); }
   if (S.laman === 'cekitem' && KAM.strim) { const v = $('#ciVid'); if (v) { v.srcObject = KAM.strim; v.play().catch(() => {}); } }
 }
-const kepala = (t, kanan) => h`<div class="kepala"><div style="margin-right:auto"><h1>${t}</h1><div class="jejak">eczanePOS › ${KUMPULAN[LAMAN[S.laman][0]]} › <b>${LAMAN[S.laman][1]}</b></div></div>${kanan}</div>`;
+const kepala = (t, kanan) => h`<div class="kepala"><div style="margin-right:auto"><h1>${t}</h1><div class="jejak">eczanePOS › ${kumpLaman(S.laman)?.[1] || 'Utama'} › <b>${LAMAN[S.laman][1]}</b></div></div>${kanan}</div>`;
 const kotakCari = ph => h`<input type="search" data-cari placeholder="${ph}" aria-label="${ph}" value="${S.q}">`;
 const jadual = (tajuk, baris, kosong) => h`<div class="meja">${baris.length ? h`<table><thead><tr>${tajuk.map(t => h`<th class="${t[0] === '>' ? 'r' : ''}">${t.replace('>', '')}</th>`)}</tr></thead><tbody>${baris}</tbody></table>` : h`<div class="kosong">${kosong}</div>`}</div>`;
 const padan = (q, ...teks) => { const t = teks.flat().join(' ').toLowerCase(); let td; return q.toLowerCase().split(/\s+/).every(w => t.includes(w) || (/^[\d+-]{4,}$/.test(w) && (td ??= t.replace(/[\s-]/g, '')).includes(w.replace(/\D/g, '').replace(/^60(?=1)/, '0')))); };
@@ -3558,6 +3572,10 @@ const A = {
       sedia(f, dl) { const k = () => { d = f.d.value || tkh(); const t = ringkasanHari(d); $('#rgPra', dl).textContent = t; $('#rgWa', dl).href = 'https://wa.me/?text=' + encodeURIComponent(t); }; f.d.addEventListener('change', k); k();
         dl.addEventListener('click', async e => { if (e.target.closest('[data-salin]')) { await navigator.clipboard?.writeText($('#rgPra', dl).textContent).catch(() => {}); toast('Teks disalin.'); }
           const b = e.target.closest('[data-tg]'); if (b) { b.disabled = true; try { await hantarRingkasan(d); toast('Dihantar ke Telegram.'); } catch (er) { toast(er.message === 'Failed to fetch' ? 'Tidak dapat menghubungi Telegram.' : er.message, true); } b.disabled = false; } }); } }); },
+  menuKump(g) { const B = menuBuka(), el = document.querySelector(`.nav-k[data-g="${g}"]`); if (!el) return; const buka = !el.classList.contains('buka');
+    if (buka) B.add(g); else { B.delete(g); if (el.classList.contains('semasa')) return; } localStorage.setItem(MENU_KEY, JSON.stringify([...B]));
+    el.classList.toggle('buka', buka); el.querySelector('.nav-kt').setAttribute('aria-expanded', buka); const i = el.querySelector('.nav-kt > i'), jum = [...el.querySelectorAll('.nav-sub i')].reduce((t, x) => t + (+x.textContent || 0), 0);
+    if (buka) i?.remove(); else if (jum && !i) el.querySelector('.nav-kt > span').insertAdjacentHTML('afterend', `<i>${jum}</i>`); },
   rhTempoh(d) { S.rhH = +d; S.rhBuka = null; const y = scrollY, el = $('.isi'), t = el?.scrollTop; lukisLaman(); if (el) el.scrollTop = t; scrollTo(0, y); },
   rhKump(k) { S.rhK = k; S.rhBuka = null; if (k === 'bulan' && S.rhH < 60) S.rhH = 90; const y = scrollY, el = $('.isi'), t = el?.scrollTop; lukisLaman(); if (el) el.scrollTop = t; scrollTo(0, y); },
   rhBuka(k) { S.rhBuka = S.rhBuka === k ? null : k; const y = scrollY, el = $('.isi'), t = el?.scrollTop; lukisLaman(); if (el) el.scrollTop = t; scrollTo(0, y); },
