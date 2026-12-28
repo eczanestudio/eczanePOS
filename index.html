@@ -977,6 +977,11 @@ body.paparan{background:#1d1b4b;color:#fff;margin:0;font-family:inherit;overflow
 .lp-baris{display:flex;gap:.6rem;align-items:center;padding:.65rem .75rem;border:1px solid var(--garis);border-radius:12px}.lp-baris .grow{display:grid;min-width:0}.lp-baris .grow>b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lp-baris.luput{border-color:#f0a7a7;background:#fdf1f1}.lp-baris.asing{opacity:.6;background:#f3fbee;border-color:#9fd98a}.lp-baris.sorot{outline:3px solid var(--teal);outline-offset:1px;opacity:1}
 .lp-aksi{display:grid;gap:.35rem;flex:none}.lp-aksi .btn{min-width:96px}.ci-kem .lp-hari{display:grid;grid-template-columns:repeat(4,1fr);width:100%}.lp-hari button{padding:0 .3rem}
 .cek-bawah{gap:.45rem}.cek-bawah .cek-lok{min-width:68px;padding:0 .3rem}
+.ci-trmod .lam{background:#3fb950;color:#fff}
+.tr-po{display:grid;gap:.15rem;text-align:left}.tr-po .tag{justify-self:start}
+.tr-baris{display:flex;gap:.6rem;align-items:center;padding:.65rem .75rem;border:1px solid var(--garis);border-radius:12px;background:#fff;text-align:left;font:inherit;color:inherit;cursor:pointer;width:100%}.tr-baris .grow{display:grid;min-width:0}.tr-baris .grow b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tr-baris.penuh{border-color:#9fd98a;background:#f3fbee}.tr-baris.separa{border-color:#f0c36a;background:#fff8e8}.tr-baris.sorot{outline:3px solid var(--teal);outline-offset:1px}
+.tr-ed{border:2px solid var(--teal)}
+.cek-bawah .cek-lok{min-width:54px;font-size:.72rem}.cek-bawah .btn.utama{min-width:0}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -1856,7 +1861,7 @@ const LAMAN = {
 };
 const inisial = n => n.split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
 function pergi(l) {
-  if (l !== 'cekitem') { S.lok = null; S.lokBaru = null; S.kira = S.kiraLihat = S.kiraSenarai = S.lp = null; }
+  if (l !== 'cekitem') { S.lok = null; S.lokBaru = null; S.kira = S.kiraLihat = S.kiraSenarai = S.lp = S.tr = null; }
   if (MOD_CEK && l !== 'cekitem') return toast('Fungsi ini ada dalam aplikasi eczanePOS penuh.');
   if (!boleh(LAMAN[l][2])) return; if (l !== 'cekitem') tutupKamera();
   S.laman = l; S.ruang = LAMAN[l][0]; S.q = ''; S.had = {}; lukis(); $('.isi')?.scrollTo(0, 0);
@@ -2031,6 +2036,8 @@ function kadSemakKira(k, lulus) { const B = kiraBeza(k), beza = B.rows.filter(x 
     <div class="ci-keml">${B.rows.length ? B.rows.map(baris) : h`<p class="sub">Belum ada produk dikira.</p>`}</div>
     ${k.status === 'kira' ? h`<button class="btn utama besar" data-a="kiraHantar" ${B.rows.length || (k.sifar && B.jangka.length) ? '' : new Raw('disabled')}>${boleh('urusstok') ? 'Simpan & laraskan stok' : 'Hantar untuk kelulusan'}</button>`
       : lulus && k.status === 'menunggu' ? h`<div class="duo"><button class="btn bahaya" data-a="kiraTolak" data-id="${k.id}">Tolak</button><button class="btn utama" data-a="kiraLulus" data-id="${k.id}">Luluskan & laraskan</button></div>` : ''}</section>`; }
+function chipTerima() { if (!boleh('belian')) return ''; const m = semua('purchases').filter(po => po.grnDraf?.status === 'tunggu' && menungguPO(po)); if (!m.length) return '';
+  return h`<button class="ci-kemchip kr-chip" data-a="trMula"><span class="ci-kemt"><b>${m.length} penerimaan stok menunggu pengesahan</b><span class="sub">${m.slice(0, 3).map(po => `${po.no} (${po.grnDraf.oleh})`).join(', ')}</span></span><span class="ci-kemx">Semak ›</span></button>`; }
 function chipKiraan() { if (!boleh('urusstok')) return ''; const m = semua('kiraan').filter(k => k.status === 'menunggu'); if (!m.length) return '';
   return h`<button class="ci-kemchip kr-chip" data-a="kiraSenarai"><span class="ci-kemt"><b>${m.length} stock take menunggu kelulusan</b><span class="sub">${m.slice(0, 3).map(k => `${k.rak} (${k.oleh})`).join(', ')}</span></span><span class="ci-kemx">Semak ›</span></button>`; }
 async function lulusKiraan(k) { wajib('urusstok'); const B = kiraBeza(k), ops = [], log = [];
@@ -2063,11 +2070,63 @@ function kadLuput() { const L = S.lp, pil = h`<div class="pil lp-hari" style="ma
 function mulaLp(rak) { S.lp.rak = rak; S.lp.lihat = new Set(); S.lpSorot = null; try { navigator.vibrate?.([30, 40, 30]); } catch { } ciSegar(); }
 function lpTutupRak() { const L = S.lp; if (!L?.rak) return; const B = batchLuputRak(L.rak === 'Tiada lokasi' ? '' : L.rak, L.hari);
   DB.commit([audit('Semak luput', `${L.rak} (${L.hari} hari): ${B.length} batch, ${B.filter(x => x.b.asing).length} diasingkan`)]); }
+/* Terima stok di telefon: pilih PO, imbas barang (GS1 DataMatrix isi batch & luput), staf hantar draf, manager sahkan */
+function gs1(t) { t = String(t || '').replace(/^\][A-Za-z]\d/, ''); const G = '\x1d'; if (!/^(01|02)\d{14}/.test(t)) return null; const o = {}; let i = 0;
+  const TETAP = { '00': 18, '01': 14, '02': 14, '11': 6, '12': 6, '13': 6, '15': 6, '16': 6, '17': 6, '20': 2 };
+  while (i < t.length) { if (t[i] === G) { i++; continue; } const ai = t.slice(i, i + 2); let v;
+    if (TETAP[ai]) { v = t.slice(i + 2, i + 2 + TETAP[ai]); i += 2 + TETAP[ai]; }
+    else { const a = ['10', '21', '30', '37'].includes(ai) ? ai : t.slice(i, i + 3) === '240' ? '240' : null; if (!a) break; const j = t.indexOf(G, i + a.length); v = t.slice(i + a.length, j < 0 ? t.length : j); i = j < 0 ? t.length : j + 1; o[a] = v; continue; }
+    o[ai] = v; }
+  const yymmdd = v => { if (!v) return ''; const y = 2000 + +v.slice(0, 2), m = v.slice(2, 4), d = v.slice(4, 6) === '00' ? String(new Date(y, +m, 0).getDate()).padStart(2, '0') : v.slice(4, 6); return `${y}-${m}-${d}`; };
+  return { gtin: o['01'] || o['02'], batch: o['10'] || '', expiry: yymmdd(o['17']) }; }
+function produkDariKod(q) { const g = gs1(q), k = g ? [g.gtin, g.gtin.replace(/^0+/, ''), g.gtin.slice(1)] : [q];
+  return { p: semua('products').find(p => k.includes(p.barcode) || k.includes(p.sku)), g }; }
+const poTerima = () => semua('purchases').filter(menungguPO).sort((a, b) => (b.grnDraf?.status === 'tunggu') - (a.grnDraf?.status === 'tunggu') || (b.sentAt || 0) - (a.sentAt || 0));
+function trDraf(po) { return po.grnDraf ??= { invoice: '', invDate: tkh(), items: {}, oleh: S.user.name, at: Date.now(), status: 'edit' }; }
+function trSimpan() { const po = D.purchases.get(S.tr.po); if (po) DB.commit([['purchases', po]]); }
+function trBaris(po, i) { return po.grnDraf?.items[i]; }
+function trJumlah(po) { const it = Object.entries(po.grnDraf?.items || {}).filter(([, x]) => +x.q > 0); return { n: it.length, rm: it.reduce((a, [i, x]) => a + x.q * (x.cost ?? po.lines[i].cost), 0), kurang: it.filter(([, x]) => !x.no || !x.ex).length }; }
+function bannerTr() { const T = S.tr; if (!T) return ''; const po = T.po && D.purchases.get(T.po);
+  return h`<section class="panel ci-lokmod ci-trmod"><span class="lam">${ikon('gerak')}</span><div class="grow"><span class="sub">Terima stok</span><b>${po ? `${po.no} · ${namaP(po)}` : 'Pilih pesanan'}</b><span class="sub">${po ? (() => { const J = trJumlah(po); return `${J.n} produk diimbas${J.kurang ? ` · ${J.kurang} perlu batch/luput` : ''}`; })() : 'Atau imbas barang untuk cari pesanannya'}</span></div><button class="btn kecil" data-a="trTutup">${po ? 'Senarai' : 'Tutup'}</button></section>`; }
+function kadTerima() { const T = S.tr, kos = boleh('kos'), lulus = boleh('belian');
+  if (!T.po) { const L = poTerima();
+    return h`<section class="panel ci-kad ci-kem"><h2 class="ci-nama" style="font-size:1.15rem">Pesanan menunggu barang</h2>${L.length ? h`<div class="ci-keml">${L.map(po => { const t = po.lines.filter((l, i) => diterima(po, i) < l.qty).length, d = po.grnDraf;
+      return h`<button class="ci-sb tr-po" data-a="trPilih" data-id="${po.id}"><b>${po.no} · ${namaP(po)}</b><span class="sub">${t} produk belum diterima · dihantar ${new Date(po.sentAt).toLocaleDateString('ms-MY')}</span>${d ? h`<span class="tag ${d.status === 'tunggu' ? 'am' : ''}">${d.status === 'tunggu' ? `Menunggu pengesahan · ${d.oleh}` : `Draf · ${d.oleh}`}</span>` : ''}</button>`; })}</div>`
+      : h`<div class="ci-siap"><span class="lam">${ikon('semak')}</span><b>Tiada pesanan menunggu barang</b><span class="sub">Hantar Purchase Order dalam sistem penuh dahulu.</span></div>`}</section>`; }
+  const po = D.purchases.get(T.po), d = trDraf(po), J = trJumlah(po), kunci = d.status === 'tunggu' && !lulus;
+  const idx = po.lines.map((_, i) => i).filter(i => diterima(po, i) < po.lines[i].qty);
+  const fokus = T.i != null && idx.includes(T.i) ? T.i : null;
+  const editor = i => { const l = po.lines[i], x = trBaris(po, i) || {}, t = l.qty - diterima(po, i);
+    return h`<section class="panel ci-kad ci-kirakad tr-ed"><div class="row"><div class="grow"><h2 class="ci-nama" style="font-size:1.2rem">${l.name}</h2><span class="sub">${l.strength || ''} · baki pesanan ${t} ${l.unit || ''}</span></div><button class="btn kecil" data-a="trFokus" data-id="">Tutup</button></div>
+      <div class="ci-kirabil"><button class="btn" data-a="trUbah" data-id="${i}" data-d="-1" ${kunci ? new Raw('disabled') : ''}>−</button><input class="tr-in" data-i="${i}" data-k="q" inputmode="numeric" value="${x.q ?? 0}" ${kunci ? new Raw('readonly') : ''} aria-label="Kuantiti diterima"><button class="btn" data-a="trUbah" data-id="${i}" data-d="1" ${kunci ? new Raw('disabled') : ''}>+</button></div>
+      ${+x.q > t ? h`<div class="nota" style="color:var(--bahaya)">Melebihi baki pesanan (${t}).</div>` : ''}
+      <div class="duo"><label class="f">No. batch<input class="tr-in" data-i="${i}" data-k="no" value="${x.no || ''}" autocomplete="off" ${kunci ? new Raw('readonly') : ''}></label><label class="f">Tarikh luput<input class="tr-in" type="date" data-i="${i}" data-k="ex" value="${x.ex || ''}" min="${tkh()}" ${kunci ? new Raw('readonly') : ''}></label></div>
+      ${kos ? h`<label class="f">Kos seunit (RM)<input class="tr-in" data-i="${i}" data-k="cost" inputmode="decimal" value="${((x.cost ?? l.cost) / 100).toFixed(2)}" ${kunci ? new Raw('readonly') : ''}></label>` : ''}
+      ${x.ex && hariKe(x.ex) < 180 ? h`<div class="nota">Luput dalam ${hariKe(x.ex)} hari.</div>` : ''}<span class="sub" style="text-align:center">Imbas barang yang sama untuk +1. Kod DataMatrix (GS1) mengisi batch dan luput secara automatik.</span></section>`; };
+  return h`${fokus != null ? editor(fokus) : ''}<section class="panel ci-kad ci-kem">
+    <div class="duo"><label class="f">No. invois / DO<input class="tr-in" data-k="invoice" value="${d.invoice}" placeholder="Contoh: INV-20481" ${kunci ? new Raw('readonly') : ''}></label><label class="f">Tarikh invois<input class="tr-in" type="date" data-k="invDate" value="${d.invDate}" max="${tkh()}" ${kunci ? new Raw('readonly') : ''}></label></div>
+    ${d.status === 'tunggu' ? h`<div class="nota">Dihantar oleh <b>${d.oleh}</b> untuk pengesahan${lulus ? '. Semak dan sahkan di bawah.' : '. Menunggu manager.'}</div>` : ''}
+    <div class="ci-keml">${idx.map(i => { const l = po.lines[i], x = trBaris(po, i), t = l.qty - diterima(po, i), q = +x?.q || 0;
+      return h`<button class="tr-baris ${q ? (q >= t ? 'penuh' : 'separa') : ''} ${fokus === i ? 'sorot' : ''}" data-a="trFokus" data-id="${i}"><div class="grow"><b>${l.name}</b><span class="sub">${q ? `${x.no || 'tiada batch'} · ${x.ex ? tunjukTkh(x.ex) : 'tiada luput'}` : 'Belum diimbas'}</span></div><div class="kr-n"><span class="sub">Terima</span><b>${q} / ${t}</b></div>${q && (!x.no || !x.ex) ? h`<span class="tag ba">!</span>` : ''}</button>`; })}</div>
+    ${kos ? h`<div class="row"><span class="grow sub">Nilai diterima</span><b>${rm(J.rm)}</b></div>` : ''}
+    ${kunci ? '' : lulus ? h`<button class="btn utama besar" data-a="trSahkan" ${J.n && !J.kurang ? '' : new Raw('disabled')}>${!J.n ? 'Imbas barang dahulu' : J.kurang ? `${J.kurang} produk perlu batch & luput` : `Sahkan terima ${J.n} produk`}</button>`
+      : h`<button class="btn utama besar" data-a="trHantar" ${J.n && !J.kurang ? '' : new Raw('disabled')}>${!J.n ? 'Imbas barang dahulu' : J.kurang ? `${J.kurang} produk perlu batch & luput` : `Hantar untuk pengesahan (${J.n})`}</button>`}
+    ${d.status === 'tunggu' && lulus ? h`<button class="btn kecil" data-a="trBuka">Kembalikan kepada staf untuk dibetulkan</button>` : ''}</section>`; }
+function trImbas(q) { const T = S.tr, { p, g } = produkDariKod(q); if (!p) { try { navigator.vibrate?.([80, 60, 80]); } catch { } return toast(`Barcode ${q.replace(/\x1d/g, ' ')} tidak dikenali.`, true); }
+  if (!T.po) { const L = poTerima().filter(po => po.lines.some((l, i) => l.productId === p.id && diterima(po, i) < l.qty));
+    if (!L.length) return toast(`${p.name} tiada dalam pesanan yang menunggu barang.`, true); if (L.length > 1) return toast(`${p.name} ada dalam ${L.length} pesanan. Pilih pesanan dahulu.`);
+    T.po = L[0].id; }
+  const po = D.purchases.get(T.po), d = trDraf(po); if (d.status === 'tunggu' && !boleh('belian')) return toast('Draf ini sedang menunggu pengesahan manager.', true);
+  const i = po.lines.findIndex((l, k) => l.productId === p.id && diterima(po, k) < l.qty); if (i < 0) return toast(`${p.name} bukan dalam ${po.no}, atau sudah diterima penuh.`, true);
+  const x = d.items[i] ??= { q: 0, no: '', ex: '' }; x.q = (+x.q || 0) + 1;
+  if (g?.batch && !x.no) x.no = g.batch; if (g?.expiry && !x.ex) x.ex = g.expiry;
+  T.i = i; trSimpan(); try { navigator.vibrate?.(25); } catch { } ciSegar(); }
 function kadSenaraiKira() { const L = semua('kiraan').filter(k => k.status !== 'kira').sort((a, b) => (b.status === 'menunggu') - (a.status === 'menunggu') || b.mula - a.mula).slice(0, 40);
   return h`<section class="panel ci-kad ci-kem"><div class="row"><h2 class="ci-nama grow" style="font-size:1.15rem">Stock take</h2><button class="btn kecil" data-a="kiraTutup">Tutup</button></div><div class="ci-raks">${L.map(k => h`<button data-a="kiraLihat" data-id="${k.id}"><b>${k.rak}</b><span class="sub">${k.oleh} · ${new Date(k.mula).toLocaleDateString('ms-MY')}</span><span class="tag ${k.status === 'menunggu' ? 'am' : k.status === 'lulus' ? 'ok' : 'ba'}">${KIRA_ST[k.status]}</span></button>`)}</div>${L.length ? '' : h`<p class="sub">Tiada rekod.</p>`}</section>`; }
 function bannerLok() { const L = S.lok; if (!L) return '';
   return h`<section class="panel ci-lokmod ${L.rak ? '' : 'tunggu'}"><span class="lam">${ikon('kotak')}</span><div class="grow"><span class="sub">${L.rak ? 'Mod tetapkan lokasi' : 'Tetapkan lokasi'}</span><b>${L.rak || 'Imbas QR rak dahulu'}</b><span class="sub">${L.rak ? `${L.n} produk didaftarkan · imbas produk seterusnya` : 'Halakan kamera ke QR yang ditampal pada rak'}</span></div><button class="btn kecil" data-a="lokTamat">Tamat</button></section>`; }
-function ciCari(q, dariImbas) { q = (q || '').trim(); if (!q) return;
+function ciCari(q, dariImbas) { q = (q || '').trim(); if (!q) return; if (!S.tr && gs1(q)) { const { p } = produkDariKod(q); if (p) q = p.barcode || p.sku || q; }
+  if (S.tr) return trImbas(q);
   if (S.lp) { const pr = semua('products').find(p => p.barcode === q || p.sku === q), rak = pr ? null : lokasiDari(q) || (!S.lp.rak ? q : null);
     if (rak) { if (rak === S.lp.rak) return; lpTutupRak(); return mulaLp(rak); }
     if (!pr) return toast(`Barcode ${q} tidak dikenali.`, true); if (!S.lp.rak) return toast('Imbas QR rak dahulu.', true);
@@ -2098,8 +2157,8 @@ async function bukaKamera() {
   try {
     KAM.strim = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
     v.srcObject = KAM.strim; await v.play();
-    if ('BarcodeDetector' in window) { try { const f = await BarcodeDetector.getSupportedFormats(); KAM.pengesan = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'itf', 'qr_code'].filter(x => f.includes(x)) }); } catch { KAM.pengesan = null; } }
-    if (!KAM.pengesan) { st.textContent = 'Memuatkan pengimbas…'; const Z = await muatZX(), hint = new Map(); hint.set(Z.DecodeHintType.POSSIBLE_FORMATS, [Z.BarcodeFormat.EAN_13, Z.BarcodeFormat.EAN_8, Z.BarcodeFormat.UPC_A, Z.BarcodeFormat.UPC_E, Z.BarcodeFormat.CODE_128, Z.BarcodeFormat.CODE_39, Z.BarcodeFormat.ITF, Z.BarcodeFormat.QR_CODE]); hint.set(Z.DecodeHintType.TRY_HARDER, true); KAM.zx = new Z.MultiFormatReader(); KAM.zx.setHints(hint); }
+    if ('BarcodeDetector' in window) { try { const f = await BarcodeDetector.getSupportedFormats(); KAM.pengesan = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'itf', 'qr_code', 'data_matrix'].filter(x => f.includes(x)) }); } catch { KAM.pengesan = null; } }
+    if (!KAM.pengesan) { st.textContent = 'Memuatkan pengimbas…'; const Z = await muatZX(), hint = new Map(); hint.set(Z.DecodeHintType.POSSIBLE_FORMATS, [Z.BarcodeFormat.EAN_13, Z.BarcodeFormat.EAN_8, Z.BarcodeFormat.UPC_A, Z.BarcodeFormat.UPC_E, Z.BarcodeFormat.CODE_128, Z.BarcodeFormat.CODE_39, Z.BarcodeFormat.ITF, Z.BarcodeFormat.QR_CODE, Z.BarcodeFormat.DATA_MATRIX]); hint.set(Z.DecodeHintType.TRY_HARDER, true); KAM.zx = new Z.MultiFormatReader(); KAM.zx.setHints(hint); }
     st.textContent = 'Halakan kamera ke barcode'; cekLabel(); const kanvas = document.createElement('canvas'), cx = kanvas.getContext('2d', { willReadFrequently: true }); const id = ++KAM.gelung;
     const imbas = async () => { if (id !== KAM.gelung || !KAM.strim) return; let kod = null;
       try { if (v.readyState >= 2) {
@@ -2112,7 +2171,7 @@ async function bukaKamera() {
   } catch (e) { tutupKamera(); toast(e.name === 'NotAllowedError' ? 'Akses kamera ditolak. Benarkan kamera untuk laman ini dalam tetapan pelayar.' : e.name === 'NotFoundError' ? 'Tiada kamera pada peranti ini.' : e.message, true); }
 }
 function tutupKamera() { KAM.gelung++; KAM.strim?.getTracks().forEach(t => t.stop()); KAM.strim = null; const w = $('#ciKam'); if (w) w.hidden = true; cekLabel(); }
-function cekLabel() { const b = document.getElementById('cekBtn'); if (b) b.innerHTML = `${ikon('cari')}${KAM.strim ? 'Tutup' : 'Imbas'}`; document.querySelectorAll('[data-a=lokMula]').forEach(x => x.classList.toggle(MOD_CEK ? 'aktif' : 'aktif-lok', !!S.lok)); document.querySelectorAll('[data-a=kiraMula]').forEach(x => x.classList.toggle(MOD_CEK ? 'aktif' : 'aktif-lok', !!S.kira)); document.querySelectorAll('[data-a=lpMula]').forEach(x => x.classList.toggle(MOD_CEK ? 'aktif' : 'aktif-lok', !!S.lp)); }
+function cekLabel() { const b = document.getElementById('cekBtn'); if (b) b.innerHTML = `${ikon('cari')}${KAM.strim ? 'Tutup' : 'Imbas'}`; document.querySelectorAll('[data-a=lokMula]').forEach(x => x.classList.toggle(MOD_CEK ? 'aktif' : 'aktif-lok', !!S.lok)); document.querySelectorAll('[data-a=kiraMula]').forEach(x => x.classList.toggle(MOD_CEK ? 'aktif' : 'aktif-lok', !!S.kira)); document.querySelectorAll('[data-a=lpMula]').forEach(x => x.classList.toggle(MOD_CEK ? 'aktif' : 'aktif-lok', !!S.lp)); document.querySelectorAll('[data-a=trMula]').forEach(x => x.classList.toggle(MOD_CEK ? 'aktif' : 'aktif-lok', !!S.tr)); }
 document.addEventListener('visibilitychange', () => { if (document.hidden && KAM.strim) { tutupKamera(); KAM.sambungSemula = MOD_CEK; } else if (!document.hidden && KAM.sambungSemula && S.user && S.laman === 'cekitem') { KAM.sambungSemula = false; bukaKamera(); } });
 document.addEventListener('keydown', e => { const t = e.target; if (t.id === 'ciQ' && e.key === 'Enter') { e.preventDefault(); const q = t.value; S.ciQ = ''; t.value = ''; ciCari(q, true); } });
 /* Kuantiti stock take: nombor pendek = jumlah dikira; teks panjang (pengimbas USB tertaip di sini) = barcode */
@@ -2120,7 +2179,13 @@ const kiraTetap = (t, imbas) => { const v = t.value.trim(), it = S.kira?.items[t
   if (/^\d{1,5}$/.test(v)) { if (+v !== it.n) kiraTambah(D.products.get(t.dataset.id), +v); else if (imbas) $('#ciQ')?.focus(); }
   else if (v) { t.value = it.n; ciCari(v, true); } else t.value = it.n; };
 document.addEventListener('keydown', e => { if (e.target.id === 'kiraN' && e.key === 'Enter') { e.preventDefault(); kiraTetap(e.target, true); } });
-document.addEventListener('change', e => { if (e.target.id === 'kiraN') kiraTetap(e.target); });
+document.addEventListener('change', e => { if (e.target.id === 'kiraN') kiraTetap(e.target);
+  const t = e.target; if (t.classList?.contains('tr-in') && S.tr?.po) { const po = D.purchases.get(S.tr.po), d = trDraf(po), k = t.dataset.k, v = t.value.trim();
+    if (t.dataset.i == null) d[k] = v; else { const x = d.items[t.dataset.i] ??= { q: 0, no: '', ex: '' };
+      if (k === 'q') { if (/^\d{1,5}$/.test(v)) x.q = +v; else if (v) { t.value = x.q; return ciCari(v, true); } }
+      else if (k === 'cost') { const c = Math.round(parseFloat(v.replace(',', '.')) * 100); if (c >= 0) x.cost = c; } else x[k] = v; }
+    trSimpan(); ciSegar(); } });
+document.addEventListener('keydown', e => { if (e.target.classList?.contains('tr-in') && e.key === 'Enter') { e.preventDefault(); e.target.dispatchEvent(new Event('change', { bubbles: true })); } });
 document.addEventListener('input', e => { const t = e.target;
   if (t.id === 'ciQ') { S.ciQ = t.value; const q = t.value.trim(); clearTimeout(KAM.tq); if (/^\d+$/.test(q)) return; KAM.tq = setTimeout(() => { if (q.length >= 2) ciCari(q); else { const c = $('#ciCadang'); if (c) c.innerHTML = ''; } }, 180); }
   if (t.id === 'ciKait') { const q = t.value.trim(), el = $('#ciKaitH'); if (!el) return; const c = q.length < 2 ? [] : cariProduk(q).filter(p => p.active).slice(0, 8);
@@ -2234,13 +2299,13 @@ const PAPAR = {
             <td class="r">${x.counted === x.expected ? h`<span class="tag ok">Tepat</span>` : h`<span class="tag ${x.counted < x.expected ? 'ba' : 'am'}">${x.counted > x.expected ? '+' : ''}${rm(x.counted - x.expected)}</span>`}</td></tr>`; })}</tbody></table>` : h`<div class="kosong">${lama.length ? 'Tiada syif untuk tapisan ini.' : 'Belum ada syif yang ditutup.'}</div>`}</section>`}`;  },
   cekitem() {
     const p = S.ci && D.products.get(S.ci), sej = (S.ciSej || []).map(id => D.products.get(id)).filter(Boolean);
-    return h`${kepala('Item Check', h`<button class="btn ${S.lp ? 'aktif-lok' : ''}" data-a="lpMula">${ikon('amaran')}Semak luput</button><button class="btn ${S.kira ? 'aktif-lok' : ''}" data-a="kiraMula">${ikon('laporan')}Stock take</button><button class="btn ${S.lok ? 'aktif-lok' : ''}" data-a="lokMula">${ikon('kotak')}Tetapkan lokasi</button><button class="btn utama" data-a="ciKamera">${ikon('cari')}Imbas dengan kamera</button>`)}
+    return h`${kepala('Item Check', h`<button class="btn ${S.tr ? 'aktif-lok' : ''}" data-a="trMula">${ikon('gerak')}Terima stok</button><button class="btn ${S.lp ? 'aktif-lok' : ''}" data-a="lpMula">${ikon('amaran')}Semak luput</button><button class="btn ${S.kira ? 'aktif-lok' : ''}" data-a="kiraMula">${ikon('laporan')}Stock take</button><button class="btn ${S.lok ? 'aktif-lok' : ''}" data-a="lokMula">${ikon('kotak')}Tetapkan lokasi</button><button class="btn utama" data-a="ciKamera">${ikon('cari')}Imbas dengan kamera</button>`)}
       <div class="ci-grid ci-mob"><div class="ci-kiri">
         <section class="panel ci-imbas"><div class="cariwrap">${ikon('cari')}<input class="cari" id="ciQ" type="search" autocomplete="off" placeholder="Imbas barcode atau taip nama / SKU" aria-label="Imbas barcode atau cari produk" value="${S.ciQ || ''}"></div>
           <div id="ciKam" class="ci-kam" ${KAM.strim ? '' : new Raw('hidden')}><video id="ciVid" playsinline muted></video><div class="ci-bingkai"><i></i></div><div class="ci-kam-b"><span id="ciKamSt" class="sub">Halakan kamera ke barcode</span><button type="button" class="btn kecil" data-a="ciTutupKamera">Tutup kamera</button></div></div>
           <div id="ciCadang"></div></section>
         ${sej.length ? h`<section class="panel ci-sej"><div class="row"><h2 style="margin:0;font-size:1rem" class="grow">Imbasan terkini</h2><button class="btn kecil" data-a="ciKosong">Kosongkan</button></div>${sej.map(x => h`<button class="ci-sb ${x.id === S.ci ? 'aktif' : ''}" data-a="ciPilih" data-id="${x.id}"><b>${x.name} <span class="sub">${x.strength || ''}</span></b><span class="tag ${baki(x.id) ? (x.min > 0 && baki(x.id) <= x.min ? 'am' : 'ok') : 'ba'}">${stokTeks(x)}</span></button>`)}</section>` : ''}
-      </div>${MOD_CEK ? h`<div class="cek-bawah"><button class="btn utama" data-a="ciKamera" id="cekBtn">${ikon('cari')}${KAM.strim ? 'Tutup' : 'Imbas'}</button><button class="btn cek-lok ${S.lok ? 'aktif' : ''}" data-a="lokMula" aria-label="Tetapkan lokasi rak" title="Tetapkan lokasi rak">${ikon('kotak')}<span>Lokasi</span></button><button class="btn cek-lok ${S.kira ? 'aktif' : ''}" data-a="kiraMula" aria-label="Stock take" title="Stock take">${ikon('laporan')}<span>Kira</span></button><button class="btn cek-lok ${S.lp ? 'aktif' : ''}" data-a="lpMula" aria-label="Semak luput" title="Semak luput">${ikon('amaran')}<span>Luput</span></button></div>` : ''}<div id="ciHasil">${S.kira || S.kiraLihat || S.lp ? '' : chipKiraan()}${S.kira || S.kiraLihat || S.lp ? '' : chipKemajuan()}${bannerKira()}${bannerLok()}${bannerLp()}${S.lp ? kadLuput() : S.kiraLihat ? kadSemakKira(D.kiraan.get(S.kiraLihat) || S.kira, true) : S.kiraSenarai ? kadSenaraiKira() : S.kira?.rak && S.kiraP && D.products.get(S.kiraP) ? kadKira(D.products.get(S.kiraP)) : S.kira ? '' : S.ciKem ? kadKemajuan() : S.ciTiada ? kadTiada(S.ciTiada) : p ? kadItem(p) : h`<section class="panel ci-kosong"><span class="lam">${ikon('cari')}</span><h3>Imbas atau cari produk</h3><p class="sub">Maklumat stok, lokasi rak, batch dan tarikh luput akan dipaparkan di sini.</p><ul class="sub"><li>Pengimbas USB / Bluetooth: terus imbas</li><li>Telefon: tekan <b>Imbas dengan kamera</b></li></ul></section>`}</div></div>`;
+      </div>${MOD_CEK ? h`<div class="cek-bawah"><button class="btn utama" data-a="ciKamera" id="cekBtn">${ikon('cari')}${KAM.strim ? 'Tutup' : 'Imbas'}</button><button class="btn cek-lok ${S.lok ? 'aktif' : ''}" data-a="lokMula" aria-label="Tetapkan lokasi rak" title="Tetapkan lokasi rak">${ikon('kotak')}<span>Lokasi</span></button><button class="btn cek-lok ${S.kira ? 'aktif' : ''}" data-a="kiraMula" aria-label="Stock take" title="Stock take">${ikon('laporan')}<span>Kira</span></button><button class="btn cek-lok ${S.lp ? 'aktif' : ''}" data-a="lpMula" aria-label="Semak luput" title="Semak luput">${ikon('amaran')}<span>Luput</span></button><button class="btn cek-lok ${S.tr ? 'aktif' : ''}" data-a="trMula" aria-label="Terima stok" title="Terima stok">${ikon('gerak')}<span>Terima</span></button></div>` : ''}<div id="ciHasil">${S.kira || S.kiraLihat || S.lp || S.tr ? '' : chipTerima()}${S.kira || S.kiraLihat || S.lp || S.tr ? '' : chipKiraan()}${S.kira || S.kiraLihat || S.lp || S.tr ? '' : chipKemajuan()}${bannerKira()}${bannerLok()}${bannerLp()}${bannerTr()}${S.tr ? kadTerima() : S.lp ? kadLuput() : S.kiraLihat ? kadSemakKira(D.kiraan.get(S.kiraLihat) || S.kira, true) : S.kiraSenarai ? kadSenaraiKira() : S.kira?.rak && S.kiraP && D.products.get(S.kiraP) ? kadKira(D.products.get(S.kiraP)) : S.kira ? '' : S.ciKem ? kadKemajuan() : S.ciTiada ? kadTiada(S.ciTiada) : p ? kadItem(p) : h`<section class="panel ci-kosong"><span class="lam">${ikon('cari')}</span><h3>Imbas atau cari produk</h3><p class="sub">Maklumat stok, lokasi rak, batch dan tarikh luput akan dipaparkan di sini.</p><ul class="sub"><li>Pengimbas USB / Bluetooth: terus imbas</li><li>Telefon: tekan <b>Imbas dengan kamera</b></li></ul></section>`}</div></div>`;
   },
   stok() {
     S.sc ||= 'semua';
@@ -3146,6 +3211,33 @@ async function editorPO(po) {
   });
   if (id) { toast('Draf pesanan disimpan.'); lukis(); return A.lihatPO(id); }
 }
+function catatGRN(id, invoice, invDate, items) {
+      const p0 = salin(D.purchases.get(id)); if (!menungguPO(p0)) throw Error('Pesanan ini tidak lagi menunggu barang.');
+      const inv = String(invoice || '').trim(); if (!inv) throw Error('Masukkan no. invois atau DO.'); if (invDate > tkh()) throw Error('Tarikh invois tidak boleh pada masa hadapan.');
+      const lines = [], ops = [], bm = {}, kos = {};
+      for (const it of items) { const i = it.i;
+        const l = p0.lines[i], q = bulat(String(it.q ?? 0), `Kuantiti ${l.name}`); if (!q) continue;
+        const t = l.qty - diterima(p0, i);
+        if (q > t) throw Error(`${l.name}: ${q} melebihi baki pesanan ${t}. Buat pesanan berasingan untuk lebihan.`);
+        const no = String(it.no || '').trim(), ex = it.ex || '';
+        if (!no) throw Error(`Masukkan no. batch untuk ${l.name}.`);
+        if (!/^\d{4}-\d\d-\d\d$/.test(ex)) throw Error(`Masukkan tarikh luput untuk ${l.name}.`);
+        if (ex < tkh()) throw Error(`${l.name}: stok yang sudah luput tidak boleh diterima.`);
+        const cost = it.cost == null || it.cost === '' ? l.cost : typeof it.cost === 'number' ? it.cost : sen(it.cost, `Kos ${l.name}`);
+        const ada = Object.values(bm).find(b => b.productId === l.productId && b.no === no) || semua('batches').find(b => b.productId === l.productId && b.no === no);
+        if (ada && ada.expiry !== ex) throw Error(`${l.name}: batch ${no} sudah direkod dengan tarikh luput ${tunjukTkh(ada.expiry)}. Semak kotak semula.`);
+        let b = ada && (bm[ada.id] ??= salin(ada));
+        if (!b) { b = { id: uid(), productId: l.productId, no, expiry: ex, qty: 0, cost }; bm[b.id] = b; }
+        b.cost = Math.round((b.qty * b.cost + q * cost) / (b.qty + q)); b.qty += q; kos[l.productId] = cost;
+        ops.push(gerak(b, q, 'Terima stok', `${p0.no}, invois ${inv}`));
+        lines.push({ idx: i, qty: q, cost, batchNo: no, expiry: ex, batchId: b.id });
+      }
+      if (!lines.length) throw Error('Masukkan kuantiti sekurang-kurangnya satu produk.');
+      delete p0.grnDraf; p0.receipts.push({ id: uid(), at: Date.now(), invoice: inv, invDate, lines, by: S.user.name });
+      ops.push(...Object.values(bm).map(b => ['batches', b]), ...Object.entries(kos).map(([pid, c]) => ['products', { ...D.products.get(pid), cost: c }]), ['purchases', p0],
+        audit('Terima barang', `${p0.no}, invois ${inv}, ${rm(jumlah(lines, l => l.qty * l.cost))}`));
+      return ops;
+}
 async function terimaPO(id) {
   wajib('belian'); const po = D.purchases.get(id);
   const idx = po.lines.map((_, i) => i).filter(i => diterima(po, i) < po.lines[i].qty);
@@ -3176,31 +3268,8 @@ async function terimaPO(id) {
       k(); f.invoice.focus();
     },
     async buat(f) {
-      const p0 = salin(D.purchases.get(id)); if (!menungguPO(p0)) throw Error('Pesanan ini tidak lagi menunggu barang.');
-      const inv = f.invoice.trim(); if (f.invDate > tkh()) throw Error('Tarikh invois tidak boleh pada masa hadapan.');
-      const lines = [], ops = [], bm = {}, kos = {};
-      for (const i of idx) {
-        const l = p0.lines[i], q = bulat(f['q' + i], `Kuantiti ${l.name}`); if (!q) continue;
-        const t = l.qty - diterima(p0, i);
-        if (q > t) throw Error(`${l.name}: ${q} melebihi baki pesanan ${t}. Buat pesanan berasingan untuk lebihan.`);
-        const no = f['b' + i].trim(), ex = f['e' + i];
-        if (!no) throw Error(`Masukkan no. batch untuk ${l.name}.`);
-        if (!/^\d{4}-\d\d-\d\d$/.test(ex)) throw Error(`Masukkan tarikh luput untuk ${l.name}.`);
-        if (ex < tkh()) throw Error(`${l.name}: stok yang sudah luput tidak boleh diterima.`);
-        const cost = sen(f['c' + i], `Kos ${l.name}`);
-        const ada = Object.values(bm).find(b => b.productId === l.productId && b.no === no) || semua('batches').find(b => b.productId === l.productId && b.no === no);
-        if (ada && ada.expiry !== ex) throw Error(`${l.name}: batch ${no} sudah direkod dengan tarikh luput ${tunjukTkh(ada.expiry)}. Semak kotak semula.`);
-        let b = ada && (bm[ada.id] ??= salin(ada));
-        if (!b) { b = { id: uid(), productId: l.productId, no, expiry: ex, qty: 0, cost }; bm[b.id] = b; }
-        b.cost = Math.round((b.qty * b.cost + q * cost) / (b.qty + q)); b.qty += q; kos[l.productId] = cost;
-        ops.push(gerak(b, q, 'Terima stok', `${p0.no}, invois ${inv}`));
-        lines.push({ idx: i, qty: q, cost, batchNo: no, expiry: ex, batchId: b.id });
-      }
-      if (!lines.length) throw Error('Masukkan kuantiti sekurang-kurangnya satu produk.');
-      p0.receipts.push({ id: uid(), at: Date.now(), invoice: inv, invDate: f.invDate, lines, by: S.user.name });
-      ops.push(...Object.values(bm).map(b => ['batches', b]), ...Object.entries(kos).map(([pid, c]) => ['products', { ...D.products.get(pid), cost: c }]), ['purchases', p0],
-        audit('Terima barang', `${p0.no}, invois ${inv}, ${rm(jumlah(lines, l => l.qty * l.cost))}`));
-      await DB.commit(ops); return true;
+      const items = idx.map(i => ({ i, q: f['q' + i], no: f['b' + i], ex: f['e' + i], cost: f['c' + i] }));
+      await DB.commit(catatGRN(id, f.invoice, f.invDate, items)); return true;
     }
   });
   if (ok) { toast('Barang diterima dan stok dikemas kini.'); lukis(); const po = D.purchases.get(id); if (await sahkan('Cetak nota penerimaan barang?', `Penerimaan untuk ${po.no} telah direkod. Cetak GRN untuk ditandatangani dan difailkan bersama invois pembekal.`, 'Cetak GRN')) cetakA4(grnHtml(po, po.receipts.at(-1))); A.lihatPO(id); }
@@ -3359,12 +3428,12 @@ const A = {
   skrinPelanggan() { bukaSkrinPelanggan(); },
   skrinPenuh() { togolPenuh(); },
   ciKamera() { if (KAM.strim) return tutupKamera(); bukaKamera(); },
-  lokMula() { KAM.akhir = ''; if (S.lok) return A.lokTamat(); if (S.kira) return toast('Selesaikan stock take dahulu.', true); if (S.lp) A.lpTamat(); S.lok = { rak: '', n: 0 }; S.lokBaru = null; ciSegar(); cekLabel(); if (!KAM.strim) bukaKamera(); else { const s2 = $('#ciKamSt'); if (s2) s2.textContent = 'Imbas QR rak'; } },
+  lokMula() { KAM.akhir = ''; S.tr = null; if (S.lok) return A.lokTamat(); if (S.kira) return toast('Selesaikan stock take dahulu.', true); if (S.lp) A.lpTamat(); S.lok = { rak: '', n: 0 }; S.lokBaru = null; ciSegar(); cekLabel(); if (!KAM.strim) bukaKamera(); else { const s2 = $('#ciKamSt'); if (s2) s2.textContent = 'Imbas QR rak'; } },
   ciKem() { S.ciKem = S.ciKem ? null : { tab: 'belum', rak: null, semua: false }; S.had = {}; ciSegar(); },
   ciKemTab(id) { S.ciKem.tab = id; S.ciKem.rak = null; S.had = {}; ciSegar(); },
   ciKemRak(id) { S.ciKem.tab = 'rak'; S.ciKem.rak = id || null; S.had = {}; ciSegar(); $('#ciHasil')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); },
   ciKemSemua() { S.ciKem.semua = !S.ciKem.semua; S.had = {}; ciSegar(); },
-  kiraMula() { KAM.akhir = ''; if (S.kira) { S.kiraLihat = null; return A.kiraSemak(); } if (S.lok) A.lokTamat(); if (S.lp) A.lpTamat();
+  kiraMula() { KAM.akhir = ''; S.tr = null; if (S.kira) { S.kiraLihat = null; return A.kiraSemak(); } if (S.lok) A.lokTamat(); if (S.lp) A.lpTamat();
     const ada = semua('kiraan').find(k => k.status === 'kira' && k.oleh === S.user.name && k.rak);
     S.kira = ada || { id: uid(), rak: '', status: 'kira', mula: Date.now(), oleh: S.user.name, items: {} }; S.kiraP = null; S.ciKem = null; S.kiraSenarai = null;
     if (ada) toast(`Sambung kiraan ${ada.rak}.`); ciSegar(); cekLabel(); if (!KAM.strim) bukaKamera(); },
@@ -3383,7 +3452,21 @@ const A = {
   kiraSenarai() { S.kiraSenarai = true; S.ciKem = null; ciSegar(); },
   kiraLihat(id) { S.kiraLihat = id; ciSegar(); },
   kiraTutup() { S.kiraLihat = null; S.kiraSenarai = null; ciSegar(); },
-  lpMula() { KAM.akhir = ''; if (S.lp) return A.lpTamat(); if (S.kira) return toast('Selesaikan stock take dahulu.', true); if (S.lok) A.lokTamat();
+  trMula() { KAM.akhir = ''; if (S.tr && !S.tr.po) return A.trTutup(); if (S.kira) return toast('Selesaikan stock take dahulu.', true); if (S.lok) A.lokTamat(); S.lp = null;
+    S.tr = { po: null, i: null }; S.ciKem = S.kiraSenarai = S.kiraLihat = null; ciSegar(); cekLabel(); },
+  trTutup() { if (S.tr?.po) { S.tr.po = null; S.tr.i = null; } else S.tr = null; ciSegar(); cekLabel(); },
+  trPilih(id) { S.tr.po = id; S.tr.i = null; ciSegar(); if (!KAM.strim) bukaKamera(); },
+  trFokus(id) { S.tr.i = id === '' ? null : +id; ciSegar(); if (S.tr.i != null) $('#ciHasil')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); },
+  trUbah(i, el) { const po = D.purchases.get(S.tr.po), x = trDraf(po).items[i] ??= { q: 0, no: '', ex: '' }; x.q = Math.max(0, (+x.q || 0) + +el.dataset.d); trSimpan(); ciSegar(); },
+  async trHantar() { const po = salin(D.purchases.get(S.tr.po)); Object.assign(po.grnDraf, { status: 'tunggu', oleh: S.user.name, hantar: Date.now() });
+    await DB.commit([['purchases', po], audit('Penerimaan stok dihantar', `${po.no}: ${trJumlah(po).n} produk, invois ${po.grnDraf.invoice || '-'}`)]); toast(`Penerimaan ${po.no} dihantar untuk pengesahan manager.`); S.tr = { po: null, i: null }; ciSegar(); },
+  async trSahkan() { const po = D.purchases.get(S.tr.po), d = po.grnDraf; if (!d.invoice.trim()) return toast('Masukkan no. invois atau DO.', true);
+    if (!await sahkan(`Sahkan penerimaan ${po.no}? Stok akan ditambah dan hutang pembekal dikemas kini.`, 'Sahkan terima')) return;
+    try { const items = Object.entries(d.items).map(([i, x]) => ({ i: +i, q: x.q, no: x.no, ex: x.ex, cost: x.cost ?? null })); await DB.commit(catatGRN(po.id, d.invoice, d.invDate, items)); }
+    catch (e) { return toast(e.message, true); }
+    toast(`Barang ${po.no} diterima dan stok dikemas kini.`); S.tr = { po: null, i: null }; ciSegar(); },
+  async trBuka() { const po = salin(D.purchases.get(S.tr.po)); po.grnDraf.status = 'edit'; await DB.commit([['purchases', po]]); toast('Draf dikembalikan untuk dibetulkan.'); ciSegar(); },
+  lpMula() { KAM.akhir = ''; S.tr = null; if (S.lp) return A.lpTamat(); if (S.kira) return toast('Selesaikan stock take dahulu.', true); if (S.lok) A.lokTamat();
     S.lp = { rak: '', hari: 90 }; S.ciKem = S.kiraSenarai = S.kiraLihat = null; ciSegar(); cekLabel(); if (!KAM.strim) bukaKamera(); },
   lpTamat() { lpTutupRak(); const rak = S.lp?.rak; if (rak) { S.lp.rak = ''; S.lpSorot = null; ciSegar(); return; } S.lp = null; S.lpSorot = null; ciSegar(); cekLabel(); },
   lpHari(d) { S.lp.hari = +d; ciSegar(); },
