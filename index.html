@@ -3208,7 +3208,7 @@ async function bayar() {
         const tn = f.kaedah === 'tunai', total = tunai, terima = tn ? sen(f.terima, 'Tunai diterima') : total;
         if (terima < total) throw Error(`Tunai diterima kurang ${rm(total - terima)}.`);
         const syif = syifBuka(); if (!syif) throw Error('Syif sudah ditutup. Buka syif semula.');
-        const t = S.troli, c = D.customers.get(t.customerId), ops = [], no = 'R' + String(tetapan().resit).padStart(6, '0');
+        const t = S.troli, c = D.customers.get(t.customerId), ops = [], no = noResitBaru();
         const pakai = {}, bmJ = {}; const items = t.items.map(i => { const p = D.products.get(i.productId); return { productId: p.id, name: p.name, strength: p.strength, price: hargaI(i), qty: i.qty, ...(i.u && { u: i.u, f: fB(i) }), allocs: agih(p.id, qB(i), pakai), ...(p.servis && { servis: true }) }; });
         bersihBaris(items, k.subtotal, k.total).forEach((n, x) => items[x].net = n);
         for (const i of items) for (const a of i.allocs) { const b = bmJ[a.batchId] ??= salin(D.batches.get(a.batchId) || a.baru); delete a.baru; b.qty -= a.qty; ops.push(gerak(b, -a.qty, 'Jualan', no)); }
@@ -3219,7 +3219,7 @@ async function bayar() {
         if (mC.on && c) { const netL = jumlah(items.filter(i => layakMata(i.productId, i)), i => i.net), [th, x] = tahapMata(c.id), dapat = Math.floor(netL / 100 * mC.kadar * x);
           if (k.tebus) ops.push(entriMata(c.id, 'tebus', -k.tebus, no)); if (dapat > 0) ops.push(entriMata(c.id, 'dapat', dapat, no, s.at + 1));
           s.mata = { dapat, tebus: k.tebus, nilai: k.tebusRM, tahap: th, baki: mataInfo(c.id).baki - k.tebus + dapat }; }
-        ops.push(['sales', s], ['settings', { ...tetapan(), resit: tetapan().resit + 1 }]);
+        ops.push(['sales', s], ['settings', { ...tetapan(), resit: (tetapan().resit || 1) + 1, resitBln: no.slice(0, 4), resitN: +no.slice(4) }]);
         if (lebih.length) ops.push(audit('Jualan stok negatif', `${no}: ${lebih.map(x => `${x.p.name} ${x.q} unit`).join(', ')}`, pNeg || undefined));
         if (pd) ops.push(audit('Diskaun melebihi had', `${no}, ${rm(k.diskaun)} (${k.peratus.toFixed(1)}%)`, pd));
         if (klin.by) ops.push(audit(klin.alahan.length ? 'Bekalan dengan konflik alahan' : 'Bekalan ubat terkawal', `${no}, ${c.name}. ${klin.nota}`, klin.by));
@@ -3234,6 +3234,10 @@ async function bayar() {
     $('#cari')?.focus();
   } catch (e) { toast(e.message, true); } finally { membayar = false; }
 }
+/* No. resit YYMM + siri 5 digit, set semula setiap bulan (cth. 261200001) */
+function noResitBaru(at = Date.now()) { const d = new Date(at), yymm = String(d.getFullYear() % 100).padStart(2, '0') + String(d.getMonth() + 1).padStart(2, '0'), t = tetapan();
+  let n = t.resitBln === yymm ? (t.resitN || 0) : 0; for (const x of D.sales.values()) if (x.no?.length === 9 && x.no.startsWith(yymm)) n = Math.max(n, +x.no.slice(4) || 0);
+  return yymm + String(n + 1).padStart(5, '0'); }
 function resit(s, salinan) {
   const t = tetapan(), I = infoResit(t), kasar = jumlah(s.items, i => i.price * i.qty), dskB = jumlah(s.items, i => i.price * i.qty - kiraBaris(i)), jimat = dskB + (s.discount || 0), unit = jumlah(s.items, i => i.qty), bt = s.refunds.some(r => r.void);
   const l = (a, b, k = '') => h`<div class="l ${k}"><span>${a}</span><span>${b}</span></div>`;
@@ -5134,7 +5138,7 @@ const A = {
         const x = rancangUjian(f.dari, f.hingga); if (!x.jual.length && !x.syif.length) throw Error('Tiada jualan atau syif dalam tempoh ini.');
         const ops = [...Object.values(x.batch).map(b => ['batches', b]), ...x.gerak.map(m => ['movements', null, m.id]), ...x.mata.map(m => ['mata', null, m.id]), ...x.vault.map(v => ['vault', null, v.id]),
           ...x.jual.map(j => ['sales', null, j.id]), ...x.syif.map(y => ['shifts', null, y.id])];
-        const tinggal = semua('sales').length - x.jual.length; if (!tinggal) ops.push(['settings', { ...tetapan(), resit: 1 }]);
+        const tinggal = semua('sales').length - x.jual.length; if (!tinggal) ops.push(['settings', { ...tetapan(), resit: 1, resitBln: '', resitN: 0 }]);
         ops.push(audit('Padam data ujian', `${tunjukTkh(f.dari)} – ${tunjukTkh(f.hingga)}: ${x.jual.length} jualan, ${x.syif.length} syif, ${x.unit} unit dipulangkan`));
         await DB.commit(ops); return x; } });
     if (ok) { S.troli = trolibaru(); simpanTroli(); toast(`${ok.jual.length} jualan dan ${ok.syif.length} syif dipadam. Stok dipulangkan.`); lukis(); }
