@@ -1,9 +1,10 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
     <!-- monitor -->
     <path android:fillColor="#FFFFFF" android:pathData="M36,34h36a6,6 0,0 1,6 6v22a6,6 0,0 1,-6 6h-36a6,6 0,0 1,-6 -6v-22a6,6 0,0 1,6 -6z"/>
+    <!-- skrin -->
+    <path android:fillColor="#6C5CE7" android:pathData="M37,40h34v22h-34z"/>
+    <path android:fillColor="#D4F53C" android:pathData="M41,55h14a2,2 0,0 1,0 4h-14a2,2 0,0 1,0 -4z"/>
     <!-- kaki -->
     <path android:fillColor="#FFFFFF" android:pathData="M49,68h10v6h-10z"/>
     <path android:fillColor="#FFFFFF" android:pathData="M42,74h24a2.5,2.5 0,0 1,0 5h-24a2.5,2.5 0,0 1,0 -5z"/>
-    <!-- palang farmasi -->
-    <path android:fillColor="#D4F53C" android:pathData="M50.5,40h7a1.5,1.5 0,0 1,1.5 1.5v5.5h5.5a1.5,1.5 0,0 1,1.5 1.5v7a1.5,1.5 0,0 1,-1.5 1.5h-5.5v5.5a1.5,1.5 0,0 1,-1.5 1.5h-7a1.5,1.5 0,0 1,-1.5 -1.5v-5.5h-5.5a1.5,1.5 0,0 1,-1.5 -1.5v-7a1.5,1.5 0,0 1,1.5 -1.5h5.5v-5.5a1.5,1.5 0,0 1,1.5 -1.5z"/>
 </vector>
