@@ -40,6 +40,10 @@ jobs:
           if [ -n "$BERTANDA" ]; then cp app/build/outputs/apk/release/app-release.apk ../keluaran/eczanePOS-v1.1.${GITHUB_RUN_NUMBER}.apk
           else cp app/build/outputs/apk/debug/app-debug.apk ../keluaran/eczanePOS-debug.apk; fi
           rm -f "$RUNNER_TEMP/eczanepos.jks"
+      - name: Sahkan APK
+        run: |
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          for f in keluaran/*.apk; do echo "== $f"; $BT/apksigner verify --verbose --print-certs "$f" || true; $BT/aapt dump badging "$f" | grep -E "package|sdkVersion|application-label" || true; done
       - uses: actions/upload-artifact@v4
         with:
           name: eczanePOS-apk
