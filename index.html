@@ -94,7 +94,7 @@ label.c{display:flex;gap:.6rem;align-items:center;min-height:44px}
 .atas .cariatas kbd{margin-left:auto;border:1px solid var(--garis);border-radius:6px;padding:0 .35rem;background:#fff}
 .atas .ikon{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;border:0;background:#f3f4f9;color:var(--dakwat);cursor:pointer}
 .atas .ikon svg{width:19px;height:19px}
-.atas .siapa{display:flex;gap:.6rem;align-items:center;margin-left:.4rem;font-size:.92rem;line-height:1.2}
+.atas .siapa{display:flex;gap:.6rem;align-items:center;margin-left:.4rem;font-size:.92rem;line-height:1.2;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;padding:.3rem .5rem .3rem .3rem;border-radius:14px;min-width:0;max-width:260px}.siapa>div{min-width:0}.siapa b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.siapa[aria-expanded=true]{background:var(--latar)}.pf-pop{position:fixed;z-index:60;width:300px;background:var(--botol);color:#fff;border-radius:18px;padding:1rem;box-shadow:0 18px 50px #1d1b4b55;display:grid;gap:.8rem;animation:pfm .14s ease-out}@keyframes pfm{from{opacity:0;transform:translateY(-6px)}}.pf-pop .akaun{margin:0}.pf-pop .pf-l{display:flex;justify-content:space-between;gap:.6rem;font-size:.82rem;color:#c9c7e3}.pf-pop .pf-l b{color:#fff;font-weight:600;text-align:right}.pf-pop .pf-tag{display:flex;gap:.35rem;flex-wrap:wrap}.pf-pop .pf-tag span{font-size:.74rem;font-weight:700;padding:.2rem .55rem;border-radius:7px;background:#ffffff1a}.pf-pop .pf-tag .ok{background:#d4f53c;color:#1d1b4b}.pf-pop .pf-b{display:grid;gap:.45rem}.pf-pop .pf-b .btn{width:100%;justify-content:flex-start;gap:.55rem;display:flex;align-items:center;background:#ffffff10;border-color:#ffffff1c;color:#fff}.pf-pop .pf-b .btn svg{width:18px;height:18px}.pf-pop .pf-b .btn.bahaya{color:#ffb4ab}
 .atas .siapa .sub{font-size:.8rem}
 #laman{flex:1;min-height:0}
 .isi{overflow:auto;padding:1.6rem 2rem 3rem}
@@ -1827,7 +1827,7 @@ function lukis() {
     </div><div class="kolum"><header class="atas"><button class="ikon menu-btn" data-a="menu" aria-label="Menu">${ikon('menu')}</button>
       <button class="cariatas" data-a="pergi" data-id="jualan">${ikon('cari')}<span>Cari ubat atau barcode</span><kbd>F2</kbd></button><span class="grow"></span>
       ${AWAN.cfg?.on ? h`<button class="aw-st ${AWAN.status}${AWAN.tunggu ? ' tg' : ''}" id="awSt" data-a="pergi" data-id="tetapan" title="Sync awan">${chipAwan()}</button>` : ''}<span class="sub">${tunjukTkh(tkh())}</span><button class="ikon" data-a="pergi" data-id="${boleh('luput') ? 'luput' : 'stok'}" aria-label="Amaran stok">${ikon('loceng')}</button>
-      <div class="siapa"><span class="avatar">${inisial(u.name)}</span><div><b>${u.name}</b><div class="sub">${peranan}</div></div></div></header>
+      <button type="button" class="siapa" data-a="profil" aria-haspopup="dialog" aria-label="Profil pengguna"><span class="avatar">${inisial(u.name)}</span><div><b>${u.name}</b><div class="sub">${peranan}</div></div></button></header>
     <div id="laman"></div></div></div>`;
   lukisLaman();
 }
@@ -1877,6 +1877,21 @@ async function ambilDariAwan() {
       } catch (e) { AWAN.simpanCfg(lama || null); try { AWAN.auth && await AWAN.au.signOut(AWAN.auth); } catch { } throw e; }
     } });
   if (ok) { toast(`${ok.toLocaleString('ms-MY')} rekod dimuat turun. Log masuk dengan PIN anda.`); S.user = null; lukis(); }
+}
+function bukaProfil(btn) {
+  const ada = $('.pf-pop'); if (ada) { ada.remove(); btn?.setAttribute('aria-expanded', 'false'); return; }
+  const u = D.users.get(S.user.id) || S.user, lm = semua('audit').filter(a => a.userId === u.id && /log masuk/i.test(a.tindakan)).sort((a, b) => b.at - a.at)[1];
+  const p = document.createElement('div'); p.className = 'pf-pop'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'Profil pengguna');
+  p.innerHTML = h`<div class="akaun"><span class="avatar">${inisial(u.name)}</span><div class="ak-isi" title="${u.name}"><b>${u.name}</b><div class="sub">${PERANAN[u.role]} · Online</div></div></div>
+    <div class="pf-tag"><span>${PERANAN[u.role]}</span>${u.pharmacist ? h`<span class="ok">Ahli farmasi${u.regNo ? ' · ' + u.regNo : ''}</span>` : ''}${u.demoPin ? h`<span style="background:#ffb02033;color:#ffd27a">PIN contoh</span>` : ''}</div>
+    <div class="pf-l"><span>Log masuk sebelum ini</span><b>${lm ? tunjukMasa(lm.at) : 'Pertama kali'}</b></div>
+    <div class="pf-l"><span>Kebenaran</span><b>${AKSES[u.role].filter(k => k !== 'backoffice').length} modul</b></div>
+    ${AWAN.cfg?.on ? h`<div class="pf-l"><span>Sync awan</span><b>${chipAwan()}</b></div>` : ''}
+    <div class="pf-b">${boleh('pengguna') ? h`<button class="btn" data-a="borangPengguna" data-id="${u.id}">${ikon('orang')}Edit profil</button>` : ''}<button class="btn" data-a="pinSaya">${ikon('perisai')}Tukar PIN saya</button><button class="btn bahaya" data-a="keluar">${ikon('keluar')}Log keluar</button></div>`;
+  $('#root').append(p); btn?.setAttribute('aria-expanded', 'true');
+  const r = btn.getBoundingClientRect(); p.style.top = (r.bottom + 8) + 'px'; p.style.left = Math.max(8, Math.min(innerWidth - 308, r.right - 300)) + 'px';
+  const tutup = e => { if (e.type === 'keydown' ? e.key === 'Escape' : !p.contains(e.target) && !btn.contains(e.target) || e.target.closest?.('.pf-b .btn')) { p.remove(); btn.setAttribute('aria-expanded', 'false'); document.removeEventListener('click', tutup, true); document.removeEventListener('keydown', tutup); } };
+  setTimeout(() => { document.addEventListener('click', tutup, true); document.addEventListener('keydown', tutup); });
 }
 function lukisLogin() {
   const t = tetapan(), us = semua('users').filter(u => u.active), maks = us.some(u => (u.pinLen || 6) > 4) ? 6 : 4;
@@ -3100,6 +3115,12 @@ const A = {
   bukaLaciBtn() { const f = $('#fperanti'); if (f) PERANTI.set({ cetak: f.cetak.value }); bukaLaci('Ujian dari Settings'); },
   laci() { bukaLaci(`Tanpa jualan, oleh ${S.user.name}`); toast('Laci dibuka.'); },
   skrinPelanggan() { bukaSkrinPelanggan(); },
+  profil(_, b) { bukaProfil(b || $('.siapa')); },
+  async pinSaya() { $('.pf-pop')?.remove(); const u = D.users.get(S.user.id);
+    await modal({ tajuk: 'Tukar PIN saya', hantar: 'Simpan PIN',
+      badan: h`<label class="f">PIN semasa<input name="a" type="password" inputmode="numeric" maxlength="4" autocomplete="off" required></label><div class="duo"><label class="f">PIN baharu (4 digit)<input name="b" type="password" inputmode="numeric" maxlength="4" autocomplete="off" required></label><label class="f">Ulang PIN baharu<input name="c" type="password" inputmode="numeric" maxlength="4" autocomplete="off" required></label></div>`,
+      buat: async v => { await semakPin(u, v.a); if (v.b !== v.c) throw Error('PIN baharu tidak sepadan.'); if (v.b === v.a) throw Error('PIN baharu mesti berbeza daripada PIN semasa.');
+        const x = { ...u }; await setPin(x, v.b); delete x.demoPin; await DB.commit([['users', x], audit('Tukar PIN', `${u.name} menukar PIN sendiri`)]); S.user = x; toast('PIN berjaya ditukar.'); return true; } }); },
   alamatApl() { window.EczaneAndroid?.tetapanAlamat(); },
   kbCari() { S.kbCari = !S.kbCari; const c = $('#cari'); c.setAttribute('inputmode', S.kbCari ? 'search' : 'none'); $('.cari-kb')?.setAttribute('aria-pressed', S.kbCari); c.blur(); setTimeout(() => c.focus(), 50); },
   async simpanMata() {
