@@ -1003,6 +1003,7 @@ body.paparan{background:#1d1b4b;color:#fff;margin:0;font-family:inherit;overflow
 .lb-isi{display:grid;gap:.5rem;margin-top:.6rem}.lb-cip{display:flex;flex-wrap:wrap;gap:.3rem;align-items:center}.lb-cip i{width:1px;height:18px;background:var(--garis);margin:0 .2rem}.lb-cip button,.lb-am label{border:1px solid var(--garis);background:#fff;border-radius:99px;padding:.2rem .6rem;font:inherit;font-size:.78rem;cursor:pointer}.lb-am label{display:inline-flex;gap:.3rem;align-items:center}.lb-am label:has(input:checked){background:#fff1dc;border-color:#ffc078}
 .lbl-ubat{width:72mm;padding:3mm;font:11px/1.35 system-ui,sans-serif;color:#000;border:1px dashed #999}.lbl-ubat .lb-k{text-align:center;border-bottom:1px solid #000;padding-bottom:1.5mm;margin-bottom:1.5mm}.lbl-ubat .lb-k b{display:block;font-size:13px}.lbl-ubat .lb-k span{font-size:9px}.lb-r{display:flex;justify-content:space-between;gap:2mm}.lb-n{font-weight:800;font-size:14px;margin:1.5mm 0 .5mm}.lb-n span{font-weight:500;font-size:11px}.lb-d{font-weight:700;font-size:12.5px;border:1.5px solid #000;border-radius:2mm;padding:1.5mm 2mm;margin:1.5mm 0}.lb-a{margin:0 0 1.5mm;padding-left:4mm;font-size:10px}.lb-kc{font-size:9.5px}.lb-j{text-align:center;font-weight:800;font-size:10px;border-top:1px solid #000;margin-top:1.5mm;padding-top:1mm}@media print{.lbl-ubat{border:0}}
 .eq-tag{display:inline-flex;align-items:center;gap:.3rem;border:0;cursor:pointer;font:inherit}.eq-tag svg{width:12px;height:12px;opacity:.6}.eq-tag:hover svg{opacity:1}.eq-senarai{display:grid;gap:.5rem;margin:.6rem 0}.eq-baris{display:flex;align-items:center;gap:.8rem;padding:.55rem .7rem;border:1px solid var(--garis);border-radius:12px}.eq-baris .ls-step input{width:4.5rem}.eq-neg{background:#fff8ef;border-color:#ffd8a8}.eq-baris .grow .sub{display:block}
+.mk-ed{grid-column:1/-1;border:1px solid #d9d4ff;background:#faf9ff;border-radius:14px;padding:.8rem;margin:.4rem 0}.mk-ed b svg{width:15px;height:15px;vertical-align:-2px;color:#6c5ce7}.mk-atas{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:.6rem;margin:.5rem 0}.mk-inv{display:flex;gap:.4rem}.mk-inv select,.mk-ed select{font:inherit;padding:.45rem .5rem;border:1px solid var(--garis);border-radius:10px;background:#fff;min-width:0}.mk-pc i{order:2}.mk-tx{background:#fff;border-radius:10px;overflow:hidden}.mk-tx td,.mk-tx th{padding:.45rem .6rem}.mk-cad{white-space:nowrap}.mk-cad .btn{margin-left:.25rem}.mk-loose{background:#fff1dc;border-color:#ffc078}@media(max-width:700px){.mk-atas{grid-template-columns:1fr 1fr}}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -1651,6 +1652,27 @@ const fB = i => i.f || 1, qB = i => i.qty * fB(i);
 const qU = i => `${i.qty} ${i.u || D.products.get(i.productId)?.unit || ''}`.trim();
 const kunciT = i => i.u ? `${i.productId}~${i.u}` : i.productId;
 const UNIT_JUAL = ['biji', 'kapsul', 'papan', 'strip', 'kotak', 'botol', 'tiub', 'sachet', 'pek', 'paket', 'bungkus', 'ampul', 'vial', 'picagari', 'pen', 'inhaler', 'tin', 'balang', 'peti', 'set', 'pasang', 'helai', 'gulung', 'keping', 'roll', 'ml', 'liter', 'gram', 'kg', 'unit'];
+/* Kalkulator kos & margin dalam borang produk */
+const bundarHarga = (x, m) => { if (m === 1) return Math.round(x); if (m === 10) return Math.ceil(x / 10) * 10; if (m === 100) return Math.ceil(x / 100) * 100;
+  const rm0 = Math.floor(x / 100) * 100, sen0 = x - rm0; return sen0 <= 50 ? rm0 + 50 : rm0 + 90; };
+const margin = (h0, k) => h0 ? (h0 - k) / h0 * 100 : 0;
+function kalkMargin(f) {
+  const J = $('#mkJ', f), U = f.mkU, mn = tetapan().marginMin ?? 20, sen2 = x => Math.round(Number(x) * 100);
+  const unit = () => [{ u: f.unit.value === '__lain' ? 'unit' : f.unit.value, f: 1, h: sen2(f.price.value), asas: true },
+    ...[0, 1, 2].map(n => ({ u: f['pkU' + n].value.trim(), f: Number(f['pkF' + n].value), hx: f['pkH' + n].value.trim(), n })).filter(k => k.u && k.f > 1).map(k => ({ ...k, h: k.hx ? sen2(k.hx) : sen2(f.price.value) * k.f }))];
+  const lukis = () => { const L = unit(), kos = sen2(f.cost.value) || 0, iv = f.mkKos.value.trim() ? { f: Number(U.value) || 1, c: sen2(f.mkKos.value) } : null, m = Number(f.mkM.value) || 0, B = Number(f.mkB.value), prem = Number(f.mkP.value) || 0, pk = L.filter(x => !x.asas).sort((a, z) => z.f - a.f)[0];
+    const pil = U.value; U.innerHTML = L.map(x => `<option value="${x.f}">per ${x.u.replace(/</g, '')}${x.f > 1 ? ` (${x.f})` : ''}</option>`).join(''); if ([...U.options].some(o => o.value === pil)) U.value = pil; else if (pk) U.value = pk.f;
+    J.innerHTML = h`<table class="tx mk-tx"><thead><tr><th>Unit</th><th class="r">Harga jual</th><th class="r">Kos</th><th class="r">Untung</th><th class="r">Margin</th><th class="r">Markup</th><th class="r">Cadangan</th></tr></thead><tbody>${L.map(x => {
+      const k = iv && iv.f === x.f ? iv.c : kos * x.f, mg = margin(x.h, k), mu = k ? (x.h - k) / k * 100 : 0, cad = m < 100 && k ? bundarHarga(k / (1 - m / 100), B) : 0;
+      const loose = x.asas && pk ? bundarHarga(pk.h / pk.f * (1 + prem / 100), B === 100 ? 10 : B) : 0, w = x.h < k ? 'ba' : mg < mn ? 'am' : 'ok';
+      return h`<tr><td><b>${x.u}</b>${x.f > 1 ? h` <span class="sub">×${x.f}</span>` : ''}</td><td class="r">${rm(x.h)}</td><td class="r sub">${rm(Math.round(k))}</td><td class="r">${rm(Math.round(x.h - k))}</td><td class="r"><span class="tag ${w}">${k ? mg.toFixed(1) + '%' : '-'}</span></td><td class="r sub">${k ? mu.toFixed(1) + '%' : '-'}</td>
+        <td class="r mk-cad">${cad ? h`<button type="button" class="btn kecil" data-mk="${x.asas ? 'a' : 'p' + x.n}" data-h="${cad}" title="Margin ${m}%">${rm(cad)}</button>` : ''}${loose ? h`<button type="button" class="btn kecil mk-loose" data-mk="a" data-h="${loose}" title="Harga ${pk.u} ÷ ${pk.f} + premium ${prem}%">Loose ${rm(loose)}</button>` : ''}</td></tr>`; })}</tbody></table>
+      ${L.some(x => x.h < kos * x.f) ? h`<div class="lp-amaran">Ada unit dijual di bawah kos. Simpan perlu kebenaran kelulusan.</div>` : L.some(x => margin(x.h, kos * x.f) < mn) ? h`<div class="nota">Ada unit dengan margin di bawah ${mn}%.</div>` : ''}`; };
+  const kosInv = () => { const v = f.mkKos.value.trim(); if (!v) return $('#mkKosT', f).textContent = 'Kos unit asas dikira automatik'; const F = Number(U.value) || 1, c = Number(v) * 100 / F;
+    f.cost.value = (Math.round(c) / 100).toFixed(2); $('#mkKosT', f).textContent = F > 1 ? `= ${rm(Math.round(c))} se${unit()[0].u} (RM${v} ÷ ${F})` : `= ${rm(Math.round(c))} se${unit()[0].u}`; };
+  f.addEventListener('input', e => { if (e.target === f.mkKos) kosInv(); lukis(); }); f.addEventListener('change', e => { if (e.target === U) kosInv(); if (e.target.tagName === 'SELECT' || e.target.type === 'checkbox' || e.target.type === 'radio') lukis(); });
+  f.addEventListener('click', e => { const b = e.target.closest('[data-mk]'); if (!b) return; const v = (Number(b.dataset.h) / 100).toFixed(2); const el = b.dataset.mk === 'a' ? f.price : f['pkH' + b.dataset.mk.slice(1)]; el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); });
+  lukis(); }
 function pecahPek(p, n) { const k = pekOf(p).sort((a, b) => b.f - a.f)[0]; if (!k || n < k.f) return `${n} ${p.unit}`; const a = Math.floor(n / k.f), b = n % k.f; return `${a} ${k.u}${b ? ` + ${b} ${p.unit}` : ''}`; }
 const stokTeks = p => p.servis ? 'Servis' : pecahPek(p, baki(p.id));
 function pekDariKod(q) { for (const p of semua('products')) { const k = pekOf(p).find(k => k.barcode && k.barcode === q); if (k) return { p, u: k.u }; } return null; }
@@ -2831,6 +2853,7 @@ const PAPAR = {
         <hr style="border:0;border-top:1px solid var(--garis);margin:.3rem 0">${tajuk('perisai', '#fff1dc', '#d9822b', 'Kawalan', 'Had yang memerlukan kelulusan dan amaran.')}
         <div class="duo"><label class="f">Had diskaun staf (%)<input name="hadDiskaun" inputmode="numeric" value="${t.hadDiskaun}"></label><label class="f">Amaran luput (hari)<input name="luputHari" inputmode="numeric" value="${t.luputHari}"></label></div>
         <label class="rf-togol"><input type="checkbox" name="negOn" ${negCfg().on ? new Raw('checked') : ''}><span><b>Benarkan jualan walaupun stok sistem 0</b><span class="sub">Unit dicatat sebagai stok negatif dan dibalance automatik apabila stok diterima atau dikira. Ubat terkawal tidak termasuk.</span></span></label>
+        <div class="duo"><label class="f">Margin minimum (%)<input name="marginMin" inputmode="numeric" value="${t.marginMin ?? 20}"><span class="sub">Amaran dalam kalkulator produk.</span></label><label class="f">Margin sasaran lalai (%)<input name="marginSasar" inputmode="numeric" value="${t.marginSasar ?? 30}"></label></div>
         <label class="f">Had stok negatif setiap produk (unit)<input name="negHad" inputmode="numeric" value="${negCfg().had}"><span class="sub">Melebihi had ini perlu kelulusan manager.</span></label>
         <div class="row" style="justify-content:flex-end"><button class="btn utama" type="submit">Simpan tetapan</button></div></form>`}
       <div style="display:grid;gap:1rem;align-content:start">
@@ -4187,6 +4210,12 @@ const A = {
             <div class="pk-baris pk-kep"><span>Nama bungkusan</span><span>Isi (unit asas)</span><span>Harga jual (RM)</span><span>Barcode bungkusan</span></div>
             ${[0, 1, 2].map(n => { const k = p?.pek?.[n]; return h`<div class="pk-baris"><input name="pkU${n}" value="${k?.u || ''}" placeholder="${n ? '' : 'kotak'}" list="prUnit" aria-label="Nama bungkusan ${n + 1}"><input name="pkF${n}" inputmode="numeric" value="${k?.f || ''}" placeholder="${n ? '' : '12'}" aria-label="Isi bungkusan ${n + 1}"><input name="pkH${n}" inputmode="decimal" value="${k ? (k.price / 100).toFixed(2) : ''}" placeholder="${n ? '' : '100.00'}" aria-label="Harga bungkusan ${n + 1}"><input name="pkB${n}" value="${k?.barcode || ''}" aria-label="Barcode bungkusan ${n + 1}" autocomplete="off"></div>`; })}
             <div id="pkW" class="sub"></div></div>
+          ${boleh('kos') ? h`<div class="mk-ed" id="mkEd"><div class="row"><b class="grow">${ikon('laporan')} Kalkulator kos & margin</b><span class="sub">Margin minimum ${tetapan().marginMin ?? 20}%</span></div>
+            <div class="mk-atas"><label class="f">Kos ikut invois<span class="mk-inv"><span class="terima-kotak"><i>RM</i><input name="mkKos" inputmode="decimal" placeholder="55.00" aria-label="Kos ikut invois"></span><select name="mkU" aria-label="Unit invois"></select></span><span class="sub" id="mkKosT">Kos unit asas dikira automatik</span></label>
+              <label class="f">Margin sasaran<span class="terima-kotak mk-pc"><input name="mkM" inputmode="decimal" value="${tetapan().marginSasar ?? 30}" aria-label="Margin sasaran"><i>%</i></span></label>
+              <label class="f">Premium loose<span class="terima-kotak mk-pc"><input name="mkP" inputmode="decimal" value="${tetapan().premiumLoose ?? 10}" aria-label="Premium loose"><i>%</i></span></label>
+              <label class="f">Bundarkan<select name="mkB"><option value="10">10 sen</option><option value="90" selected>.90 / .50</option><option value="100">RM terdekat</option><option value="1">Tiada</option></select></label></div>
+            <div id="mkJ"></div></div>` : ''}
           <label class="f">Lokasi paparan <span class="sub">(rak / laci / peti)</span><span class="pb-tel"><i>${ikon('kotak')}</i><input name="lokasi" value="${p?.lokasi}" placeholder="Contoh: Rak A3, Kaunter belakang, Peti sejuk" list="prLok" autocomplete="off"></span><datalist id="prLok">${[...new Set(semua('products').map(x => x.lokasi).filter(Boolean))].sort().map(l => h`<option value="${l}">`)}</datalist></label>
           <label class="rf-togol"><input type="checkbox" name="active" ${!p || p.active ? new Raw('checked') : ''}><span><b>Aktif dan boleh dijual</b><span class="sub">Produk tidak aktif disembunyikan daripada katalog POS.</span></span></label>
           <label class="rf-togol"><input type="checkbox" name="servis" ${p?.servis ? new Raw('checked') : ''}><span><b>Servis / tidak jejak stok</b><span class="sub">Contoh fotostat, printing, sewa. Boleh dijual tanpa batch.</span></span></label>
@@ -4213,6 +4242,7 @@ const A = {
           U.innerHTML = h`<b>${beza.length} perubahan</b>${beza.map(k => h`<div class="row"><span class="sub">${LBL[k]}</span><span><s>${tunjuk(k, asal[k])}</s> → <b>${tunjuk(k, kini[k])}</b></span></div>`)}${beza.includes('price') ? h`<p class="sub">Harga baharu digunakan untuk jualan seterusnya; resit lama tidak berubah.</p>` : ''}`;
           btnS.disabled = !beza.length; btnS.textContent = beza.length ? `Simpan ${beza.length} perubahan` : 'Tiada perubahan'; };
         f.addEventListener('click', e => { if (e.target.closest('[data-pe-batch]')) { f.closest('dialog').close(); A.batch(p.id); } });
+        if (f.mkKos) kalkMargin(f);
         f.unit.addEventListener('change', () => { if (f.unit.value !== '__lain') { f.unit.dataset.akhir = f.unit.value; return; } const u = (prompt('Nama unit baharu (contoh: kapsul lembut)') || '').trim().toLowerCase();
           if (!u) { f.unit.value = f.unit.dataset.akhir || 'kotak'; return; } if (![...f.unit.options].some(o => o.value === u)) f.unit.querySelector('[value="__lain"]').insertAdjacentHTML('beforebegin', `<option value="${u.replace(/"/g, '')}">${u.replace(/</g, '')}</option>`); f.unit.value = u; f.unit.dataset.akhir = u; });
         f.addEventListener('input', () => { kemas(); ubah(); }); f.addEventListener('change', () => { kemas(); ubah(); }); kemas(); ubah(); f.name.focus();
@@ -4220,11 +4250,13 @@ const A = {
       async buat(f) {
         const r = { ...(p || { id: uid(), cost: 0 }), name: f.name.trim(), strength: f.strength.trim(), barcode: f.barcode.trim(), mal: f.mal.trim(), category: f.category, ingredients: pecah(f.ingredients), allergy: pecah(f.allergy), price: sen(f.price, 'Harga jual'), unit: f.unit === '__lain' ? '' : f.unit.trim(), min: bulat(f.min, 'Paras minimum'), lokasi: (f.lokasi || '').trim(), active: !!f.active }; delete r.cls;
         if (!r.unit) throw Error('Pilih unit jualan.'); if (boleh('kos')) r.cost = sen(f.cost, 'Kos');
+        const _bawah = () => [{ u: r.unit, h: r.price, k: r.cost }, ...(r.pek || []).map(k => ({ u: k.u, h: k.price, k: r.cost * k.f }))].filter(x => r.cost && x.h < x.k);
         r.dos = (f.dos || '').trim(); r.amaranL = pecah(f.amaranL || ''); r.sku = (f.sku || '').trim(); r.servis = !!f.servis; r.hargaBuka = !!f.hargaBuka; r.terkawal = !!f.terkawal;
         r.pek = [0, 1, 2].map(n => ({ u: (f['pkU' + n] || '').trim(), f: f['pkF' + n], h: f['pkH' + n], barcode: (f['pkB' + n] || '').trim() })).filter(k => k.u || k.f || k.h).map(k => {
           if (!k.u) throw Error('Masukkan nama bungkusan.'); if (k.u === r.unit) throw Error(`Nama bungkusan "${k.u}" sama dengan unit asas.`);
           const F = bulat(k.f, `Isi ${k.u}`, 2); return { u: k.u, f: F, price: k.h ? sen(k.h, `Harga ${k.u}`) : r.price * F, barcode: k.barcode }; });
         if (new Set(r.pek.map(k => k.u)).size !== r.pek.length) throw Error('Nama bungkusan berulang.');
+        if (_bawah().length && !boleh('lulus')) throw Error(`Harga ${_bawah().map(x => x.u).join(', ')} di bawah kos. Minta manager simpan.`);
         for (const k of r.pek) if (k.barcode && (k.barcode === r.barcode || semua('products').some(x => x.id !== r.id && (x.barcode === k.barcode || pekOf(x).some(y => y.barcode === k.barcode))))) throw Error(`Barcode ${k.u} sudah digunakan.`);
         if (r.sku && semua('products').some(x => x.id !== r.id && x.sku === r.sku)) throw Error('SKU ini sudah digunakan oleh produk lain.');
         if (r.barcode && semua('products').some(x => x.id !== r.id && x.barcode === r.barcode)) throw Error('Barcode ini sudah digunakan oleh produk lain.');
@@ -4940,7 +4972,7 @@ $('#root').addEventListener('submit', async e => {
   if (e.target.id !== 'ftetapan') return; e.preventDefault();
   try {
     wajib('tetapan'); const f = Object.fromEntries(new FormData(e.target)); if (!f.nama.trim()) throw Error('Masukkan nama farmasi.');
-    f.negOn = !!f.negOn; f.negHad = bulat(f.negHad, 'Had stok negatif'); f.hadDiskaun = bulat(f.hadDiskaun, 'Had diskaun'); f.luputHari = bulat(f.luputHari, 'Amaran luput', 1); if (f.hadDiskaun > 100) throw Error('Had diskaun tidak boleh melebihi 100%.');
+    f.marginMin = bulat(f.marginMin, 'Margin minimum'); f.marginSasar = bulat(f.marginSasar, 'Margin sasaran'); f.negOn = !!f.negOn; f.negHad = bulat(f.negHad, 'Had stok negatif'); f.hadDiskaun = bulat(f.hadDiskaun, 'Had diskaun'); f.luputHari = bulat(f.luputHari, 'Amaran luput', 1); if (f.hadDiskaun > 100) throw Error('Had diskaun tidak boleh melebihi 100%.');
     await DB.commit([['settings', { ...tetapan(), ...f }], audit('Tukar tetapan', `Had diskaun ${f.hadDiskaun}%, amaran luput ${f.luputHari} hari`)]); toast('Tetapan disimpan.'); lukis();
   } catch (x) { toast(x.message, true); }
 });
