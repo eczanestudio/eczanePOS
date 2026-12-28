@@ -3234,12 +3234,12 @@ async function bayar() {
     $('#cari')?.focus();
   } catch (e) { toast(e.message, true); } finally { membayar = false; }
 }
-/* No. resit YYMM + siri 5 digit, set semula setiap bulan (cth. 261200001) */
+/* No. resit YYMM + siri 5 digit berterusan sepanjang tahun, set semula 1 Januari (cth. 261200001) */
 /* No. dokumen: awalan + YYMM + siri 3 digit, set semula setiap bulan (cth. QT2612001) */
 function noDok(awal, peta, at = Date.now()) { const d = new Date(at), k = awal + String(d.getFullYear() % 100).padStart(2, '0') + String(d.getMonth() + 1).padStart(2, '0'), re = new RegExp('^' + k + '(\\d{3,})$'); let n = 0;
   for (const x of peta.values()) { const m = re.exec(x.no || ''); if (m) n = Math.max(n, +m[1]); } return k + String(n + 1).padStart(3, '0'); }
 function noResitBaru(at = Date.now()) { const d = new Date(at), yymm = String(d.getFullYear() % 100).padStart(2, '0') + String(d.getMonth() + 1).padStart(2, '0'), t = tetapan();
-  let n = t.resitBln === yymm ? (t.resitN || 0) : 0; for (const x of D.sales.values()) if (x.no?.length === 9 && x.no.startsWith(yymm)) n = Math.max(n, +x.no.slice(4) || 0);
+  const yy = yymm.slice(0, 2); let n = (t.resitBln || '').slice(0, 2) === yy ? (t.resitN || 0) : 0; for (const x of D.sales.values()) if (x.no?.length === 9 && /^\d{9}$/.test(x.no) && x.no.startsWith(yy)) n = Math.max(n, +x.no.slice(4) || 0);
   return yymm + String(n + 1).padStart(5, '0'); }
 function resit(s, salinan) {
   const t = tetapan(), I = infoResit(t), kasar = jumlah(s.items, i => i.price * i.qty), dskB = jumlah(s.items, i => i.price * i.qty - kiraBaris(i)), jimat = dskB + (s.discount || 0), unit = jumlah(s.items, i => i.qty), bt = s.refunds.some(r => r.void);
