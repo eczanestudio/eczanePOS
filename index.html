@@ -1007,6 +1007,9 @@ body.paparan{background:#1d1b4b;color:#fff;margin:0;font-family:inherit;overflow
 .hs-langkah{display:flex;align-items:baseline;gap:.5rem;flex-wrap:wrap;margin:.9rem 0 .45rem}.hs-langkah:first-of-type{margin-top:.2rem}.hs-no{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#1d1b4b;color:#d4f53c;font-size:.75rem;font-weight:800;flex:none}.hs-langkah .sub{flex-basis:100%;margin-left:30px;font-size:.8rem}
 .pr-harga.hs-dua{grid-template-columns:1fr 1fr}.pk-ed .pk-baris{grid-template-columns:1.2fr .8fr 1.6fr}.mk-kos{grid-template-columns:2fr 1fr}.mk-set{grid-template-columns:1fr 1fr 1fr}.mk-h{width:132px;margin-left:auto;padding:.3rem .6rem}.mk-h input{text-align:right;font-size:1rem!important;width:100%;min-width:0}#mkJ td:nth-child(2){min-width:140px}#mkJ{border:1px solid var(--garis);border-radius:12px;overflow:hidden}#mkJ tr[hidden]{display:none}
 .mg-u{display:block;font-size:.7rem}.mg-nota{margin:.8rem 1.2rem}
+.tg-set{display:grid;grid-template-columns:1.2fr 1.2fr 1fr 1.4fr .6fr;gap:.6rem}.tg-pra{display:flex;flex-direction:column;align-items:center;gap:.3rem;background:#f1f0ea;border-radius:12px;padding:.8rem;margin:.6rem 0}.tg-pra canvas{width:360px;max-width:100%;height:auto;background:#fff;box-shadow:0 1px 4px #0003}
+.tg-alat{gap:.4rem;flex-wrap:wrap;margin:.4rem 0}.tg-cari{max-width:220px}.tg-senarai{max-height:34vh;overflow:auto;border:1px solid var(--garis);border-radius:12px}.tg-b{display:flex;align-items:center;gap:.6rem;padding:.45rem .8rem;border-bottom:1px solid var(--garis);cursor:pointer}.tg-b[hidden]{display:none}
+.tg-asal{display:none;width:118px}.tg-asal input{width:100%;min-width:0;text-align:right}.tg-senarai[data-reka="D"] .tg-asal{display:flex}@media(max-width:700px){.tg-set{grid-template-columns:1fr 1fr}}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -1687,6 +1690,48 @@ function kalkMargin(f) {
 function mgProduk(p) { if (!p.cost || p.servis) return null; const L = [{ u: p.unit, h: p.price, k: p.cost }, ...pekOf(p).map(k => ({ u: k.u, h: k.price, k: p.cost * k.f }))].map(x => ({ u: x.u, mg: x.h ? (x.h - x.k) / x.h * 100 : -100 }));
   return L.sort((a, z) => a.mg - z.mg)[0]; }
 const mgRendah = p => { const m = mgProduk(p); return p.active && m && m.mg < (tetapan().marginMin ?? 20); };
+/* ===== Tag harga rak (kanvas 203dpi: 8 titik/mm; thermal hitam putih) ===== */
+const TAG_REKA = { A: 'A · Klasik', B: 'B · Kovra', D: 'D · Promosi', E: 'E · Ubat' }, TAG_F = 'Inter, system-ui, sans-serif';
+const tagPil = { get: () => ({ reka: 'A', saiz: 50, harga: 'besar', potong: 'hujung', sal: 1, ...(JSON.parse(localStorage.getItem('ecz-tag') || '{}')) }), set(o) { localStorage.setItem('ecz-tag', JSON.stringify({ ...this.get(), ...o })); } };
+const tagRM = c => (c / 100).toFixed(2), tagUbah = p => !p.servis && p.active && p.tagHarga !== undefined && p.tagHarga !== p.price;
+function tagData(p, o = {}) { const pk = pekOf(p).slice().sort((a, z) => z.f - a.f)[0], besar = o.harga !== 'asas' && pk;
+  const u = besar ? pk.u : p.unit, h = besar ? pk.price : p.price, kedua = pk ? (besar ? { u: p.unit, h: p.price } : { u: pk.u, h: pk.price }) : null;
+  return { nama: p.name, sub: [p.strength, pk ? `${pk.f} ${p.unit} se${pk.u}` : ''].filter(Boolean).join(' · '), u, h, kedua, asal: o.asal > h ? o.asal : 0,
+    aktif: p.ingredients || '', lok: p.lokasi || '', kod: p.barcode || p.sku || '', tkh: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: '2-digit' }) }; }
+function tagTeks(c, s, x, y, max, z, wt = 400, al = 'left', mono) { s = String(s || ''); const set = n => c.font = `${wt} ${n}px ${mono ? 'ui-monospace, Menlo, monospace' : TAG_F}`; let n = z; set(n);
+  while (c.measureText(s).width > max && n > z * .6) set(n -= .1); while (s.length > 1 && c.measureText(s).width > max) s = s.slice(0, -2) + '…';
+  c.textAlign = al; c.fillText(s, x, y); return c.measureText(s).width; }
+function tagHargaBesar(c, d, x, y, max, z, al = 'left') { const rm = 'RM', n = tagRM(d.h), ek = '/' + d.u; let k = z;
+  const ukur = () => { c.font = `800 ${k * .42}px ${TAG_F}`; const a = c.measureText(rm).width; c.font = `900 ${k}px ${TAG_F}`; const b = c.measureText(n).width; c.font = `600 ${k * .3}px ${TAG_F}`; return [a, b, c.measureText(ek).width]; };
+  let [a, b, e] = ukur(); while (a + b + e + 2 > max && k > 5) [a, b, e] = (k -= .2, ukur()); let px = al === 'right' ? x - (a + b + e + 2) : x;
+  c.textAlign = 'left'; c.font = `800 ${k * .42}px ${TAG_F}`; c.fillText(rm, px, y); px += a + .4; c.font = `900 ${k}px ${TAG_F}`; c.fillText(n, px, y); px += b + 1; c.font = `600 ${k * .3}px ${TAG_F}`; c.fillText(ek, px, y); }
+function lukisTag(c, d, reka, W, H = 30) { const P = 2.4, kaki = (y, kiri) => { tagTeks(c, kiri, P + (reka === 'E' ? 3.2 : 0), y, W * .5, 2.1, 500); if (d.kod) tagTeks(c, d.kod, W - P, y, W * .45, 2.2, 500, 'right', true); };
+  c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); c.fillStyle = '#000'; c.strokeStyle = '#000'; c.textBaseline = 'alphabetic'; const besar = W > 60 ? 1.25 : 1;
+  const lokT = [d.lok, W > 60 && d.kedua ? `RM${tagRM(d.kedua.h)}/${d.kedua.u}` : '', d.tkh].filter(Boolean).join(' · ');
+  if (reka === 'A') { tagTeks(c, d.nama, P, 5.6, W - 2 * P, 4 * besar, 800); tagTeks(c, d.sub, P, 8.8, W - 2 * P, 2.5, 400); tagHargaBesar(c, d, P, 21.5, W - 2 * P, 9.5 * besar); kaki(27.6, lokT); }
+  if (reka === 'B') { c.fillRect(0, 0, W, 10.5); c.fillStyle = '#fff'; tagTeks(c, d.nama, P, 4.9, W - 2 * P, 3.6 * besar, 800); tagTeks(c, d.sub, P, 8.6, W - 2 * P, 2.4, 400); c.fillStyle = '#000';
+    const kn = d.kedua ? Math.min(W * .4, 18) : 0; tagHargaBesar(c, d, P, 21, W - 2 * P - kn - 1, 8 * besar);
+    if (d.kedua) { const t = `RM${tagRM(d.kedua.h)}/${d.kedua.u}`, x = W - P; c.lineWidth = .35; tagTeks(c, 'atau', x, 15.4, kn, 2.2, 500, 'right'); c.font = `800 2.7px ${TAG_F}`; const w = Math.min(kn, c.measureText(t).width + 2); c.strokeRect(x - w, 16.6, w, 4.2); tagTeks(c, t, x - w / 2, 19.7, w - 1, 2.7, 800, 'center'); }
+    kaki(27.8, [d.lok, d.tkh].filter(Boolean).join(' · ')); }
+  if (reka === 'D') { c.lineWidth = .7; c.strokeRect(.35, .35, W - .7, H - .7); c.beginPath(); c.moveTo(W - 11, 0); c.lineTo(W, 0); c.lineTo(W, 11); c.closePath(); c.fill();
+    c.save(); c.translate(W - 4.1, 4.1); c.rotate(Math.PI / 4); c.fillStyle = '#fff'; tagTeks(c, 'PROMO', 0, .8, 9, 2.2, 800, 'center'); c.restore();
+    tagTeks(c, d.nama, P, 5.4, W - 2 * P - 8, 3.6 * besar, 800); tagTeks(c, d.sub, P, 8.6, W - 2 * P - 6, 2.4, 400);
+    if (d.asal) { const t = `JIMAT RM${tagRM(d.asal - d.h).replace(/\.00$/, '')}`; c.font = `800 2.5px ${TAG_F}`; const w = c.measureText(t).width + 2.4; c.beginPath(); c.roundRect(P, 10.2, w, 4, .8); c.fill(); c.fillStyle = '#fff'; tagTeks(c, t, P + 1.2, 13, w, 2.5, 800); c.fillStyle = '#000';
+      const lama = `RM${tagRM(d.asal)}`, wl = tagTeks(c, lama, P, 22.4, 16, 3, 500); c.lineWidth = .3; c.beginPath(); c.moveTo(P, 21.4); c.lineTo(P + wl, 21.4); c.stroke(); tagHargaBesar(c, d, P + wl + 1.6, 22.4, W - 2 * P - wl - 1.6, 7.6 * besar); }
+    else tagHargaBesar(c, d, P, 22.4, W - 2 * P, 8.5 * besar);
+    kaki(27.5, lokT); }
+  if (reka === 'E') { c.fillRect(0, 0, 3.2, H); const x = 3.2 + P, mx = W - x - P; c.lineWidth = .3; c.font = `800 2px ${TAG_F}`; const fw = c.measureText('FARMASI').width + 1.6; c.beginPath(); c.roundRect(W - P - fw, 1.6, fw, 3.2, .6); c.stroke(); tagTeks(c, 'FARMASI', W - P - fw / 2, 3.9, fw, 2, 800, 'center');
+    tagTeks(c, d.nama, x, 5.2, mx - fw - 1, 3.5 * besar, 800); tagTeks(c, d.sub, x, 8.4, mx, 2.3, 400); if (d.aktif) tagTeks(c, 'Bahan aktif: ' + d.aktif, x, 11.2, mx, 2.1, 500);
+    tagHargaBesar(c, d, x, 21.8, mx, 7.8 * besar); kaki(27.6, lokT); } }
+function kanvasTag(d, reka, W, garis) { const k = document.createElement('canvas'), Lb = 72; k.width = Lb * 8; k.height = 30 * 8; const c = k.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, k.width, k.height); c.scale(8, 8); lukisTag(c, d, reka, W);
+  if (garis) { c.setLineDash([1, .8]); c.lineWidth = .2; c.strokeStyle = '#000'; c.beginPath(); c.moveTo(0, 29.8); c.lineTo(Lb, 29.8); c.stroke(); if (W < Lb) { c.beginPath(); c.moveTo(W + .1, 0); c.lineTo(W + .1, 30); c.stroke(); } } return k; }
+function escTag(kv, potong) { const bit = k => { const w = k.width, hh = k.height, px = k.getContext('2d').getImageData(0, 0, w, hh).data, bw = w / 8; let o = '';
+    for (let y = 0; y < hh; y++) for (let b = 0; b < bw; b++) { let v = 0; for (let i = 0; i < 8; i++) { const j = (y * w + b * 8 + i) * 4; if (px[j] * .3 + px[j + 1] * .59 + px[j + 2] * .11 < 150) v |= 128 >> i; } o += String.fromCharCode(v); }
+    return '\x1dv0\x00' + String.fromCharCode(bw & 255, bw >> 8, hh & 255, hh >> 8) + o; };
+  return EP.init + '\x1b3\x00' + kv.map((k, n) => bit(k) + (potong === 'setiap' && n < kv.length - 1 ? '\x1dV\x42\x00' : '')).join('') + '\x1b2' + EP.potong; }
+async function cetakTag(senarai, o) { const kv = senarai.map(([p, as]) => kanvasTag(tagData(p, { harga: o.harga, asal: as }), o.reka, o.saiz, o.potong !== 'setiap')).flatMap(k => Array(o.sal).fill(k));
+  if (guna_rawbt()) hantarRawBT(escTag(kv, o.potong)); else { $('#cetak').innerHTML = kv.map(k => `<img src="${k.toDataURL()}" style="display:block;width:72mm">`).join(''); window.print(); }
+  await DB.commit([...senarai.map(([p]) => ['products', { ...D.products.get(p.id), tagHarga: p.price, tagAt: Date.now() }]), audit('Cetak tag harga', `${kv.length} tag · ${TAG_REKA[o.reka]} · ${o.saiz}mm`)]); }
 function pecahPek(p, n) { const k = pekOf(p).sort((a, b) => b.f - a.f)[0]; if (!k || n < k.f) return `${n} ${p.unit}`; const a = Math.floor(n / k.f), b = n % k.f; return `${a} ${k.u}${b ? ` + ${b} ${p.unit}` : ''}`; }
 const stokTeks = p => p.servis ? 'Servis' : pecahPek(p, baki(p.id));
 function pekDariKod(q) { for (const p of semua('products')) { const k = pekOf(p).find(k => k.barcode && k.barcode === q); if (k) return { p, u: k.u }; } return null; }
@@ -2708,7 +2753,7 @@ const PAPAR = {
     const kpi = (ik, bg, wr, t, v, b) => h`<div><span class="lam" style="background:${bg};color:${wr}">${ikon(ik)}</span><div><span class="sub">${t}</span><b>${v}</b><span class="sub">${b}</span></div></div>`;
     const WK = Object.fromEntries(katInfo().map(k => [k.nama, [k.warna + '1f', k.warna]]));
     const pil = ['Semua', ...katSenarai(), 'Tidak aktif', ...(kos && (nMR || S.pk === MR) ? [MR] : []), ...(kos && semuaP.some(p => !p.cost && !p.servis) ? ['Kos RM0'] : []), ...(semua('batches').some(b => b.expiry === TANPA_LUPUT && b.qty > 0) ? ['Luput belum ditetapkan'] : [])];
-    return h`${kepala('Products', h`<button class="btn" data-a="importProduk">Import CSV</button><button class="btn" data-a="larasHarga">Pelarasan harga</button><button class="btn utama" data-a="borangProduk">Tambah produk</button>`)}
+    return h`${kepala('Products', h`<button class="btn" data-a="importProduk">Import CSV</button><button class="btn" data-a="tagHarga">${ikon('tag')}Cetak tag harga</button><button class="btn" data-a="larasHarga">Pelarasan harga</button><button class="btn utama" data-a="borangProduk">Tambah produk</button>`)}
       <div class="kpi empat-kpi">${kpi('kotak', '#eeecff', '#6c5ce7', 'Produk aktif', aktif.length, `${semuaP.length - aktif.length} tidak aktif`)}${kpi('tag', '#fff1dc', '#d9822b', 'Tanpa lokasi', tanpaLok, 'perlu ditetapkan')}
         ${kpi('amaran', '#fde7f0', '#d63384', 'Stok rendah', rendah, 'bawah paras minimum')}${kpi('tunai', '#e3f8d2', '#3f8a17', kos ? 'Nilai stok (kos)' : 'Nilai stok (jualan)', rm(nilai), 'semua batch')}</div>
       <section class="panel" style="padding:0;overflow:hidden"><div class="row" style="padding:1rem 1.2rem;border-bottom:1px solid var(--garis)">${pilKat(pil, S.pk, 'pkTapis', 'margin:0')}<span class="grow"></span>${kotakCari('Cari produk, bahan aktif, barcode atau lokasi')}</div>
@@ -4152,6 +4197,30 @@ const A = {
       } });
     if (r) { toast(`Kategori ${r} disimpan.`); lukis(); }
   },
+  async tagHarga() {
+    const tapis = S.pk === 'Margin rendah' ? semua('products').filter(mgRendah) : cariProduk(S.q).filter(p => S.pk === 'Semua' || S.pk === 'Tidak aktif' ? true : p.category === S.pk), sen = tapis.filter(p => !p.servis && p.active);
+    const ubah = semua('products').filter(tagUbah), L = [...new Map([...ubah, ...sen].map(p => [p.id, p])).values()].slice(0, 400), o0 = tagPil.get(), ub = new Set(ubah.map(p => p.id));
+    const pl = (n, v, t) => h`<option value="${v}" ${String(o0[n]) === String(v) ? SEL : ''}>${t}</option>`;
+    const ok = await modal({ tajuk: 'Cetak tag harga rak', hantar: 'Cetak', lebar: true,
+      badan: h`<div class="tg-set"><label class="f">Reka bentuk<select name="reka">${Object.entries(TAG_REKA).map(([k, t]) => pl('reka', k, t))}</select></label>
+        <label class="f">Saiz<select name="saiz">${pl('saiz', 50, '50 × 30 mm')}${pl('saiz', 72, '72 × 30 mm (penuh lebar)')}</select></label>
+        <label class="f">Harga utama<select name="harga">${pl('harga', 'besar', 'Bungkusan terbesar')}${pl('harga', 'asas', 'Unit asas')}</select></label>
+        <label class="f">Potong<select name="potong">${pl('potong', 'hujung', 'Sekali di hujung (garis gunting)')}${pl('potong', 'setiap', 'Selepas setiap tag')}</select></label>
+        <label class="f">Salinan<input name="sal" inputmode="numeric" value="${o0.sal}"></label></div>
+        <div class="tg-pra"><canvas id="tgPra" width="576" height="240"></canvas><span class="sub" id="tgPraT"></span></div>
+        <div class="row tg-alat"><button type="button" class="btn kecil" data-tg="semua">Pilih semua</button><button type="button" class="btn kecil" data-tg="kosong">Kosongkan</button>${ubah.length ? h`<button type="button" class="btn kecil" data-tg="ubah">Harga berubah sejak tag terakhir (${ubah.length})</button>` : ''}<span class="grow"></span><input class="tg-cari" placeholder="Tapis senarai…" aria-label="Tapis senarai"></div>
+        <div class="tg-senarai">${L.map(p => { const d = tagData(p, { harga: o0.harga }); return h`<label class="tg-b" data-id="${p.id}" data-c="${`${p.name} ${p.strength || ''} ${p.barcode || ''}`.toLowerCase()}"><input type="checkbox" name="t_${p.id}" ${ub.has(p.id) ? new Raw('checked') : ''}><span class="grow"><b>${p.name}</b> <span class="sub">${p.strength}</span>${ub.has(p.id) ? h` <span class="tag am">RM${tagRM(p.tagHarga)} → RM${tagRM(p.price)}</span>` : ''}</span><span class="sub">RM${tagRM(d.h)}/${d.u}</span><span class="tg-asal terima-kotak" title="Harga asal (promosi)"><i>Asal RM</i><input name="a_${p.id}" inputmode="decimal" value="${p.tagHarga > p.price ? tagRM(p.tagHarga) : ''}" placeholder="-"></span></label>`; })}</div>
+        <p class="sub">Senarai: produk dalam tapisan semasa${ubah.length ? ' + produk yang harganya berubah' : ''}. "Harga asal" hanya dipakai reka bentuk Promosi (harga lama dipotong + JIMAT).</p>`,
+      sedia(f, d) { const btn = $('footer .btn.utama', d), pil = () => L.filter(p => f['t_' + p.id].checked);
+        const kemas = () => { const o = { reka: f.reka.value, saiz: Number(f.saiz.value), harga: f.harga.value }; d.querySelector('.tg-senarai').dataset.reka = o.reka; const P = pil(), p = P[0] || L[0], n = P.length * Math.max(1, Number(f.sal.value) || 1);
+          btn.disabled = !n; btn.textContent = n ? `Cetak ${n} tag` : 'Pilih produk'; if (!p) return; const k = kanvasTag(tagData(p, { harga: o.harga, asal: Math.round(Number(f['a_' + p.id].value) * 100) || 0 }), o.reka, o.saiz, true), c = $('#tgPra', d).getContext('2d'); c.drawImage(k, 0, 0); $('#tgPraT', d).textContent = `Pratonton: ${p.name}`; };
+        f.addEventListener('input', e => { if (e.target.classList.contains('tg-cari')) { const q = e.target.value.toLowerCase(); d.querySelectorAll('.tg-b').forEach(b => b.hidden = q && !b.dataset.c.includes(q)); return; } kemas(); });
+        f.addEventListener('change', kemas);
+        f.addEventListener('click', e => { const b = e.target.closest('[data-tg]'); if (!b) return; d.querySelectorAll('.tg-b').forEach(x => { if (x.hidden) return; f['t_' + x.dataset.id].checked = b.dataset.tg === 'semua' || (b.dataset.tg === 'ubah' && ub.has(x.dataset.id)); }); kemas(); });
+        document.fonts?.ready.then(kemas); kemas(); },
+      buat(f) { const o = { reka: f.reka, saiz: Number(f.saiz), harga: f.harga, potong: f.potong, sal: Math.min(10, Math.max(1, Number(f.sal) || 1)) };
+        const sen = L.filter(p => f['t_' + p.id] === 'on').map(p => [p, Math.round(Number(f['a_' + p.id]) * 100) || 0]); if (!sen.length) throw Error('Pilih sekurang-kurangnya satu produk.'); tagPil.set(o); return { o, sen }; } });
+    if (!ok) return; await cetakTag(ok.sen, ok.o); toast(`${ok.sen.length * ok.o.sal} tag harga dihantar ke pencetak.`); lukis(); },
   async larasHarga() {
     wajib('produk'); const kos = boleh('kos'), ps = semua('products').filter(p => p.active).sort((a, b) => a.name.localeCompare(b.name));
     const BUNDAR = { tiada: x => x, 5: x => Math.round(x / 5) * 5, 10: x => Math.round(x / 10) * 10, 90: x => Math.max(90, Math.round((x - 90) / 100) * 100 + 90) };
