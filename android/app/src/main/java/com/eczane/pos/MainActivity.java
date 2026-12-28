@@ -53,13 +53,17 @@ public class MainActivity extends Activity {
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG);
         utama = buatWebView(this, false);
         setContentView(utama);
-        utama.loadUrl(url());
+        utama.loadUrl(urlUtama());
         dm = (DisplayManager) getSystemService(Context.DISPLAY_SERVICE);
         dm.registerDisplayListener(dengar, ui);
         tunjukPelanggan();
     }
 
     private String url() { return pref.getString("url", BuildConfig.URL_LALAI); }
+
+    /** Aplikasi "Cek" membuka mod Item Check (?mod=cek). */
+    private String urlUtama() { String u = url(); return BuildConfig.MOD.isEmpty() ? u : u.split("[#?]")[0] + "?mod=" + BuildConfig.MOD; }
+    private boolean modCek() { return !BuildConfig.MOD.isEmpty(); }
 
     private String urlPelanggan() {
         String u = url().split("[#?]")[0];
@@ -139,6 +143,7 @@ public class MainActivity extends Activity {
     }
 
     private void tunjukPelanggan() {
+        if (modCek()) return;
         Display d = cariSkrinKedua();
         if (d == null) { if (pelanggan != null) { pelanggan.dismiss(); pelanggan = null; } return; }
         if (pelanggan != null && pelanggan.getDisplay().getDisplayId() == d.getDisplayId()) return;
@@ -173,10 +178,10 @@ public class MainActivity extends Activity {
                 String u = e.getText().toString().trim();
                 if (!u.startsWith("https://")) { Toast.makeText(this, "Alamat mesti bermula dengan https://", Toast.LENGTH_LONG).show(); return; }
                 pref.edit().putString("url", u).apply();
-                utama.loadUrl(u);
+                utama.loadUrl(urlUtama());
                 if (pelanggan != null && pelanggan.web != null) pelanggan.web.loadUrl(urlPelanggan());
             })
-            .setNeutralButton("Lalai", (x, y) -> { pref.edit().remove("url").apply(); utama.loadUrl(url()); })
+            .setNeutralButton("Lalai", (x, y) -> { pref.edit().remove("url").apply(); utama.loadUrl(urlUtama()); })
             .setNegativeButton("Batal", null).show();
     }
 

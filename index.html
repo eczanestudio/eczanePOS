@@ -951,6 +951,13 @@ body.paparan{background:#1d1b4b;color:#fff;margin:0;font-family:inherit;overflow
 .ci-bt h3{margin:0 0 .5rem;font-size:.95rem}.ci-b{display:flex;justify-content:space-between;align-items:center;gap:.8rem;padding:.55rem .75rem;border-radius:12px;background:var(--latar);margin-bottom:.35rem}.ci-b>div{display:grid;min-width:0}.ci-b.am{background:#fff4e2}.ci-b.ba{background:#fdecea}.ci-nota{margin:0;padding:.6rem .8rem;border-radius:12px;background:var(--latar)}
 .ci-grid>*{min-width:0}.ci-cad .sub{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:45%;text-align:right}@media(max-width:900px){.ci-grid{grid-template-columns:minmax(0,1fr)}.ci-kosong{padding:1.4rem 1rem}.ci-kosong ul{display:none}.ci-kiri{display:contents}.ci-imbas{order:1}#ciHasil{order:2}.ci-sej{order:3}}
 @media(max-width:520px){.ci-ls{grid-template-columns:1fr}.ci-stok b{font-size:2rem}}
+/* Mod Cek (potret) */
+.mod-cek .sisi,.mod-cek .tirai,.mod-cek .menu-btn,.mod-cek .cariatas,.mod-cek .atas>.sub,.mod-cek #btnPenuh,.mod-cek .atas [aria-label="Amaran stok"],.mod-cek .kepala{display:none!important}
+.mod-cek .app{grid-template-columns:1fr!important}.mod-cek .atas{padding:.55rem .9rem;gap:.5rem;position:sticky;top:0;z-index:20}
+.cek-jenama{display:flex;align-items:center;gap:.5rem;margin-right:auto;min-width:0}.cek-jenama>span{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#6c5ce7;color:#fff;flex:none}.cek-jenama svg{width:20px;height:20px}.cek-jenama b{font-size:1.05rem;white-space:nowrap}.cek-jenama i{font-style:normal;color:#6c5ce7}
+.mod-cek .siapa>div{display:none}.mod-cek .isi{padding:.8rem .8rem 6.5rem}.mod-cek .ci-grid{grid-template-columns:minmax(0,1fr)!important;gap:.8rem}.mod-cek .ci-kiri{display:contents}.mod-cek .ci-imbas{order:1}.mod-cek #ciHasil{order:2}.mod-cek .ci-sej{order:3}
+.mod-cek .ci-kam{aspect-ratio:4/3}.mod-cek .ci-kam-b .btn{display:none}.mod-cek .ci-kosong ul{display:none}.mod-cek .ci-kosong{padding:1.6rem 1rem}
+.cek-bawah{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:.7rem .9rem calc(.7rem + env(safe-area-inset-bottom));background:linear-gradient(transparent,#f3f4f9 35%)}.cek-bawah .btn{width:100%;min-height:62px;font-size:1.15rem;border-radius:18px;display:flex;justify-content:center;align-items:center;gap:.55rem;box-shadow:0 10px 28px #6c5ce755}.cek-bawah svg{width:24px;height:24px}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -1166,6 +1173,9 @@ async function laksanaImport(A, o) {
 
 /* ---- Peranti kaunter: mod sentuh, pencetak RawBT, laci tunai, skrin pelanggan ----
    Tetapan disimpan per peranti (localStorage), bukan dalam data kedai. */
+/* Mod "Cek": aplikasi eczanePOS Cek (potret, Item Check sahaja). Dibuka dengan ?mod=cek */
+const MOD_CEK = new URLSearchParams(location.search).get('mod') === 'cek';
+if (MOD_CEK) document.documentElement.classList.add('mod-cek');
 const PERANTI = { get: () => ({ sentuh: 'auto', cetak: 'pelayar', lebar: 48, autoCetak: false, laci: true, ...(JSON.parse(localStorage.getItem('ecz-peranti') || '{}')) }), set(o) { localStorage.setItem('ecz-peranti', JSON.stringify({ ...this.get(), ...o })); modSentuh(); } };
 const sentuhAktif = () => { const m = PERANTI.get().sentuh; return m === 'on' || (m === 'auto' && matchMedia('(pointer:coarse)').matches); };
 let _fonKecil = null;
@@ -1827,6 +1837,7 @@ const LAMAN = {
 };
 const inisial = n => n.split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
 function pergi(l) {
+  if (MOD_CEK && l !== 'cekitem') return toast('Fungsi ini ada dalam aplikasi eczanePOS penuh.');
   if (!boleh(LAMAN[l][2])) return; if (l !== 'cekitem') tutupKamera();
   S.laman = l; S.ruang = LAMAN[l][0]; S.q = ''; S.had = {}; lukis(); $('.isi')?.scrollTo(0, 0);
 }
@@ -1839,7 +1850,7 @@ function lukis() {
       <nav aria-label="Menu utama">${Object.entries(KUMPULAN).map(([g, nama]) => { const a = Object.entries(LAMAN).filter(([, v]) => v[0] === g && boleh(v[2])); return a.length ? h`<h3>${nama.toUpperCase()}</h3>${a.map(([k, v]) =>
         h`<button data-a="pergi" data-id="${k}" ${S.laman === k ? new Raw('aria-current="page"') : ''}>${ikon(v[3])}<span>${v[1]}</span>${lencana[k] ? h`<i>${lencana[k]}</i>` : ''}</button>`)}` : ''; })}</nav>
       <div class="akaun"><span class="avatar">${inisial(u.name)}</span><div class="ak-isi" title="${u.name}"><b>${u.name}</b><div class="sub">${PERANAN[u.role]} · Online</div></div><button data-a="keluar" aria-label="Log keluar" title="Log keluar">${ikon('keluar')}</button></div>
-    </div><div class="kolum"><header class="atas"><button class="ikon menu-btn" data-a="menu" aria-label="Menu">${ikon('menu')}</button>
+    </div><div class="kolum"><header class="atas">${MOD_CEK ? h`<span class="cek-jenama"><span>${LOGO}</span><b>eczanePOS <i>Cek</i></b></span>` : ''}<button class="ikon menu-btn" data-a="menu" aria-label="Menu">${ikon('menu')}</button>
       <button class="cariatas" data-a="pergi" data-id="jualan">${ikon('cari')}<span>Cari ubat atau barcode</span><kbd>F2</kbd></button><span class="grow"></span>
       ${AWAN.cfg?.on ? h`<button class="aw-st ${AWAN.status}${AWAN.tunggu ? ' tg' : ''}" id="awSt" data-a="pergi" data-id="tetapan" title="Sync awan">${chipAwan()}</button>` : ''}<span class="sub">${tunjukTkh(tkh())}</span>${bolehPenuh() ? h`<button class="ikon" id="btnPenuh" data-a="skrinPenuh" aria-label="Skrin penuh" title="Skrin penuh (F11)">${ikonPenuh()}</button>` : ''}<button class="ikon" data-a="pergi" data-id="${boleh('luput') ? 'luput' : 'stok'}" aria-label="Amaran stok">${ikon('loceng')}</button>
       <button type="button" class="siapa" data-a="profil" aria-haspopup="dialog" aria-label="Profil pengguna"><span class="avatar">${inisial(u.name)}</span><div><b>${u.name}</b><div class="sub">${peranan}</div></div></button></header>
@@ -1960,7 +1971,7 @@ async function bukaKamera() {
     v.srcObject = KAM.strim; await v.play();
     if ('BarcodeDetector' in window) { try { const f = await BarcodeDetector.getSupportedFormats(); KAM.pengesan = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'itf', 'qr_code'].filter(x => f.includes(x)) }); } catch { KAM.pengesan = null; } }
     if (!KAM.pengesan) { st.textContent = 'Memuatkan pengimbas…'; const Z = await muatZX(), hint = new Map(); hint.set(Z.DecodeHintType.POSSIBLE_FORMATS, [Z.BarcodeFormat.EAN_13, Z.BarcodeFormat.EAN_8, Z.BarcodeFormat.UPC_A, Z.BarcodeFormat.UPC_E, Z.BarcodeFormat.CODE_128, Z.BarcodeFormat.CODE_39, Z.BarcodeFormat.ITF, Z.BarcodeFormat.QR_CODE]); hint.set(Z.DecodeHintType.TRY_HARDER, true); KAM.zx = new Z.MultiFormatReader(); KAM.zx.setHints(hint); }
-    st.textContent = 'Halakan kamera ke barcode'; const kanvas = document.createElement('canvas'), cx = kanvas.getContext('2d', { willReadFrequently: true }); const id = ++KAM.gelung;
+    st.textContent = 'Halakan kamera ke barcode'; cekLabel(); const kanvas = document.createElement('canvas'), cx = kanvas.getContext('2d', { willReadFrequently: true }); const id = ++KAM.gelung;
     const imbas = async () => { if (id !== KAM.gelung || !KAM.strim) return; let kod = null;
       try { if (v.readyState >= 2) {
         if (KAM.pengesan) { const r = await KAM.pengesan.detect(v); kod = r[0]?.rawValue; }
@@ -1971,8 +1982,9 @@ async function bukaKamera() {
     imbas();
   } catch (e) { tutupKamera(); toast(e.name === 'NotAllowedError' ? 'Akses kamera ditolak. Benarkan kamera untuk laman ini dalam tetapan pelayar.' : e.name === 'NotFoundError' ? 'Tiada kamera pada peranti ini.' : e.message, true); }
 }
-function tutupKamera() { KAM.gelung++; KAM.strim?.getTracks().forEach(t => t.stop()); KAM.strim = null; const w = $('#ciKam'); if (w) w.hidden = true; }
-document.addEventListener('visibilitychange', () => { if (document.hidden && KAM.strim) tutupKamera(); });
+function tutupKamera() { KAM.gelung++; KAM.strim?.getTracks().forEach(t => t.stop()); KAM.strim = null; const w = $('#ciKam'); if (w) w.hidden = true; cekLabel(); }
+function cekLabel() { const b = document.getElementById('cekBtn'); if (b) b.innerHTML = `${ikon('cari')}${KAM.strim ? 'Tutup kamera' : 'Imbas barcode'}`; }
+document.addEventListener('visibilitychange', () => { if (document.hidden && KAM.strim) { tutupKamera(); KAM.sambungSemula = MOD_CEK; } else if (!document.hidden && KAM.sambungSemula && S.user && S.laman === 'cekitem') { KAM.sambungSemula = false; bukaKamera(); } });
 document.addEventListener('keydown', e => { const t = e.target; if (t.id === 'ciQ' && e.key === 'Enter') { e.preventDefault(); const q = t.value; S.ciQ = ''; t.value = ''; ciCari(q, true); } });
 document.addEventListener('input', e => { const t = e.target;
   if (t.id === 'ciQ') { S.ciQ = t.value; const q = t.value.trim(); clearTimeout(KAM.tq); if (/^\d+$/.test(q)) return; KAM.tq = setTimeout(() => { if (q.length >= 2) ciCari(q); else { const c = $('#ciCadang'); if (c) c.innerHTML = ''; } }, 180); }
@@ -1981,7 +1993,7 @@ document.addEventListener('input', e => { const t = e.target;
 function lukisLogin() {
   const t = tetapan(), us = semua('users').filter(u => u.active), maks = us.some(u => (u.pinLen || 6) > 4) ? 6 : 4;
   let pin = '', sibuk = false;
-  $('#root').innerHTML = h`<div class="masuk"><div class="masuk-isi"><div class="splash-logo kecil">${LOGO}</div><h1>eczanePOS</h1><p class="sub">${t.nama} · Masukkan PIN 4 digit</p>
+  $('#root').innerHTML = h`<div class="masuk"><div class="masuk-isi"><div class="splash-logo kecil">${LOGO}</div><h1>eczanePOS${MOD_CEK ? h` <span style="color:#d4f53c">Cek</span>` : ''}</h1><p class="sub">${t.nama} · Masukkan PIN 4 digit</p>
     <div class="titik-pin" aria-hidden="true">${Array.from({ length: 4 }, () => h`<i></i>`)}</div><p id="lr" role="alert" aria-live="assertive"></p>
     <div class="numpad" role="group" aria-label="Papan nombor PIN">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => h`<button type="button" data-n="${n}">${n}</button>`)}<button type="button" data-n="c" aria-label="Kosongkan">C</button><button type="button" data-n="0">0</button><button type="button" data-n="x" aria-label="Padam satu digit">⌫</button></div>${!AWAN.cfg?.on ? h`<button type="button" class="btn masuk-awan" id="ambilAwan">${ikon('gerak')}Peranti baharu? Ambil data dari awan</button>` : ''}</div></div>`;
   $('#ambilAwan')?.addEventListener('click', ambilDariAwan);
@@ -1996,7 +2008,7 @@ function lukisLogin() {
       const u = await cariPin(pin);
       if (!u) { if (pin.length < maks) return; if (++c.n >= 5) { c.n = 0; c.sampai = Date.now() + 30000; } return salah('PIN salah. Cuba lagi.'); }
       c.n = 0; S.user = u; await DB.commit([audit('Log masuk', '')]);
-      pergi(u.role === 'staf' ? 'jualan' : 'dashboard');
+      if (MOD_CEK) { pergi('cekitem'); setTimeout(() => S.laman === 'cekitem' && !KAM.strim && bukaKamera(), 300); } else pergi(u.role === 'staf' ? 'jualan' : 'dashboard');
     } catch (x) { S.user = null; salah(x.message); } finally { sibuk = false; }
   }
   const tekan = k => {
@@ -2093,7 +2105,7 @@ const PAPAR = {
           <div id="ciKam" class="ci-kam" ${KAM.strim ? '' : new Raw('hidden')}><video id="ciVid" playsinline muted></video><div class="ci-bingkai"><i></i></div><div class="ci-kam-b"><span id="ciKamSt" class="sub">Halakan kamera ke barcode</span><button type="button" class="btn kecil" data-a="ciTutupKamera">Tutup kamera</button></div></div>
           <div id="ciCadang"></div></section>
         ${sej.length ? h`<section class="panel ci-sej"><div class="row"><h2 style="margin:0;font-size:1rem" class="grow">Imbasan terkini</h2><button class="btn kecil" data-a="ciKosong">Kosongkan</button></div>${sej.map(x => h`<button class="ci-sb ${x.id === S.ci ? 'aktif' : ''}" data-a="ciPilih" data-id="${x.id}"><b>${x.name} <span class="sub">${x.strength || ''}</span></b><span class="tag ${baki(x.id) ? (x.min > 0 && baki(x.id) <= x.min ? 'am' : 'ok') : 'ba'}">${stokTeks(x)}</span></button>`)}</section>` : ''}
-      </div><div id="ciHasil">${S.ciTiada ? kadTiada(S.ciTiada) : p ? kadItem(p) : h`<section class="panel ci-kosong"><span class="lam">${ikon('cari')}</span><h3>Imbas atau cari produk</h3><p class="sub">Maklumat stok, lokasi rak, batch dan tarikh luput akan dipaparkan di sini.</p><ul class="sub"><li>Pengimbas USB / Bluetooth: terus imbas</li><li>Telefon: tekan <b>Imbas dengan kamera</b></li></ul></section>`}</div></div>`;
+      </div>${MOD_CEK ? h`<div class="cek-bawah"><button class="btn utama" data-a="ciKamera" id="cekBtn">${ikon('cari')}${KAM.strim ? 'Tutup kamera' : 'Imbas barcode'}</button></div>` : ''}<div id="ciHasil">${S.ciTiada ? kadTiada(S.ciTiada) : p ? kadItem(p) : h`<section class="panel ci-kosong"><span class="lam">${ikon('cari')}</span><h3>Imbas atau cari produk</h3><p class="sub">Maklumat stok, lokasi rak, batch dan tarikh luput akan dipaparkan di sini.</p><ul class="sub"><li>Pengimbas USB / Bluetooth: terus imbas</li><li>Telefon: tekan <b>Imbas dengan kamera</b></li></ul></section>`}</div></div>`;
   },
   stok() {
     S.sc ||= 'semua';
