@@ -909,6 +909,13 @@ dialog:has(.tq-kepala) .badan{gap:.75rem}.tq-sebab{display:grid;grid-template-co
 @media(max-width:600px){.im-op{grid-template-columns:1fr}.im-kpi{grid-template-columns:1fr 1fr}}
 .pil-kat{flex-wrap:wrap;align-items:center}.pil-kat select{border:0;background:transparent;font:inherit;font-size:.88rem;color:var(--sub,#646a82);padding:.45rem .6rem;border-radius:10px;max-width:220px;cursor:pointer}.pil-kat select.on{background:#fff;color:var(--teks,#1d1b4b);font-weight:600;box-shadow:0 1px 3px #0001}
 #imA,.im-kpi>div,.im-isu .grow,.im-fail .grow,.im-op>*{min-width:0}.im-fail .grow b{overflow-wrap:anywhere}.im-jad{max-width:100%}
+.mt-jalur{display:flex;align-items:center;gap:.55rem;margin-top:.5rem;padding:.45rem .6rem;border-radius:10px;background:#f6fbe3;font-size:.82rem}.mt-jalur .grow{min-width:0}.mt-th{font-size:.68rem;font-weight:700;padding:.15rem .45rem;border-radius:6px;background:#1d1b4b;color:#fff}.mt-jalur.silver .mt-th{background:#8a8fa3}.mt-jalur.gold .mt-th{background:#c9a227}.mt-btn{background:#d4f53c;border-color:#c8f03c}
+.mt-tb{color:#5d7a00}.mt-kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;margin:.5rem 0 .8rem}.mt-kpi>div{display:grid;padding:.7rem .8rem;border-radius:12px;background:var(--latar);min-width:0}.mt-kpi b{font-size:1.2rem}
+.mt-tahap{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}.mt-tahap>div{display:grid;gap:.4rem;padding:.7rem;border:1px solid var(--garis);border-radius:12px}.mt-kat{display:grid;grid-template-columns:1fr 1fr;gap:.2rem .6rem;max-height:220px;overflow:auto}
+.mt-tebus{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-bottom:.7rem}.mt-tebus>div{display:grid;padding:.7rem .8rem;border-radius:12px;background:var(--latar)}.mt-tebus b{font-size:1.15rem}
+.pl-mata{display:inline-flex;align-items:center;gap:.25rem;margin-top:.2rem;border:0;background:#f3fbd2;color:#5d7a00;font:inherit;font-size:.72rem;font-weight:600;padding:.12rem .45rem;border-radius:6px;cursor:pointer}.pl-mata svg{width:12px;height:12px}
+.rs-mata{border:1px dashed #000;padding:.25rem .35rem;margin:.35rem 0}.rs-mb{font-weight:700}
+@media(max-width:600px){.mt-kpi,.mt-tahap,.mt-kat,.mt-tebus{grid-template-columns:1fr}}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -1016,14 +1023,14 @@ const KAT_IKON = ['kotak', 'perisai', 'orang', 'gear', 'tag', 'troli', 'kalendar
    Untuk tukar kepada backend, ganti objek DB sahaja. commit() mesti
    kekal atomik: semua operasi berjaya, atau tiada satu pun.
    ============================================================ */
-const JADUAL = ['products', 'batches', 'sales', 'customers', 'users', 'shifts', 'movements', 'audit', 'held', 'settings', 'suppliers', 'purchases', 'expenses', 'docs', 'vault'];
+const JADUAL = ['products', 'batches', 'sales', 'customers', 'users', 'shifts', 'movements', 'audit', 'held', 'settings', 'suppliers', 'purchases', 'expenses', 'docs', 'vault', 'mata'];
 const D = Object.fromEntries(JADUAL.map(t => [t, new Map()]));
 const DB = {
   db: null,
   siaran: new BroadcastChannel('eczanepos'), ver: 0,
   open() {
     return new Promise((ok, no) => {
-      const r = indexedDB.open('eczanepos', 5);
+      const r = indexedDB.open('eczanepos', 6);
       r.onupgradeneeded = () => JADUAL.forEach(t => r.result.objectStoreNames.contains(t) || r.result.createObjectStore(t, { keyPath: 'id' }));
       r.onsuccess = () => { this.db = r.result; ok(); };
       r.onerror = () => no(r.error);
@@ -1120,6 +1127,36 @@ async function laksanaImport(A, o) {
   ops.push(audit('Import produk', `${baruN} baharu, ${kemasN} dikemas kini, ${bt} batch stok pembukaan, ${baru.length} kategori baharu`));
   await DB.commit(ops); return { baruN, kemasN, bt, katN: baru.length };
 }
+
+/* ---- Mata ganjaran ----
+   Lejar dalam jadual 'mata': { id, at, customerId, jenis, mata (+/-), ref, by }.
+   Baki dikira FIFO: setiap lot positif luput selepas N bulan; tebusan guna lot tertua dahulu. */
+const MATA0 = { on: false, kadar: 1, nilai: 100, minTebus: 500, maxPct: 50, luputBulan: 12, bonusDaftar: 200, kecuali: ['POISON B', 'POISON C'], silver: 50000, gold: 150000, xSilver: 1.5, xGold: 2 };
+const mataCfg = () => ({ ...MATA0, ...(tetapan()?.mata || {}) });
+const MJ = { dapat: 'Diperoleh', tebus: 'Ditebus', bonus: 'Bonus', pindah: 'Pindahan Loyverse', laras: 'Pelarasan', batal: 'Batal / refund' };
+const mataRM = m => Math.floor(m / mataCfg().nilai * 100);
+const tambahBulan = (t, n) => { const d = new Date(t); d.setMonth(d.getMonth() + n); return d.getTime(); };
+let _mIdx = null, _mVer = -1;
+const mataLejar = cid => { if (_mVer !== DB.ver || !_mIdx) { _mIdx = new Map(); for (const e of D.mata.values()) (_mIdx.get(e.customerId) || _mIdx.set(e.customerId, []).get(e.customerId)).push(e); for (const l of _mIdx.values()) l.sort((a, b) => a.at - b.at); _mVer = DB.ver; } return _mIdx.get(cid) || []; };
+function mataInfo(cid, pada = Date.now()) {
+  const L = mataLejar(cid), bln = mataCfg().luputBulan, lot = []; let luput = 0;
+  const buang = t => { while (lot.length && lot[0].luput < t) luput += lot.shift().m; };
+  for (const e of L) { if (e.at > pada) break; buang(e.at);
+    if (e.mata > 0) lot.push({ m: e.mata, luput: tambahBulan(e.at, bln) }); else { let x = -e.mata; while (x > 0 && lot.length) { const q = Math.min(x, lot[0].m); lot[0].m -= q; x -= q; if (!lot[0].m) lot.shift(); } } }
+  buang(pada); const baki = jumlah(lot, l => l.m), dekat = lot.filter(l => l.luput - pada < 30 * 864e5);
+  return { baki, luput, L, akanLuput: jumlah(dekat, l => l.m), tarikhLuput: lot[0]?.luput || 0 };
+}
+function tahapMata(cid) {
+  const c = mataCfg(), dari = Date.now() - 365 * 864e5, cu = D.customers.get(cid);
+  let b = jumlah(semua('sales').filter(x => x.customerId === cid && x.at >= dari), x => x.total - jumlah(x.refunds, r => r.amount));
+  if (cu?.lv?.akhir >= dari) b += cu.lv.jum;
+  return b >= c.gold ? ['Gold', c.xGold, b] : b >= c.silver ? ['Silver', c.xSilver, b] : ['Ahli', 1, b];
+}
+const layakMata = (pid, i) => { const p = D.products.get(pid), c = mataCfg(); return p && !p.servis && !p.hargaBuka && !i?.servis && !c.kecuali.includes(p.category); };
+/* Had tebusan untuk troli: baki, minimum dan peratus maksimum bil */
+function hadTebus(t, subLepasDiskaun) { const c = mataCfg(); if (!c.on || !t.customerId) return 0; const baki = mataInfo(t.customerId).baki, maxRM = Math.floor(subLepasDiskaun * c.maxPct / 100);
+  return Math.min(baki, Math.floor(maxRM * c.nilai / 100)); }
+const entriMata = (cid, jenis, mata, ref = '', at = Date.now()) => ['mata', { id: uid(), at, customerId: cid, jenis, mata: Math.round(mata), ref, by: S.user?.name || '' }];
 
 /* ---- Import pelanggan dari CSV (Loyverse atau format umum) ---- */
 const telMY = p => { let d = String(p || '').replace(/\D/g, ''); if (d.startsWith('60')) d = '0' + d.slice(2); else if (d && !d.startsWith('0')) d = '0' + d;
@@ -1218,6 +1255,23 @@ function bacaCfg(teks) { const m = teks.match(/\{[\s\S]*\}/); if (!m) throw Erro
   for (const k of ['apiKey', 'authDomain', 'projectId', 'appId']) if (!c[k]) throw Error(`firebaseConfig tiada "${k}".`); return c; }
 function peraturanAwan() { const e = AWAN.user?.email || 'emel@kedai.com';
   return `rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    match /kedai/{kedai}/{jadual}/{id} {\n      allow read, write: if request.auth != null\n        && request.auth.token.email in ['${e}'];\n    }\n  }\n}`; }
+function bakiSemuaMata() { const ids = new Set(semua('mata').map(e => e.customerId)), m = new Map(); for (const id of ids) m.set(id, mataInfo(id).baki); return m; }
+function panelMata() {
+  const c = mataCfg(), ms = semua('mata'), B = c.on ? bakiSemuaMata() : new Map(), liab = jumlah([...B.values()], v => v), bln = tkh().slice(0, 7), ini = ms.filter(e => tkh(e.at).startsWith(bln));
+  const lv = semua('customers').filter(x => x.lv?.mata > 0), dahPindah = new Set(ms.filter(e => e.jenis === 'pindah').map(e => e.customerId)), blm = lv.filter(x => !dahPindah.has(x.id));
+  const kat = katSenarai(), kad = (ik, bg, wr) => h`<span class="lam" style="display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:${bg};color:${wr}">${ikon(ik)}</span>`;
+  return h`<section class="panel" id="mtPanel" style="margin:0"><div class="row" style="flex-wrap:nowrap;margin-bottom:.3rem">${kad('tag', '#f3fbd2', '#5d7a00')}<div class="grow"><h2 style="margin:0">Mata ganjaran</h2><span class="sub">${c.on ? `Aktif · RM1 = ${c.kadar} mata · ${c.nilai} mata = RM1` : 'Belum diaktifkan'}</span></div></div>
+    ${c.on ? h`<div class="mt-kpi"><div><span class="sub">Liabiliti</span><b>${rm(mataRM(liab))}</b><span class="sub">${liab.toLocaleString('ms-MY')} mata belum ditebus</span></div><div><span class="sub">Bulan ini</span><b>+${jumlah(ini.filter(e => e.mata > 0 && e.jenis !== 'pindah'), e => e.mata).toLocaleString('ms-MY')}</b><span class="sub">${Math.abs(jumlah(ini.filter(e => e.jenis === 'tebus'), e => e.mata)).toLocaleString('ms-MY')} ditebus</span></div><div><span class="sub">Ahli ada mata</span><b>${[...B.values()].filter(v => v > 0).length.toLocaleString('ms-MY')}</b><span class="sub">pelanggan</span></div></div>` : ''}
+    <form id="fmata" style="display:grid;gap:.7rem">
+      <label class="rf-togol"><input type="checkbox" name="on" ${c.on ? new Raw('checked') : ''}><span><b>Aktifkan mata ganjaran</b><span class="sub">Pelanggan berdaftar mengumpul mata pada setiap jualan.</span></span></label>
+      <div class="duo"><label class="f">Mata bagi setiap RM1<input name="kadar" inputmode="decimal" value="${c.kadar}"></label><label class="f">Mata bersamaan RM1 diskaun<input name="nilai" inputmode="numeric" value="${c.nilai}"></label></div>
+      <div class="duo"><label class="f">Minimum tebusan (mata)<input name="minTebus" inputmode="numeric" value="${c.minTebus}"></label><label class="f">Tebusan maksimum (% bil)<input name="maxPct" inputmode="numeric" value="${c.maxPct}"></label></div>
+      <div class="duo"><label class="f">Mata luput selepas (bulan)<input name="luputBulan" inputmode="numeric" value="${c.luputBulan}"></label><label class="f">Bonus ahli baharu (mata)<input name="bonusDaftar" inputmode="numeric" value="${c.bonusDaftar}"></label></div>
+      <div class="mt-tahap"><div><b>Silver</b><label class="f">Belanja setahun (RM)<input name="silver" inputmode="decimal" value="${c.silver / 100}"></label><label class="f">Gandaan<input name="xSilver" inputmode="decimal" value="${c.xSilver}"></label></div><div><b>Gold</b><label class="f">Belanja setahun (RM)<input name="gold" inputmode="decimal" value="${c.gold / 100}"></label><label class="f">Gandaan<input name="xGold" inputmode="decimal" value="${c.xGold}"></label></div></div>
+      <details class="dp-den"><summary>${ikon('perisai')}Kategori tidak layak mata (${c.kecuali.filter(k => kat.includes(k)).length})</summary><p class="sub" style="font-size:.8rem">Produk servis dan harga terbuka sentiasa tidak layak. Ubat preskripsi disyorkan dikecualikan.</p><div class="mt-kat">${kat.map(k => h`<label class="pe-cek"><input type="checkbox" name="kc" value="${k}" ${c.kecuali.includes(k) ? new Raw('checked') : ''}><span>${k}</span></label>`)}</div></details>
+      <div class="row" style="justify-content:flex-end;gap:.5rem">${blm.length ? h`<button type="button" class="btn" data-a="pindahMataLV">Pindah baki Loyverse (${blm.length.toLocaleString('ms-MY')} ahli)</button>` : ''}<button type="button" class="btn utama" data-a="simpanMata">Simpan tetapan mata</button></div></form></section>`;
+}
+
 function panelAwan() {
   const a = AWAN, c = a.cfg, on = c?.on, st = a.status, ms = a.akhir ? tunjukMasa(a.akhir) : 'belum pernah';
   const kad = (ik, n, sub, k) => h`<div class="row" style="flex-wrap:nowrap;margin-bottom:.3rem"><span class="lam" style="display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:${k[0]};color:${k[1]}">${ikon(ik)}</span><div><h2 style="margin:0">${n}</h2><span class="sub">${sub}</span></div></div>`;
@@ -1378,8 +1432,9 @@ const syifBuka = () => semua('shifts').find(s => !s.closedAt);
 function kira(t = S.troli) {
   const subtotal = jumlah(t.items, i => hargaI(i) * i.qty);
   const d = t.diskaun;
-  const diskaun = !d ? 0 : Math.min(subtotal, d.jenis === '%' ? Math.round(subtotal * d.nilai / 100) : d.nilai);
-  return { subtotal, diskaun, total: subtotal - diskaun, peratus: subtotal ? diskaun / subtotal * 100 : 0 };
+  const dm = !d ? 0 : Math.min(subtotal, d.jenis === '%' ? Math.round(subtotal * d.nilai / 100) : d.nilai);
+  const tm = t.tebus ? Math.min(t.tebus, hadTebus(t, subtotal - dm)) : 0, tebusRM = tm ? mataRM(tm) : 0, diskaun = dm + tebusRM;
+  return { subtotal, diskaun, diskaunManual: dm, tebus: tm, tebusRM, total: subtotal - diskaun, peratus: subtotal ? dm / subtotal * 100 : 0 };
 }
 /* Padanan alahan: ikut bahan aktif atau kumpulan alahan yang direkod pada produk */
 function konflikAlahan(p, c) {
@@ -1430,6 +1485,10 @@ async function simpanRefund(sale, { qtys, kaedah, restock, sebab, isVoid, pelulu
     }
   });
   s.refunds.push({ id: uid(), at: Date.now(), shiftId: syif.id, lines, amount, method: kaedah, restock, cost, void: !!isVoid, reason: sebab, by: S.user.name, approvedBy: pelulus.name });
+  if (s.mata && s.customerId) { const bersih = s.total - jumlah(s.refunds.slice(0, -1), y => y.amount), fr = isVoid || !bersih ? 1 : Math.min(1, amount / bersih), sudah = s.mata.balik || { dapat: 0, tebus: 0 };
+    const tolak = Math.round((s.mata.dapat - sudah.dapat) * fr), pulang = Math.round((s.mata.tebus - sudah.tebus) * fr);
+    if (tolak) ops.push(entriMata(s.customerId, 'batal', -tolak, `${s.no} ${isVoid ? 'batal' : 'refund'}`)); if (pulang) ops.push(entriMata(s.customerId, 'batal', pulang, `${s.no} pulang tebusan`));
+    s.mata.balik = { dapat: sudah.dapat + tolak, tebus: sudah.tebus + pulang }; }
   await DB.commit([...ops, ...Object.values(batch).map(b => ['batches', b]), ['sales', s],
     audit(isVoid ? 'Batal jualan' : 'Refund', `${s.no}, ${rm(amount)} (${KAEDAH[kaedah]}). ${sebab}`, pelulus)]);
   return amount;
@@ -1917,6 +1976,7 @@ const PAPAR = {
     for (const x of jual) if (x.customerId) { const o = st[x.customerId] ??= { bil: 0, jum: 0, akhir: 0, inv: 0, hutang: 0, lewat: 0, bln: 0 }; o.bil++; o.jum += x.total; o.akhir = Math.max(o.akhir, x.at); if (tkh(x.at).startsWith(bulan)) o.bln += x.total; }
     for (const d of semua('docs')) if (d.jenis === 'inv' && d.customerId && d.status !== 'batal') { const o = st[d.customerId] ??= { bil: 0, jum: 0, akhir: 0, inv: 0, hutang: 0, lewat: 0, bln: 0 }; o.inv++; o.jum += d.total; o.akhir = Math.max(o.akhir, d.at); o.hutang += dokBaki(d); if (dokStatus(d) === 'lewat') o.lewat += dokBaki(d); }
     for (const c of semua('customers')) if (c.lv) { const o = st[c.id] ??= { bil: 0, jum: 0, akhir: 0, inv: 0, hutang: 0, lewat: 0, bln: 0 }; o.bil += c.lv.bil; o.jum += c.lv.jum; o.akhir = Math.max(o.akhir, c.lv.akhir || 0); o.lv = c.lv; }
+    const MON = mataCfg().on, MB = MON ? bakiSemuaMata() : null;
     const semuaC = semua('customers'), alah = semuaC.filter(c => c.allergies.length), hutangC = semuaC.filter(c => st[c.id]?.hutang > 0), jumHutang = jumlah(hutangC, c => st[c.id].hutang), jumLewat = jumlah(hutangC, c => st[c.id].lewat);
     const aktifBulan = semuaC.filter(c => st[c.id]?.akhir && tkh(st[c.id].akhir).startsWith(bulan)).length, baruBulan = semuaC.filter(c => c.at && tkh(c.at).startsWith(bulan)).length;
     const berdaftar = jual.filter(x => tkh(x.at).startsWith(bulan)), pctD = berdaftar.length ? berdaftar.filter(x => x.customerId).length / berdaftar.length * 100 : 0;
@@ -1938,7 +1998,7 @@ const PAPAR = {
       ${a.length ? h`<div class="dk-skrol"><table class="tx dk-jadual pl-jadual"><thead><tr><th>Pelanggan</th><th>Alahan & nota</th><th class="r">Jumlah belian</th><th class="r">Tertunggak</th><th>Terakhir</th><th></th></tr></thead><tbody>${a.slice(0, hadBaris()).map(c => { const o = st[c.id], [sg, sk] = seg(c); return h`<tr class="dk-baris" data-a="sejarahPelanggan" data-id="${c.id}">
         <td data-l="Pelanggan"><div class="row" style="flex-wrap:nowrap;gap:.65rem"><span class="avatar" style="width:38px;height:38px;font-size:.82rem;background:${AV[[...c.name].reduce((n, ch) => n + ch.charCodeAt(0), 0) % AV.length]}">${inisial(c.name)}</span><div style="min-width:0"><div class="row pl-nm"><b>${serlah(c.name)}</b><span class="tag pl-seg ${sk}">${sg}</span></div>${c.company ? h`<span class="sub pl-syk">${ikon('pembekal')}${serlah(c.company)}</span>` : ''}<span class="sub" style="display:block;white-space:nowrap">${serlah(c.phone) || 'Tiada telefon'}</span></div></div></td>
         <td data-l="Alahan">${c.allergies.length ? c.allergies.map(x => h`<span class="tag ba">${serlah(x)}</span> `) : c.nkda ? h`<span class="tag ok">Tiada alahan (NKDA)</span>` : h`<span class="tag">Belum disemak</span>`}${c.note ? h`<span class="sub pl-nota">${c.note}</span>` : ''}</td>
-        <td data-l="Jumlah belian" class="r"><b>${rm(o?.jum || 0)}</b><span class="sub pl-sub">${o?.bil || 0} bil${o?.inv ? ` · ${o.inv} invois` : ''}${o?.lv ? ` · termasuk Loyverse` : ''}</span>${o?.lv?.mata ? h`<span class="sub pl-sub">${o.lv.mata.toFixed(2)} mata</span>` : ''}${o?.bln ? h`<span class="sub pl-sub">${rm(o.bln)} bulan ini</span>` : ''}</td>
+        <td data-l="Jumlah belian" class="r"><b>${rm(o?.jum || 0)}</b><span class="sub pl-sub">${o?.bil || 0} bil${o?.inv ? ` · ${o.inv} invois` : ''}${o?.lv ? ` · termasuk Loyverse` : ''}</span>${MON ? h`<button type="button" class="pl-mata" data-a="mataPelanggan" data-id="${c.id}">${ikon('tag')}${(MB.get(c.id) || 0).toLocaleString('ms-MY')} mata</button>` : o?.lv?.mata ? h`<span class="sub pl-sub">${o.lv.mata.toFixed(2)} mata Loyverse</span>` : ''}${o?.bln ? h`<span class="sub pl-sub">${rm(o.bln)} bulan ini</span>` : ''}</td>
         <td data-l="Tertunggak" class="r">${o?.hutang ? h`<b class="${o.lewat ? 'dk-merah' : ''}">${rm(o.hutang)}</b>${o.lewat ? h`<span class="sub" style="display:block">${rm(o.lewat)} lewat</span>` : ''}${c.hadKredit ? h`<span class="py-pbar pl-kbar"><i style="width:${Math.min(100, o.hutang / c.hadKredit * 100)}%;${o.hutang > c.hadKredit ? 'background:var(--bahaya)' : ''}"></i></span>` : ''}` : h`<span class="sub">-</span>`}</td>
         <td data-l="Lawatan terakhir" class="sub" style="white-space:nowrap">${o?.akhir ? h`${lalu(o.akhir)}<span style="display:block;font-size:.72rem">${tunjukTkh(tkh(o.akhir))}</span>` : '-'}</td>
         <td class="akt">${o?.hutang ? h`<button class="btn kecil pl-ik" data-a="penyata" data-id="${c.id}" title="Penyata" aria-label="Penyata ${c.name}">${ikon('laporan')}</button>` : ''}<button class="btn kecil pl-ik" data-a="borangPelanggan" data-id="${c.id}" title="Edit" aria-label="Edit ${c.name}">${ikon('gear')}</button></td></tr>`; })}</tbody></table></div>`
@@ -2156,7 +2216,7 @@ const PAPAR = {
           <p class="sub" style="margin:.3rem 0 .8rem">${AWAN.aktif ? 'Data juga disegerak ke Firestore, tetapi backup fail masih disyorkan.' : 'Data hanya disimpan dalam browser komputer ini.'} Fail backup tidak disulitkan, jadi simpan di tempat selamat.</p>
           ${(hariB == null || hariB > 7) && h`<div class="nota" style="margin-bottom:.8rem">${hariB == null ? 'Buat backup pertama sekarang.' : `Backup terakhir ${hariB} hari lalu.`}</div>`}
           <div class="row"><button class="btn utama" data-a="backup">Muat turun backup</button><button class="btn" data-a="pulih">Pulihkan backup</button></div></section>
-        ${boleh('lulus') ? panelAwan() : ''}
+        ${boleh('lulus') ? panelMata() : ''}${boleh('lulus') ? panelAwan() : ''}
         <section class="panel bahaya-zon" style="margin:0">${tajuk('amaran', '#fde7e4', '#b3261e', 'Zon bahaya', 'Tindakan ini tidak boleh dibatalkan.')}<p class="sub" style="margin:.3rem 0 .8rem">Padam semua data ${t.demo ? 'contoh ' : ''}dan cipta akaun owner baharu.</p><button class="btn bahaya" data-a="reset">Padam semua data</button></section></div></div>`;
   }
 };
@@ -2172,6 +2232,8 @@ function lukisGrid() {
     : h`<div class="kosong" style="grid-column:1/-1">Tiada produk sepadan dengan carian ini. Cuba nama bahan aktif.</div>`;
 }
 const simpanTroli = () => sessionStorage.setItem('troli', JSON.stringify(S.troli));
+function jalurMata(c, k) { const m = mataCfg(); if (!m.on) return ''; const mi = mataInfo(c.id), [th] = tahapMata(c.id), boleh = mi.baki >= m.minTebus && S.troli.items.length;
+  return h`<div class="mt-jalur ${th.toLowerCase()}"><span class="mt-th">${th}</span><span class="grow"><b>${mi.baki.toLocaleString('ms-MY')} mata</b> <span class="sub">= ${rm(mataRM(mi.baki))}${mi.akanLuput ? ` · ${mi.akanLuput} luput tak lama lagi` : ''}</span></span>${k.tebus ? h`<button class="btn kecil" data-a="tebusMata">Ubah</button>` : boleh ? h`<button class="btn kecil mt-btn" data-a="tebusMata">Tebus</button>` : h`<span class="sub" style="font-size:.72rem">min ${m.minTebus}</span>`}</div>`; }
 function lukisTroli() {
   simpanTroli();
   const el = $('#troli'); if (!el) return;
@@ -2179,7 +2241,7 @@ function lukisTroli() {
   const skrol = $('.senarai', el)?.scrollTop || 0;
   const unit = jumlah(t.items, i => i.qty), ada = t.items.length;
   el.innerHTML = h`<div class="troli-kepala"><div class="grow"><h2>Bil semasa</h2><span class="sub">${ada ? `${ada} item · ${unit} unit` : 'Belum ada item'}</span></div>${ada ? h`<button class="btn kecil" data-a="kosongkanTroli">Kosongkan</button>` : ''}</div>
-    <div class="plg">${c ? h`<div class="plg-kad"><span class="avatar" style="width:38px;height:38px;font-size:.8rem">${inisial(c.name)}</span><div class="grow"><b>${c.name}</b><div class="sub">${c.phone || 'Tiada telefon'}</div></div><button class="btn kecil" data-a="pilihPelanggan">Tukar<kbd>F4</kbd></button></div>
+    <div class="plg">${c ? h`<div class="plg-kad"><span class="avatar" style="width:38px;height:38px;font-size:.8rem">${inisial(c.name)}</span><div class="grow"><b>${c.name}</b><div class="sub">${c.phone || 'Tiada telefon'}</div></div><button class="btn kecil" data-a="pilihPelanggan">Tukar<kbd>F4</kbd></button></div>${jalurMata(c, k)}
         ${c.allergies.length ? h`<div class="row" style="gap:.3rem;margin-top:.5rem"><span class="sub">Alahan:</span>${c.allergies.map(x => h`<span class="tag ba">${x}</span>`)}</div>` : h`<div class="sub" style="margin-top:.4rem">Tiada alahan direkod</div>`}`
       : h`<button class="plg-kosong" data-a="pilihPelanggan">${ikon('orang')}<span class="grow"><b>Tambah pelanggan</b><span class="sub">Untuk semakan alahan dan rekod ubat</span></span><kbd>F4</kbd></button>`}</div>
     <div class="senarai">${ada ? t.items.map(i => { const p = D.products.get(i.productId), x = konflikAlahan(p, c); return h`<div class="item"><div><b>${p.name}</b> <span class="sub">${p.strength}</span><div>${p.lokasi ? h`<span class="lok">${ikon('kotak')}${p.lokasi}</span>` : ''} ${tagKelas(p)} ${x.length ? h`<span class="tag ba">Konflik alahan: ${x.join(', ')}</span>` : ''}</div></div><b class="num">${rm(hargaI(i) * i.qty)}</b>${p.hargaBuka ? h`<button class="btn kecil" data-a="ubahHargaBuka" data-id="${p.id}">Ubah harga</button>` : ''}
@@ -2188,7 +2250,7 @@ function lukisTroli() {
 </div>`}</div>
     <div class="jumlah">${!sy && h`<div class="nota row" style="margin-bottom:.7rem"><span class="grow">Syif belum dibuka.</span><button class="btn kecil" data-a="bukaSyif">Buka syif</button></div>`}
       ${ada ? h`<div class="row sub"><span>${ada} item · ${unit} unit</span><span class="num">Subtotal ${rm(k.subtotal)}</span></div>` : ''}
-      ${k.diskaun ? h`<div class="row sub"><span>Diskaun ${k.peratus.toFixed(1)}%</span><span class="num">-${rm(k.diskaun)}</span></div>` : ''}
+      ${k.diskaunManual ? h`<div class="row sub"><span>Diskaun ${k.peratus.toFixed(1)}%</span><span class="num">-${rm(k.diskaunManual)}</span></div>` : ''}${k.tebus ? h`<div class="row sub mt-tb"><span>Tebus ${k.tebus.toLocaleString('ms-MY')} mata</span><span class="num">-${rm(k.tebusRM)}</span></div>` : ''}
       <div class="row"><b>Jumlah</b><span class="besar">${rm(k.total)}</span></div>
       ${ada && bundar5(k.total) !== k.total ? h`<div class="row sub bundar"><span>Dibundarkan ke 5 sen terhampir</span><span class="num">${rm(bundar5(k.total))}</span></div>` : ''}
       <button class="btn utama bayar" data-a="bayar" ${ada ? '' : new Raw('disabled')}>${ada ? h`Bayar ${rm(bundar5(k.total))}<kbd>F9</kbd>` : 'Tambah item untuk bayar'}</button>
@@ -2233,8 +2295,8 @@ async function bayar() {
       badan: h`<div class="bayar-grid"><aside class="bayar-ringkas"><div class="bayar-plg" id="bpPlg"></div><div id="bpKf"></div>
           <div class="bayar-item">${S.troli.items.map(i => { const p = D.products.get(i.productId); return h`<div class="row"><span class="grow">${p.name} <span class="sub">× ${i.qty}</span></span><span class="num">${rm(hargaI(i) * i.qty)}</span></div>`; })}</div>
           <div class="row sub"><span>Subtotal</span><span class="num">${rm(k.subtotal)}</span></div>
-          ${k.diskaun ? h`<div class="row sub"><span>Diskaun ${k.peratus.toFixed(1)}%</span><span class="num">-${rm(k.diskaun)}</span></div>` : ''}
-          <div class="row sub" id="pbundar"><span>Pelarasan sen</span><span class="num">${rm(tunai - k.total)}</span></div>
+          ${k.diskaunManual ? h`<div class="row sub"><span>Diskaun ${k.peratus.toFixed(1)}%</span><span class="num">-${rm(k.diskaunManual)}</span></div>` : ''}${k.tebus ? h`<div class="row sub mt-tb"><span>Tebus ${k.tebus.toLocaleString('ms-MY')} mata</span><span class="num">-${rm(k.tebusRM)}</span></div>` : ''}
+          ${k.tebus ? '' : ''}<div class="row sub" id="pbundar"><span>Pelarasan sen</span><span class="num">${rm(tunai - k.total)}</span></div>
           <div class="bayar-jumlah"><span>Perlu dibayar</span><b class="num" id="pt"></b></div></aside>
         <div class="bayar-kanan"><div class="kaedah">${Object.entries(KAEDAH).map(([v, t], i) => h`<label><input type="radio" name="kaedah" value="${v}" ${i ? '' : new Raw('checked')}>${ikon(IKB[v])}<span>${t}</span><kbd>${i + 1}</kbd></label>`)}</div>
           <div id="ptunai" class="bayar-tunai"><label class="f">Tunai diterima<span class="terima-kotak"><i>RM</i><input name="terima" inputmode="decimal" autocomplete="off" value="${(tunai / 100).toFixed(2)}"></span></label>
@@ -2277,8 +2339,12 @@ async function bayar() {
         const items = t.items.map(i => { const p = D.products.get(i.productId); return { productId: p.id, name: p.name, strength: p.strength, price: hargaI(i), qty: i.qty, allocs: agih(p.id, i.qty), ...(p.servis && { servis: true }) }; });
         bersihBaris(items, k.subtotal, k.total).forEach((n, x) => items[x].net = n);
         for (const i of items) for (const a of i.allocs) { const b = salin(D.batches.get(a.batchId)); b.qty -= a.qty; ops.push(['batches', b], gerak(b, -a.qty, 'Jualan', no)); }
+        const mC = mataCfg(), kT = kira(t); if (kT.tebus !== k.tebus) throw Error('Baki mata berubah. Tutup dan cuba semula.');
         const s = { id: uid(), no, at: Date.now(), shiftId: syif.id, userId: S.user.id, user: S.user.name, customerId: c?.id || null, customer: c?.name || '', items, subtotal: k.subtotal, discount: k.diskaun, discountReason: S.troli.diskaun?.sebab || '', rounding: total - k.total, total, method: f.kaedah, ref: tn ? '' : (f.ref || '').trim(), received: terima, change: terima - total, refunds: [], discountBy: pd?.name || '',
           clinical: klin.by ? { by: klin.by.name, byId: klin.by.id, nota: klin.nota, alahan: klin.alahan, rx: klin.rx } : null };
+        if (mC.on && c) { const netL = jumlah(items.filter(i => layakMata(i.productId, i)), i => i.net), [th, x] = tahapMata(c.id), dapat = Math.floor(netL / 100 * mC.kadar * x);
+          if (k.tebus) ops.push(entriMata(c.id, 'tebus', -k.tebus, no)); if (dapat > 0) ops.push(entriMata(c.id, 'dapat', dapat, no, s.at + 1));
+          s.mata = { dapat, tebus: k.tebus, nilai: k.tebusRM, tahap: th, baki: mataInfo(c.id).baki - k.tebus + dapat }; }
         ops.push(['sales', s], ['settings', { ...tetapan(), resit: tetapan().resit + 1 }]);
         if (pd) ops.push(audit('Diskaun melebihi had', `${no}, ${rm(k.diskaun)} (${k.peratus.toFixed(1)}%)`, pd));
         if (klin.by) ops.push(audit(klin.alahan.length ? 'Bekalan dengan konflik alahan' : 'Bekalan ubat terkawal', `${no}, ${c.name}. ${klin.nota}`, klin.by));
@@ -2299,11 +2365,12 @@ function resit(s) {
     ${l('No. resit', h`<b>${s.no}</b>`)}${l('Tarikh', `${tunjukTkh(tkh(s.at))} ${new Date(s.at).toTimeString().slice(0, 5)}`)}${l('Juruwang', s.user)}${s.customer ? l('Pelanggan', s.customer) : ''}
     <div class="rs-garis"></div><div class="l rs-th"><span>Item</span><span>Jumlah</span></div>
     ${s.items.map(i => h`<div class="rs-item"><div><b>${i.name}</b> ${i.strength}</div><div class="l"><span>${i.qty} x ${rm(i.price)}</span><span>${rm(i.price * i.qty)}</span></div>${kiraBaris(i) < i.price * i.qty ? h`<div class="l rs-kecil"><span>  Diskaun</span><span>-${rm(i.price * i.qty - kiraBaris(i))}</span></div>` : ''}</div>`)}
-    <div class="rs-garis"></div>${l(`${s.items.length} item · ${unit} unit`, '')}${l('Subtotal', rm(kasar))}${jimat ? l('Diskaun', '-' + rm(jimat)) : ''}${s.rounding ? l('Pelarasan sen', (s.rounding > 0 ? '+' : '') + rm(s.rounding)) : ''}
+    <div class="rs-garis"></div>${l(`${s.items.length} item · ${unit} unit`, '')}${l('Subtotal', rm(kasar))}${jimat - (s.mata?.nilai || 0) ? l('Diskaun', '-' + rm(jimat - (s.mata?.nilai || 0))) : ''}${s.mata?.tebus ? l(`Tebus ${s.mata.tebus} mata`, '-' + rm(s.mata.nilai)) : ''}${s.rounding ? l('Pelarasan sen', (s.rounding > 0 ? '+' : '') + rm(s.rounding)) : ''}
     <div class="l rs-jum"><span>JUMLAH</span><span>${rm(s.total)}</span></div>
     ${l(KAEDAH[s.method], rm(s.received ?? s.total))}${s.ref ? l('Rujukan', s.ref) : ''}${s.method === 'tunai' ? l('Baki', rm(s.change || 0), 'b') : ''}
     ${s.refunds.length ? h`<div class="rs-garis"></div>${s.refunds.map(r => l(`${r.void ? 'Dibatalkan' : 'Refund'} ${tunjukTkh(tkh(r.at))}`, '-' + rm(r.amount)))}${l('Bersih', rm(s.total - jumlah(s.refunds, r => r.amount)), 'b')}` : ''}
     ${jimat ? h`<div class="rs-jimat">Anda jimat ${rm(jimat)}</div>` : ''}
+    ${s.mata ? h`<div class="rs-mata"><div class="l"><span>Ahli ${s.mata.tahap}</span><span>${s.customer}</span></div>${s.mata.dapat ? h`<div class="l"><span>Mata diperoleh</span><span>+${s.mata.dapat}</span></div>` : ''}${s.mata.tebus ? h`<div class="l"><span>Mata ditebus</span><span>-${s.mata.tebus}</span></div>` : ''}<div class="l rs-mb"><span>Baki mata</span><span>${s.mata.baki} (${rm(mataRM(s.mata.baki))})</span></div></div>` : ''}
     <div class="rs-garis"></div><div class="t rs-kaki">${t.kaki}</div>${/simpan resit/i.test(t.kaki || '') ? '' : h`<div class="t rs-kecil">Simpan resit ini untuk sebarang pertanyaan.</div>`}<div class="t rs-kod">*${s.no}*</div></div>`;
 }
 function resitRefund(s, x) {
@@ -2579,7 +2646,7 @@ async function borangPelanggan(id) {
       const r = { ...(c || { id: uid(), at: Date.now() }), name: f.name.trim(), phone: f.phone.trim(), allergies: f.alst === 'ada' ? alah : [], nkda: f.alst === 'tiada', note: f.note.trim(), company: f.company.trim(), tin: f.tin.trim(), address: f.address.trim(), email: f.email.trim(), ic: (f.ic || '').trim(), terma: +f.terma, hadKredit: f.hadKredit.trim() ? sen(f.hadKredit, 'Had kredit') : 0 };
       const dl = c?.allergies || [], al = [...alah.filter(a => !dl.includes(a)).map(a => '+' + a), ...dl.filter(a => !alah.includes(a)).map(a => '-' + a)];
       if (!c && f.jenisP === 's' && !r.company) throw Error('Isi nama syarikat, atau pilih Individu.');
-      await DB.commit([['customers', r], audit(c ? 'Edit pelanggan' : 'Tambah pelanggan', r.name + (al.length ? `, alahan ${al.join(' ')}` : ''))]); S.pbJual = !c && !!f.mulaJual; return r.id;
+      await DB.commit([['customers', r], ...(!c && mataCfg().on && mataCfg().bonusDaftar ? [entriMata(r.id, 'bonus', mataCfg().bonusDaftar, 'Pendaftaran ahli')] : []), audit(c ? 'Edit pelanggan' : 'Tambah pelanggan', r.name + (al.length ? `, alahan ${al.join(' ')}` : ''))]); S.pbJual = !c && !!f.mulaJual; return r.id;
     }
   }).then(nid => { if (nid && S.pbJual) { S.pbJual = false; if (S.troli.items.length && S.troli.customerId && S.troli.customerId !== nid) S.troli = trolibaru(); S.troli.customerId = nid; pergi('jualan'); toast('Pelanggan dipilih untuk jualan.'); } return nid; });
 }
@@ -2589,7 +2656,7 @@ function muatTurun(nama, isi, jenis) {
 }
 function semakBackup(j) {
   if (j?.app !== 'eczanePOS' || ![1, 2].includes(j.versi) || !j.data || typeof j.data !== 'object') throw Error('Fail ini bukan backup eczanePOS.');
-  for (const t of ['suppliers', 'purchases', 'expenses']) j.data[t] ??= [];
+  for (const t of ['suppliers', 'purchases', 'expenses', 'docs', 'vault', 'mata']) j.data[t] ??= [];
   if (!JADUAL.every(t => Array.isArray(j.data?.[t]) && j.data[t].every(x => x && typeof x.id === 'string'))) throw Error('Fail backup rosak atau tidak lengkap.');
   if (!j.data.users.some(u => u.role === 'owner' && u.active && u.hash) || !j.data.settings.some(s => s.id === 'kedai')) throw Error('Backup tiada akaun owner atau tetapan kedai.');
 }
@@ -2903,6 +2970,36 @@ const A = {
   pergi: id => pergi(id), ruang: id => pergi(id), keluar: () => logKeluar(),
   kat(id) { S.kat = id; document.querySelectorAll('[data-a=kat]').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === id)); document.querySelectorAll('select[data-pil=kat]').forEach(x => { const ada = [...x.options].some(o => o.value && o.value === id); x.classList.toggle('on', ada); if (!ada) x.value = ''; }); lukisGrid(); },
   tambah(id) { tambahItem(id); },
+  async simpanMata() {
+    wajib('lulus'); const f = $('#fmata'), n = (k, min = 0) => { const v = Number(f[k].value); if (!isFinite(v) || v < min) throw Error('Nilai tidak sah: ' + k); return v; };
+    try { const m = { on: f.on.checked, kadar: n('kadar'), nilai: Math.round(n('nilai', 1)), minTebus: Math.round(n('minTebus')), maxPct: Math.min(100, n('maxPct')), luputBulan: Math.round(n('luputBulan', 1)), bonusDaftar: Math.round(n('bonusDaftar')), silver: Math.round(n('silver') * 100), gold: Math.round(n('gold') * 100), xSilver: n('xSilver', 1), xGold: n('xGold', 1), kecuali: [...f.querySelectorAll('[name=kc]:checked')].map(x => x.value) };
+      await DB.commit([['settings', { ...tetapan(), mata: m }], audit('Tetapan mata ganjaran', `${m.on ? 'Aktif' : 'Tidak aktif'}, ${m.kadar} mata/RM1, ${m.nilai} mata = RM1`)]); toast('Tetapan mata disimpan.'); lukisLaman(); } catch (e) { toast(e.message, true); }
+  },
+  async pindahMataLV() {
+    const c = mataCfg(), dah = new Set(semua('mata').filter(e => e.jenis === 'pindah').map(e => e.customerId)), L = semua('customers').filter(x => x.lv?.mata > 0 && !dah.has(x.id)), jm = jumlah(L, x => Math.round(x.lv.mata * c.nilai));
+    if (!await sahkan('Pindah baki mata Loyverse?', `${L.length} ahli akan menerima ${jm.toLocaleString('ms-MY')} mata (${rm(mataRM(jm))}). 1 mata Loyverse = RM1 = ${c.nilai} mata baharu. Tempoh luput bermula hari ini.`, 'Pindah')) return;
+    await DB.commit([...L.map(x => entriMata(x.id, 'pindah', x.lv.mata * c.nilai, 'Baki Loyverse')).filter(e => e[1].mata > 0), audit('Pindah mata Loyverse', `${L.length} ahli, ${jm} mata`)]); toast(`${L.length} ahli menerima baki mata Loyverse.`); lukisLaman();
+  },
+  async tebusMata() {
+    const t = S.troli, c = D.customers.get(t.customerId); if (!c) return; const m = mataCfg(), k = kira(), dm = k.subtotal - k.diskaunManual, had = hadTebus(t, dm), mi = mataInfo(c.id);
+    if (had < m.minTebus && !t.tebus) return toast(`Tebusan minimum ${m.minTebus} mata. Had untuk bil ini ${had} mata.`, true);
+    const r = await modal({ tajuk: 'Tebus mata ganjaran', hantar: 'Guna mata', batal: t.tebus ? 'Tutup' : 'Batal',
+      badan: h`<div class="mt-tebus"><div><span class="sub">Baki ${c.name}</span><b>${mi.baki.toLocaleString('ms-MY')} mata</b><span class="sub">= ${rm(mataRM(mi.baki))}</span></div><div><span class="sub">Boleh digunakan untuk bil ini</span><b>${had.toLocaleString('ms-MY')} mata</b><span class="sub">= ${rm(mataRM(had))} · maks ${m.maxPct}% bil</span></div></div>
+        <div class="rb2-amaun"><span class="sub">Mata untuk ditebus</span><label class="rb2-rm">Mata<input name="m" inputmode="numeric" value="${t.tebus || had}" required></label></div><p class="sub" id="mtNilai"></p>
+        <div class="dp-cip">${[...new Set([m.minTebus, Math.floor(had / 2), had])].filter(v => v >= m.minTebus && v <= had).map(v => h`<button type="button" class="cip" data-v="${v}">${v.toLocaleString('ms-MY')} · ${rm(mataRM(v))}</button>`)}${t.tebus ? h`<button type="button" class="cip" data-v="0">Batal tebusan</button>` : ''}</div>`,
+      sedia(f) { const u = () => { const v = Math.round(+f.m.value || 0); $('#mtNilai', f).textContent = v ? `Diskaun ${rm(mataRM(v))}. Baki selepas ini ${(mi.baki - v).toLocaleString('ms-MY')} mata.` : 'Tiada tebusan.'; }; f.addEventListener('input', u); f.addEventListener('click', e => { const v = e.target.closest('[data-v]')?.dataset.v; if (v != null) { f.m.value = v; u(); } }); u(); },
+      buat: f => { const v = Math.round(+f.m || 0); if (v && v < m.minTebus) throw Error(`Minimum ${m.minTebus} mata.`); if (v > had) throw Error(`Maksimum ${had} mata untuk bil ini.`); return { v }; } });
+    if (!r) return; t.tebus = r.v || 0; lukisTroli();
+  },
+  mataPelanggan(id) {
+    const c = D.customers.get(id), mi = mataInfo(id), [th, x, b] = tahapMata(id), m = mataCfg();
+    return modal({ tajuk: `Mata ganjaran · ${c.name}`, lebar: '620px', hantar: boleh('lulus') ? 'Simpan pelarasan' : '', batal: 'Tutup',
+      badan: h`<div class="mt-kpi"><div><span class="sub">Baki</span><b>${mi.baki.toLocaleString('ms-MY')}</b><span class="sub">= ${rm(mataRM(mi.baki))}</span></div><div><span class="sub">Tahap</span><b>${th}</b><span class="sub">${rm(b)} setahun · ×${x}</span></div><div><span class="sub">Luput</span><b>${mi.luput.toLocaleString('ms-MY')}</b><span class="sub">${mi.akanLuput ? `${mi.akanLuput} lagi dalam 30 hari` : 'tiada dalam 30 hari'}</span></div></div>
+        <div class="im-jad" style="max-height:240px"><table class="tx"><thead><tr><th>Tarikh</th><th>Jenis</th><th>Rujukan</th><th class="r">Mata</th></tr></thead><tbody>${mi.L.length ? mi.L.slice().reverse().map(e => h`<tr><td class="sub">${tunjukTkh(tkh(e.at))}</td><td>${MJ[e.jenis] || e.jenis}</td><td class="sub">${e.ref}</td><td class="r"><b style="color:${e.mata < 0 ? '#b3261e' : '#2f7d14'}">${e.mata > 0 ? '+' : ''}${e.mata}</b></td></tr>`) : h`<tr><td colspan="4" class="sub">Tiada rekod mata lagi.</td></tr>`}</tbody></table></div>
+        ${boleh('lulus') ? h`<h3 class="im-h">Pelarasan manual</h3><div class="duo"><label class="f">Mata (+ tambah / − tolak)<input name="laras" inputmode="numeric" placeholder="Contoh: 100 atau -50"></label><label class="f">Sebab<input name="sebab" placeholder="Contoh: pampasan, pembetulan"></label></div>` : ''}`,
+      async buat(f) { const v = Math.round(+f.laras || 0); if (!v) return true; if (!f.sebab?.trim()) throw Error('Nyatakan sebab pelarasan.'); if (v < 0 && -v > mi.baki) throw Error('Tolakan melebihi baki.');
+        await DB.commit([entriMata(id, 'laras', v, f.sebab.trim()), audit('Pelarasan mata', `${c.name}: ${v > 0 ? '+' : ''}${v} mata. ${f.sebab.trim()}`)]); toast('Pelarasan mata disimpan.'); lukisLaman(); return true; } });
+  },
   importPelanggan() {
     wajib('lulus'); let rows = null, H = null; const kira = n => n.toLocaleString('ms-MY');
     const pilihan = f => ({ gabung: f.gabung.checked, gabungNama: f.gabungNama.checked, sedia: f.sedia.value });
