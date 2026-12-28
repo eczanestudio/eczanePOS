@@ -936,6 +936,21 @@ body.paparan{background:#1d1b4b;color:#fff;margin:0;font-family:inherit;overflow
 .pc-mata{background:#f3fbd2;color:#5d7a00;border-radius:14px;padding:.8rem 1rem;font-size:1.1rem;font-weight:600}
 .pc-penuh{grid-column:1/-1;display:grid;place-items:center;text-align:center;gap:.6rem;padding:2rem}.pc-penuh .pc-nama{font-size:3rem}.pc-penuh .pc-besar{font-size:5rem;font-weight:800;color:#d4f53c}.pc-penuh .pc-sub{font-size:1.5rem}
 .masuk-awan{margin-top:1.2rem;width:100%;justify-content:center;gap:.45rem;display:inline-flex;align-items:center;background:transparent;color:#d4f53c;border:1px dashed #ffffff40;white-space:nowrap;font-size:.92rem}.masuk-awan:active{background:#ffffff12}
+/* Cek Item */
+.ci-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:1rem;align-items:start}.ci-kiri{display:grid;gap:1rem;min-width:0}
+.ci-imbas{margin:0}.ci-imbas .cariwrap{margin:0}.ci-kam{position:relative;margin-top:.8rem;border-radius:16px;overflow:hidden;background:#000;aspect-ratio:4/3}.ci-kam video{width:100%;height:100%;object-fit:cover;display:block}
+.ci-bingkai{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}.ci-bingkai i{width:78%;height:46%;border:3px solid #d4f53c;border-radius:14px;box-shadow:0 0 0 999px #0007;transition:border-color .15s}.ci-kam.kena .ci-bingkai i{border-color:#3ddc84;border-width:5px}
+.ci-kam-b{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding:.6rem .8rem;background:linear-gradient(transparent,#000c)}.ci-kam-b .sub{color:#fff}.ci-kam-b .btn{background:#fff}
+.ci-cad{display:grid;gap:.35rem;margin-top:.6rem}.ci-cad button,.ci-sb{display:flex;justify-content:space-between;align-items:center;gap:.6rem;width:100%;text-align:left;border:1px solid var(--garis);background:#fff;border-radius:12px;padding:.6rem .8rem;cursor:pointer;font:inherit;color:inherit}.ci-cad button b,.ci-sb b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ci-cad .sub,.ci-sb .tag{flex:none}
+.ci-sej{margin:0;display:grid;gap:.4rem;min-width:0}.ci-sej>.row{flex-wrap:nowrap}.ci-sej>*{min-width:0}.ci-b>b{white-space:nowrap;flex:none}.ci-sb.aktif{border-color:var(--teal);background:var(--teal-muda)}
+.ci-kosong{margin:0;text-align:center;padding:2.5rem 1.5rem}.ci-kosong .lam,.ci-tiada .lam{display:inline-grid;place-items:center;width:56px;height:56px;border-radius:16px;background:#eeecff;color:#6c5ce7;margin-bottom:.6rem}.ci-kosong ul{text-align:left;display:inline-block;margin:.4rem 0 0}
+.ci-kad{margin:0;display:grid;gap:.9rem}.ci-nama{margin:0;font-size:1.35rem;line-height:1.25}.ci-tiada .lam{background:#fff1dc;color:#d9822b}
+.ci-stok{display:flex;justify-content:space-between;align-items:center;gap:1rem;border-radius:16px;padding:1rem 1.1rem;background:#eefbe5}.ci-stok>div{display:grid}.ci-stok b{font-size:2.4rem;line-height:1.1;font-variant-numeric:tabular-nums}.ci-stok.am{background:#fff4e2}.ci-stok.ba{background:#fdecea}
+.ci-lok{display:flex;gap:.7rem;align-items:center;border:1px dashed #c9c3ff;border-radius:14px;padding:.7rem .9rem;background:#faf9ff}.ci-lok svg{width:26px;height:26px;color:#6c5ce7;flex:none}.ci-lok>div{display:grid}.ci-lok b{font-size:1.15rem}
+.ci-ls{display:grid;grid-template-columns:1fr 1fr;gap:.1rem 1.2rem}.ci-l{display:flex;justify-content:space-between;gap:.6rem;padding:.45rem 0;border-bottom:1px solid var(--garis);font-size:.9rem;min-width:0}.ci-l span{color:var(--dakwat-2)}.ci-l b{text-align:right;overflow-wrap:anywhere}
+.ci-bt h3{margin:0 0 .5rem;font-size:.95rem}.ci-b{display:flex;justify-content:space-between;align-items:center;gap:.8rem;padding:.55rem .75rem;border-radius:12px;background:var(--latar);margin-bottom:.35rem}.ci-b>div{display:grid;min-width:0}.ci-b.am{background:#fff4e2}.ci-b.ba{background:#fdecea}.ci-nota{margin:0;padding:.6rem .8rem;border-radius:12px;background:var(--latar)}
+.ci-grid>*{min-width:0}.ci-cad .sub{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:45%;text-align:right}@media(max-width:900px){.ci-grid{grid-template-columns:minmax(0,1fr)}.ci-kosong{padding:1.4rem 1rem}.ci-kosong ul{display:none}.ci-kiri{display:contents}.ci-imbas{order:1}#ciHasil{order:2}.ci-sej{order:3}}
+@media(max-width:520px){.ci-ls{grid-template-columns:1fr}.ci-stok b{font-size:2rem}}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -1805,14 +1820,14 @@ const KUMPULAN = { overview: 'Overview', inventori: 'Product & Inventory', belia
 const LAMAN = {
   dashboard: ['overview', 'Dashboard', 'dashboard', 'dashboard'], jualan: ['overview', 'Point of Sale', 'jualan', 'pos'], transaksi: ['overview', 'Sales & Transactions', 'transaksi', 'resit'],
   produk: ['inventori', 'Products', 'produk', 'kotak'], kategori: ['inventori', 'Categories', 'produk', 'tag'], luput: ['inventori', 'Batch & Expiry', 'luput', 'kalendar'],
-  inventori: ['inventori', 'Stock Movement', 'urusstok', 'gerak'], stok: ['inventori', 'Stock Check', 'stok', 'stok'],
+  inventori: ['inventori', 'Stock Movement', 'urusstok', 'gerak'], cekitem: ['inventori', 'Item Check', 'stok', 'cari'], stok: ['inventori', 'Stock Check', 'stok', 'stok'],
   pembekal: ['belian', 'Suppliers', 'belian', 'lori'], belian: ['belian', 'Purchase Orders / GRN', 'belian', 'po'],
   pelanggan: ['kewangan', 'Customers', 'pelanggan', 'orang'], dokumen: ['kewangan', 'Quotations & Invoices', 'pelanggan', 'po'], belanja: ['kewangan', 'Expenses', 'belanja', 'belanja'], syif: ['kewangan', 'Cash Management', 'syif', 'tunai'], laporan: ['kewangan', 'Reports', 'laporan', 'laporan'],
   pengguna: ['admin', 'Staff & Permissions', 'pengguna', 'perisai'], audit: ['admin', 'Audit Log', 'audit', 'audit'], tetapan: ['admin', 'Settings', 'tetapan', 'gear']
 };
 const inisial = n => n.split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
 function pergi(l) {
-  if (!boleh(LAMAN[l][2])) return;
+  if (!boleh(LAMAN[l][2])) return; if (l !== 'cekitem') tutupKamera();
   S.laman = l; S.ruang = LAMAN[l][0]; S.q = ''; S.had = {}; lukis(); $('.isi')?.scrollTo(0, 0);
 }
 function lukis() {
@@ -1835,6 +1850,7 @@ function lukisLaman() {
   const el = $('#laman'); if (!el) return;
   if (S.laman === 'jualan') { el.className = 'jual'; PAPAR.jualan(el); }
   else { el.className = 'isi'; el.innerHTML = PAPAR[S.laman](); }
+  if (S.laman === 'cekitem' && KAM.strim) { const v = $('#ciVid'); if (v) { v.srcObject = KAM.strim; v.play().catch(() => {}); } }
 }
 const kepala = (t, kanan) => h`<div class="kepala"><div style="margin-right:auto"><h1>${t}</h1><div class="jejak">eczanePOS › ${KUMPULAN[LAMAN[S.laman][0]]} › <b>${LAMAN[S.laman][1]}</b></div></div>${kanan}</div>`;
 const kotakCari = ph => h`<input type="search" data-cari placeholder="${ph}" aria-label="${ph}" value="${S.q}">`;
@@ -1903,6 +1919,65 @@ function togolPenuh() { const d = document.documentElement;
   if (sedangPenuh()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
   else (d.requestFullscreen || d.webkitRequestFullscreen).call(d, { navigationUI: 'hide' })?.catch?.(() => toast('Pelayar ini tidak membenarkan skrin penuh.', true)); }
 ['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => { const b = document.getElementById('btnPenuh'); if (b) { b.innerHTML = ikonPenuh().toString(); const t = sedangPenuh() ? 'Keluar skrin penuh' : 'Skrin penuh'; b.setAttribute('aria-label', t); b.title = t + ' (F11)'; } }));
+/* ---- Cek Item ---- */
+function kadItem(p) {
+  const n = baki(p.id), bt = batchOf(p.id), sup = D.suppliers?.get(p.supplierId), kini = Date.now(), hari30 = kini - 30 * 864e5;
+  let jual30 = 0, akhir = 0; for (const s of D.sales.values()) for (const i of s.items) if (i.productId === p.id) { if (s.at > akhir) akhir = s.at; if (s.at >= hari30) jual30 += i.qty; }
+  const st = p.servis ? ['ok', 'Servis'] : !n ? ['ba', 'Habis'] : p.min > 0 && n <= p.min ? ['am', 'Stok rendah'] : ['ok', 'Ada stok'];
+  const L = (k, v) => v || v === 0 ? h`<div class="ci-l"><span>${k}</span><b>${v}</b></div>` : '';
+  return h`<section class="panel ci-kad"><div class="row" style="flex-wrap:nowrap;align-items:flex-start;gap:.8rem"><div class="grow" style="min-width:0"><span class="tag" style="margin-bottom:.35rem">${p.category || 'Tiada kategori'}</span><h2 class="ci-nama">${p.name}</h2><div class="sub">${p.strength || ''}</div></div>${boleh('produk') ? h`<button class="btn kecil" data-a="ciEdit" data-id="${p.id}">Edit</button>` : ''}</div>
+    <div class="ci-stok ${st[0]}"><div><span class="sub">Baki boleh dijual</span><b>${p.servis ? '—' : n.toLocaleString('ms-MY')}</b><span class="sub">${p.servis ? '' : p.unit}</span></div><span class="tag ${st[0] === 'ok' ? 'ok' : st[0]}">${st[1]}</span></div>
+    <div class="ci-lok">${ikon('kotak')}<div><span class="sub">Lokasi rak</span><b>${p.lokasi || 'Belum ditetapkan'}</b></div></div>
+    <div class="ci-ls">${L('Harga jual', rm(p.price))}${boleh('kos') ? L('Harga kos', rm(p.cost || 0)) : ''}${boleh('kos') && p.price ? L('Margin', Math.round((p.price - (p.cost || 0)) / p.price * 100) + '%') : ''}${L('Paras minimum', p.servis ? '' : `${p.min || 0} ${p.unit}`)}${L('Barcode', p.barcode || '—')}${L('SKU', p.sku || '')}${L('Pembekal', sup?.name || '')}${L('Terjual 30 hari', p.servis ? '' : `${jual30} ${p.unit}`)}${L('Jualan terakhir', akhir ? tunjukMasa(akhir) : 'Belum pernah')}</div>
+    ${!p.servis ? h`<div class="ci-bt"><h3>Batch (${bt.length})</h3>${bt.length ? bt.map(b => { const hk = hariKe(b.expiry); return h`<div class="ci-b ${hk < 0 ? 'ba' : hk <= tetapan().luputHari ? 'am' : ''}"><div><b>${b.no || 'Tanpa no. batch'}</b><span class="sub">Luput ${tunjukTkh(b.expiry)}${hk < 0 ? ' · sudah luput' : b.expiry !== TANPA_LUPUT ? ` · ${hk} hari lagi` : ''}</span></div><b>${b.qty} ${p.unit}</b></div>`; }) : h`<p class="sub">Tiada batch dengan stok.</p>`}</div>` : ''}
+    ${p.nota ? h`<p class="sub ci-nota">${p.nota}</p>` : ''}</section>`;
+}
+function kadTiada(kod) {
+  return h`<section class="panel ci-kad ci-tiada"><span class="lam">${ikon('amaran')}</span><h2 class="ci-nama">Barcode tidak dijumpai</h2><p class="sub"><b style="font-variant-numeric:tabular-nums;color:var(--dakwat)">${kod}</b> belum dikaitkan dengan mana-mana produk.</p>
+    ${boleh('produk') ? h`<label class="f">Kaitkan barcode ini kepada produk<input id="ciKait" type="search" autocomplete="off" placeholder="Cari nama produk…"></label><div id="ciKaitH"></div>` : h`<p class="sub">Minta manager atau owner mengaitkan barcode ini kepada produk.</p>`}</section>`;
+}
+function ciSegar() { if (!KAM.strim || S.laman !== 'cekitem') return lukisLaman();
+  const t = document.createElement('div'); t.innerHTML = PAPAR.cekitem().toString();
+  $('#ciHasil').replaceWith(t.querySelector('#ciHasil')); const sb = t.querySelector('.ci-sej'), sl = $('.ci-sej');
+  if (sl) sl.replaceWith(sb || ''); else if (sb) $('.ci-imbas').after(sb); const c = $('#ciCadang'); if (c) c.innerHTML = ''; }
+function ciTunjuk(p, dariImbas) { S.ci = p.id; S.ciTiada = null; S.ciSej = [p.id, ...(S.ciSej || []).filter(x => x !== p.id)].slice(0, 12);
+  if (dariImbas) { try { navigator.vibrate?.(60); } catch { } } ciSegar(); if (!KAM.strim) $('#ciQ')?.focus(); }
+function ciCari(q, dariImbas) { q = (q || '').trim(); if (!q) return;
+  const tepat = semua('products').find(p => p.barcode === q || p.sku === q);
+  if (tepat) return ciTunjuk(tepat, dariImbas);
+  if (/^\d{6,}$/.test(q)) { S.ci = null; S.ciTiada = q; try { navigator.vibrate?.([40, 60, 40]); } catch { } ciSegar(); if (!KAM.strim) $('#ciQ')?.focus(); return; }
+  const c = cariProduk(q).filter(p => p.active); if (c.length === 1) return ciTunjuk(c[0]);
+  const el = $('#ciCadang'); if (el) el.innerHTML = c.length ? h`<div class="ci-cad">${c.slice(0, 8).map(p => h`<button data-a="ciPilih" data-id="${p.id}"><b>${p.name} <span class="sub">${p.strength || ''}</span></b><span class="sub">${stokTeks(p)}${p.lokasi ? ' · ' + p.lokasi : ''}</span></button>`)}</div>` : h`<p class="sub" style="margin:.6rem 0 0">Tiada produk sepadan dengan "${q}".</p>`; }
+/* Pengimbas kamera: BarcodeDetector terbina dalam, atau ZXing (vendor/zxing.min.js) sebagai sandaran */
+const KAM = { strim: null, gelung: 0, akhir: '', masa: 0, pengesan: null, zx: null };
+async function muatZX() { if (window.ZXing) return window.ZXing; await new Promise((ok, x) => { const s = document.createElement('script'); s.src = 'vendor/zxing.min.js'; s.onload = ok; s.onerror = () => x(Error('Pustaka pengimbas gagal dimuatkan.')); document.head.append(s); }); return window.ZXing; }
+async function bukaKamera() {
+  const w = $('#ciKam'), v = $('#ciVid'), st = $('#ciKamSt'); if (!w) return;
+  if (!navigator.mediaDevices?.getUserMedia) return toast('Kamera tidak disokong pada pelayar ini. Gunakan HTTPS atau pengimbas USB.', true);
+  w.hidden = false; st.textContent = 'Membuka kamera…';
+  try {
+    KAM.strim = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+    v.srcObject = KAM.strim; await v.play();
+    if ('BarcodeDetector' in window) { try { const f = await BarcodeDetector.getSupportedFormats(); KAM.pengesan = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'itf', 'qr_code'].filter(x => f.includes(x)) }); } catch { KAM.pengesan = null; } }
+    if (!KAM.pengesan) { st.textContent = 'Memuatkan pengimbas…'; const Z = await muatZX(), hint = new Map(); hint.set(Z.DecodeHintType.POSSIBLE_FORMATS, [Z.BarcodeFormat.EAN_13, Z.BarcodeFormat.EAN_8, Z.BarcodeFormat.UPC_A, Z.BarcodeFormat.UPC_E, Z.BarcodeFormat.CODE_128, Z.BarcodeFormat.CODE_39, Z.BarcodeFormat.ITF, Z.BarcodeFormat.QR_CODE]); hint.set(Z.DecodeHintType.TRY_HARDER, true); KAM.zx = new Z.MultiFormatReader(); KAM.zx.setHints(hint); }
+    st.textContent = 'Halakan kamera ke barcode'; const kanvas = document.createElement('canvas'), cx = kanvas.getContext('2d', { willReadFrequently: true }); const id = ++KAM.gelung;
+    const imbas = async () => { if (id !== KAM.gelung || !KAM.strim) return; let kod = null;
+      try { if (v.readyState >= 2) {
+        if (KAM.pengesan) { const r = await KAM.pengesan.detect(v); kod = r[0]?.rawValue; }
+        else { const W = v.videoWidth, H = v.videoHeight, cw = Math.round(W * .8), ch = Math.round(H * .5); kanvas.width = cw; kanvas.height = ch; cx.drawImage(v, (W - cw) / 2, (H - ch) / 2, cw, ch, 0, 0, cw, ch);
+          const Z = window.ZXing; try { kod = KAM.zx.decode(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(kanvas)))).getText(); } catch { } } } } catch { }
+      if (kod && (kod !== KAM.akhir || Date.now() - KAM.masa > 2500)) { KAM.akhir = kod; KAM.masa = Date.now(); w.classList.add('kena'); setTimeout(() => w.classList.remove('kena'), 350); ciCari(kod, true); const s2 = $('#ciKamSt'); if (s2) s2.textContent = `Diimbas: ${kod}`; }
+      setTimeout(imbas, KAM.pengesan ? 120 : 220); };
+    imbas();
+  } catch (e) { tutupKamera(); toast(e.name === 'NotAllowedError' ? 'Akses kamera ditolak. Benarkan kamera untuk laman ini dalam tetapan pelayar.' : e.name === 'NotFoundError' ? 'Tiada kamera pada peranti ini.' : e.message, true); }
+}
+function tutupKamera() { KAM.gelung++; KAM.strim?.getTracks().forEach(t => t.stop()); KAM.strim = null; const w = $('#ciKam'); if (w) w.hidden = true; }
+document.addEventListener('visibilitychange', () => { if (document.hidden && KAM.strim) tutupKamera(); });
+document.addEventListener('keydown', e => { const t = e.target; if (t.id === 'ciQ' && e.key === 'Enter') { e.preventDefault(); const q = t.value; S.ciQ = ''; t.value = ''; ciCari(q, true); } });
+document.addEventListener('input', e => { const t = e.target;
+  if (t.id === 'ciQ') { S.ciQ = t.value; const q = t.value.trim(); clearTimeout(KAM.tq); if (/^\d+$/.test(q)) return; KAM.tq = setTimeout(() => { if (q.length >= 2) ciCari(q); else { const c = $('#ciCadang'); if (c) c.innerHTML = ''; } }, 180); }
+  if (t.id === 'ciKait') { const q = t.value.trim(), el = $('#ciKaitH'); if (!el) return; const c = q.length < 2 ? [] : cariProduk(q).filter(p => p.active).slice(0, 8);
+    el.innerHTML = h`<div class="ci-cad">${c.map(p => h`<button data-a="ciKaitkan" data-id="${p.id}"><b>${p.name} <span class="sub">${p.strength || ''}</span></b><span class="sub">${p.barcode ? 'Barcode sekarang: ' + p.barcode : 'Tiada barcode'}</span></button>`)}</div>`; } });
 function lukisLogin() {
   const t = tetapan(), us = semua('users').filter(u => u.active), maks = us.some(u => (u.pinLen || 6) > 4) ? 6 : 4;
   let pin = '', sibuk = false;
@@ -2010,6 +2085,16 @@ const PAPAR = {
             <td class="r" style="white-space:nowrap"><span class="sub" style="display:inline">${rm(x.expected)} →</span> <b>${rm(x.counted)}</b></td>
             <td>${sm === 'ok' ? h`<span class="tag ok">✓ Sepadan</span>` : sm === 'beza' ? h`<span class="tag ba">Tidak sepadan</span>` : h`<span class="sub" style="white-space:nowrap">Belum disemak</span>`}</td>
             <td class="r">${x.counted === x.expected ? h`<span class="tag ok">Tepat</span>` : h`<span class="tag ${x.counted < x.expected ? 'ba' : 'am'}">${x.counted > x.expected ? '+' : ''}${rm(x.counted - x.expected)}</span>`}</td></tr>`; })}</tbody></table>` : h`<div class="kosong">${lama.length ? 'Tiada syif untuk tapisan ini.' : 'Belum ada syif yang ditutup.'}</div>`}</section>`}`;  },
+  cekitem() {
+    const p = S.ci && D.products.get(S.ci), sej = (S.ciSej || []).map(id => D.products.get(id)).filter(Boolean);
+    return h`${kepala('Item Check', h`<button class="btn utama" data-a="ciKamera">${ikon('cari')}Imbas dengan kamera</button>`)}
+      <div class="ci-grid ci-mob"><div class="ci-kiri">
+        <section class="panel ci-imbas"><div class="cariwrap">${ikon('cari')}<input class="cari" id="ciQ" type="search" autocomplete="off" placeholder="Imbas barcode atau taip nama / SKU" aria-label="Imbas barcode atau cari produk" value="${S.ciQ || ''}"></div>
+          <div id="ciKam" class="ci-kam" ${KAM.strim ? '' : new Raw('hidden')}><video id="ciVid" playsinline muted></video><div class="ci-bingkai"><i></i></div><div class="ci-kam-b"><span id="ciKamSt" class="sub">Halakan kamera ke barcode</span><button type="button" class="btn kecil" data-a="ciTutupKamera">Tutup kamera</button></div></div>
+          <div id="ciCadang"></div></section>
+        ${sej.length ? h`<section class="panel ci-sej"><div class="row"><h2 style="margin:0;font-size:1rem" class="grow">Imbasan terkini</h2><button class="btn kecil" data-a="ciKosong">Kosongkan</button></div>${sej.map(x => h`<button class="ci-sb ${x.id === S.ci ? 'aktif' : ''}" data-a="ciPilih" data-id="${x.id}"><b>${x.name} <span class="sub">${x.strength || ''}</span></b><span class="tag ${baki(x.id) ? (x.min > 0 && baki(x.id) <= x.min ? 'am' : 'ok') : 'ba'}">${stokTeks(x)}</span></button>`)}</section>` : ''}
+      </div><div id="ciHasil">${S.ciTiada ? kadTiada(S.ciTiada) : p ? kadItem(p) : h`<section class="panel ci-kosong"><span class="lam">${ikon('cari')}</span><h3>Imbas atau cari produk</h3><p class="sub">Maklumat stok, lokasi rak, batch dan tarikh luput akan dipaparkan di sini.</p><ul class="sub"><li>Pengimbas USB / Bluetooth: terus imbas</li><li>Telefon: tekan <b>Imbas dengan kamera</b></li></ul></section>`}</div></div>`;
+  },
   stok() {
     S.sc ||= 'semua';
     const had = tetapan().luputHari, semuaP = semua('products').filter(p => p.active);
@@ -3126,6 +3211,15 @@ const A = {
   laci() { bukaLaci(`Tanpa jualan, oleh ${S.user.name}`); toast('Laci dibuka.'); },
   skrinPelanggan() { bukaSkrinPelanggan(); },
   skrinPenuh() { togolPenuh(); },
+  ciKamera() { if (KAM.strim) return tutupKamera(); bukaKamera(); },
+  ciTutupKamera() { tutupKamera(); $('#ciQ')?.focus(); },
+  ciPilih(id) { const p = D.products.get(id); if (p) ciTunjuk(p); },
+  ciKosong() { S.ciSej = []; lukisLaman(); },
+  ciEdit(id) { tutupKamera(); A.borangProduk ? A.borangProduk(id) : (S.q = D.products.get(id)?.name || '', pergi('produk')); },
+  async ciKaitkan(id) { const p = D.products.get(id), kod = S.ciTiada; if (!p || !kod) return;
+    if (p.barcode && !await sahkan('Ganti barcode?', `${p.name} sudah ada barcode ${p.barcode}. Ganti dengan ${kod}?`, 'Ganti barcode')) return;
+    await DB.commit([['products', { ...p, barcode: kod }], audit('Kaitkan barcode', `${p.name}: ${p.barcode || '(tiada)'} → ${kod}`)]); toast(`Barcode ${kod} dikaitkan kepada ${p.name}.`); ciTunjuk(D.products.get(id)); },
+
   profil(_, b) { bukaProfil(b || $('.siapa')); },
   async pinSaya() { $('.pf-pop')?.remove(); const u = D.users.get(S.user.id);
     await modal({ tajuk: 'Tukar PIN saya', hantar: 'Simpan PIN',

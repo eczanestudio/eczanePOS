@@ -37,7 +37,7 @@ jobs:
         run: |
           if [ -n "$BERTANDA" ]; then gradle assembleRelease --no-daemon; else gradle assembleDebug assembleRelease --no-daemon; fi
           mkdir -p ../keluaran
-          if [ -n "$BERTANDA" ]; then cp app/build/outputs/apk/release/app-release.apk ../keluaran/eczanePOS-v1.1.${GITHUB_RUN_NUMBER}.apk
+          if [ -n "$BERTANDA" ]; then cp app/build/outputs/apk/release/app-release.apk ../keluaran/eczanePOS-v1.2.${GITHUB_RUN_NUMBER}.apk
           else cp app/build/outputs/apk/debug/app-debug.apk ../keluaran/eczanePOS-debug.apk; fi
           rm -f "$RUNNER_TEMP/eczanepos.jks"
       - name: Sahkan APK
@@ -53,6 +53,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "apk-v1.1.${GITHUB_RUN_NUMBER}" keluaran/*.apk --target "$GITHUB_SHA" \
-            --title "eczanePOS Android v1.1.${GITHUB_RUN_NUMBER}" \
+          gh release create "apk-v1.2.${GITHUB_RUN_NUMBER}" keluaran/*.apk --target "$GITHUB_SHA" \
+            --title "eczanePOS Android v1.2.${GITHUB_RUN_NUMBER}" \
             --notes "Aplikasi eczanePOS untuk Sunmi T2: POS skrin penuh, skrin pelanggan pada skrin kedua, cetak resit dan laci melalui RawBT. Pasang fail .apk di bawah."
