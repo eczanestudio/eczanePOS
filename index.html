@@ -998,6 +998,10 @@ body.paparan{background:#1d1b4b;color:#fff;margin:0;font-family:inherit;overflow
 .stk.neg{color:var(--bahaya);font-weight:700}.neg-tag{font-size:.7rem;margin-left:.3rem}.neg-panel{border-color:#ffd8a8}.neg-panel .tx{margin-top:.8rem}
 .uom-pil{display:flex;gap:.3rem;margin:.35rem 0 .1rem;flex-wrap:wrap}.uom-pil button{border:1px solid var(--garis);background:#fff;border-radius:99px;padding:.15rem .6rem;font:inherit;font-size:.78rem;cursor:pointer}.uom-pil button[aria-pressed=true]{background:#1d1b4b;color:#fff;border-color:#1d1b4b}.uom-pil button[aria-pressed=true] .sub{color:#d4f53c}.uom-sel{font:inherit;padding:.35rem .5rem;border:1px solid var(--garis);border-radius:10px;background:#fff;margin:.3rem 0}
 .pk-ed{grid-column:1/-1;border:1px dashed var(--garis);border-radius:14px;padding:.8rem;margin:.4rem 0}.pk-baris{display:grid;grid-template-columns:1.2fr .8fr 1fr 1.4fr;gap:.4rem;margin-bottom:.35rem}.pk-baris input{font:inherit;padding:.45rem .6rem;border:1px solid var(--garis);border-radius:10px;min-width:0}.pk-kep{font-size:.75rem;color:var(--sub,#6b6b8a);margin-bottom:.2rem}
+.lb-senarai{display:grid;gap:.7rem;margin-top:.8rem;max-height:56vh;overflow:auto}.lb-item{border:1px solid var(--garis);border-radius:14px;padding:.7rem .8rem}.lb-item.mati .lb-isi{display:none}.lb-item.mati{opacity:.7}
+.lb-kep{display:flex;gap:.6rem;align-items:center;cursor:pointer}.lb-sal{display:flex;gap:.3rem;align-items:center;font-size:.8rem;color:var(--sub,#6b6b8a)}.lb-sal input{width:3rem;font:inherit;padding:.25rem .4rem;border:1px solid var(--garis);border-radius:8px;text-align:center}
+.lb-isi{display:grid;gap:.5rem;margin-top:.6rem}.lb-cip{display:flex;flex-wrap:wrap;gap:.3rem;align-items:center}.lb-cip i{width:1px;height:18px;background:var(--garis);margin:0 .2rem}.lb-cip button,.lb-am label{border:1px solid var(--garis);background:#fff;border-radius:99px;padding:.2rem .6rem;font:inherit;font-size:.78rem;cursor:pointer}.lb-am label{display:inline-flex;gap:.3rem;align-items:center}.lb-am label:has(input:checked){background:#fff1dc;border-color:#ffc078}
+.lbl-ubat{width:72mm;padding:3mm;font:11px/1.35 system-ui,sans-serif;color:#000;border:1px dashed #999}.lbl-ubat .lb-k{text-align:center;border-bottom:1px solid #000;padding-bottom:1.5mm;margin-bottom:1.5mm}.lbl-ubat .lb-k b{display:block;font-size:13px}.lbl-ubat .lb-k span{font-size:9px}.lb-r{display:flex;justify-content:space-between;gap:2mm}.lb-n{font-weight:800;font-size:14px;margin:1.5mm 0 .5mm}.lb-n span{font-weight:500;font-size:11px}.lb-d{font-weight:700;font-size:12.5px;border:1.5px solid #000;border-radius:2mm;padding:1.5mm 2mm;margin:1.5mm 0}.lb-a{margin:0 0 1.5mm;padding-left:4mm;font-size:10px}.lb-kc{font-size:9.5px}.lb-j{text-align:center;font-weight:800;font-size:10px;border-top:1px solid #000;margin-top:1.5mm;padding-top:1mm}@media print{.lbl-ubat{border:0}}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -3036,6 +3040,52 @@ function resitRefund(s, x) {
     <div class="rs-garis"></div><div class="t rs-kecil">Sila simpan resit ini bersama resit asal.</div><div class="t rs-kod">*${no}*</div></div>`;
 }
 function cetakRefund(s, x) { if (guna_rawbt()) return hantarRawBT(escRefund(s, x)); $('#cetak').innerHTML = resitRefund(s, x); window.print(); }
+/* Label dispensing: satu label bagi setiap item ubat dalam jualan. Batch & luput diambil dari agihan FEFO. Rekod disimpan dalam s.label. */
+const DOS_J = ['½', '1', '2', '3'], DOS_K = [['1 kali sehari', 1], ['2 kali sehari', 2], ['3 kali sehari', 3], ['4 kali sehari', 4], ['bila perlu', 0]], DOS_M = ['selepas makan', 'sebelum makan', 'sebelum tidur', 'bersama makanan'];
+const AMARAN_L = ['Boleh menyebabkan mengantuk', 'Jangan memandu atau kendali jentera', 'Habiskan ubat ini', 'Untuk kegunaan luar sahaja', 'Kocak sebelum guna', 'Simpan di dalam peti sejuk', 'Elakkan alkohol'];
+function infoLabel(s, n) { const i = s.items[n], p = D.products.get(i.productId), a = (i.allocs || []).filter(x => !x.neg).sort((x, y) => String(x.expiry).localeCompare(String(y.expiry)))[0], lama = s.label?.find(l => l.idx === n);
+  return { i, p, batch: a?.batchNo || '', luput: a?.expiry && a.expiry !== TANPA_LUPUT ? a.expiry : '', dos: lama?.dos ?? p?.dos ?? '', amaran: lama?.amaran ?? p?.amaranL ?? [], salinan: 1 }; }
+function escLabel(s, L0, pesakit) { const P = PERANTI.get(), W = P.lebar, t = tetapan(), L = lajur(W), out = [];
+  for (const x of L0) for (let c = 0; c < (x.salinan || 1); c++) { const b = [];
+    b.push(EP.init + EP.tengah + EP.tebal + L.balut(t.nama) + EP.biasa, L.balut(`${t.alamat || ''}`.replace(/\n/g, ', ')), asc(`Tel ${t.telefon || ''}`), EP.kiri + L.garis());
+    b.push(L.pad(asc(pesakit || '-'), tunjukTkh(tkh(s.at))), '', EP.tebal + EP.tinggi + L.balut(`${x.i.name} ${x.i.strength || ''}`.trim()) + EP.normal + EP.biasa, L.pad('Kuantiti', qU(x.i)), '');
+    b.push(EP.tebal + L.balut(x.dos || 'Ikut arahan ahli farmasi') + EP.biasa); for (const a of x.amaran) b.push(L.balut('* ' + a));
+    b.push('', L.pad(`Batch ${x.batch || '-'}`, `Luput ${x.luput ? tunjukTkh(x.luput) : '-'}`), L.pad(`Resit ${s.no}`, ''), EP.tengah + EP.tebal + 'JAUHKAN DARIPADA KANAK-KANAK' + EP.biasa + EP.kiri);
+    out.push(b.join('\n') + EP.potong); }
+  return out.join(''); }
+function htmlLabel(s, L0, pesakit) { const t = tetapan();
+  return L0.flatMap(x => Array.from({ length: x.salinan || 1 }, () => h`<div class="lbl-ubat"><div class="lb-k"><b>${t.nama}</b><span>${t.alamat || ''}${t.telefon ? ` · Tel ${t.telefon}` : ''}</span></div>
+    <div class="lb-r"><span>${pesakit || '-'}</span><span>${tunjukTkh(tkh(s.at))}</span></div><div class="lb-n">${x.i.name} <span>${x.i.strength || ''}</span></div><div class="lb-r"><span>Kuantiti</span><b>${qU(x.i)}</b></div>
+    <div class="lb-d">${x.dos || 'Ikut arahan ahli farmasi'}</div>${x.amaran.length ? h`<ul class="lb-a">${x.amaran.map(a => h`<li>${a}</li>`)}</ul>` : ''}
+    <div class="lb-r lb-kc"><span>Batch ${x.batch || '-'}</span><span>Luput ${x.luput ? tunjukTkh(x.luput) : '-'}</span></div><div class="lb-r lb-kc"><span>Resit ${s.no}</span></div><div class="lb-j">JAUHKAN DARIPADA KANAK-KANAK</div></div>`).map(String)).join('<div style="break-after:page"></div>'); }
+async function labelUbat(s0) {
+  const s = D.sales.get(s0.id) || s0, ix = s.items.map((i, n) => n).filter(n => !s.items[n].servis && D.products.get(s.items[n].productId));
+  if (!ix.length) return toast('Tiada item ubat dalam jualan ini.', true);
+  const X = ix.map(n => infoLabel(s, n)), c = D.customers.get(s.customerId);
+  const pilihAsal = n => { const p = X[n].p; return !!(X[n].dos || s.label?.some(l => l.idx === ix[n]) || (!X[n].i.u && pekOf(p).length) || p.category === 'Ubat'); };
+  const ok = await modal({ tajuk: 'Label ubat · ' + s.no, hantar: 'Cetak label', lebar: true,
+    badan: h`<label class="f">Nama pesakit<input name="pesakit" value="${c?.name || s.customer || ''}" placeholder="Nama pada label" autocomplete="off"></label>
+      <div class="lb-senarai">${X.map((x, n) => h`<section class="lb-item" data-n="${n}"><label class="lb-kep"><input type="checkbox" name="on${n}" ${pilihAsal(n) ? new Raw('checked') : ''}><span class="grow"><b>${x.i.name}</b> <span class="sub">${x.i.strength || ''} · ${qU(x.i)}${x.batch ? ` · batch ${x.batch}` : ''}${x.luput ? ` · luput ${tunjukTkh(x.luput)}` : ''}</span></span><span class="lb-sal">Salinan <input name="sal${n}" inputmode="numeric" value="1" aria-label="Bilangan salinan ${x.i.name}"></span></label>
+        <div class="lb-isi"><div class="lb-cip">${DOS_J.map(j => h`<button type="button" data-dj="${j}">${j}</button>`)}<i></i>${DOS_K.map(([k]) => h`<button type="button" data-dk="${k}">${k}</button>`)}<i></i>${DOS_M.map(m => h`<button type="button" data-dm="${m}">${m}</button>`)}</div>
+          <label class="f">Arahan dos<input name="dos${n}" value="${x.dos}" placeholder="Ambil 1 biji 3 kali sehari selepas makan"></label>
+          <div class="lb-cip lb-am">${AMARAN_L.map(a => h`<label><input type="checkbox" name="am${n}" value="${a}" ${x.amaran.includes(a) ? new Raw('checked') : ''}>${a}</label>`)}</div>
+          <label class="pe-cek"><input type="checkbox" name="lalai${n}"><span>Simpan sebagai arahan lalai produk ini</span></label></div></section>`)}</div>`,
+    sedia(f, d) { const kemas = () => { const n = X.filter((_, k) => f['on' + k].checked).length; $('footer .btn.utama', d).disabled = !n; $('footer .btn.utama', d).textContent = n ? `Cetak ${n} label` : 'Pilih item'; X.forEach((_, k) => $(`.lb-item[data-n="${k}"]`, d).classList.toggle('mati', !f['on' + k].checked)); };
+      f.addEventListener('click', e => { const b = e.target.closest('[data-dj],[data-dk],[data-dm]'); if (!b) return; const sec = b.closest('.lb-item'), k = sec.dataset.n, inp = f['dos' + k], x = X[k];
+        const st = sec._d ||= { j: '1', k: '3 kali sehari', m: 'selepas makan' }; if (b.dataset.dj) st.j = b.dataset.dj; if (b.dataset.dk) st.k = b.dataset.dk; if (b.dataset.dm) st.m = b.dataset.dm;
+        const unit = x.p.bentuk || (/(sirap|suspensi|ml)/i.test(`${x.i.name} ${x.i.strength}`) ? 'ml' : x.p.unit === 'biji' || x.p.unit === 'kapsul' ? x.p.unit : 'biji');
+        inp.value = st.k === 'bila perlu' ? `Ambil ${st.j} ${unit} bila perlu${st.m ? ', ' + st.m : ''}` : `Ambil ${st.j} ${unit} ${st.k} ${st.m}`; f['on' + k].checked = true; kemas(); });
+      f.addEventListener('change', kemas); kemas(); },
+    async buat(f) { const pil = X.map((x, k) => ({ ...x, idx: ix[k], dos: (f['dos' + k] || '').trim(), amaran: [...document.querySelectorAll(`dialog[open] [name=am${k}]:checked`)].map(e => e.value), salinan: Math.min(10, Math.max(1, Number(f['sal' + k]) || 1)), on: !!f['on' + k], lalai: !!f['lalai' + k] })).filter(x => x.on);
+      if (!pil.length) throw Error('Pilih sekurang-kurangnya satu item.');
+      const s2 = salin(D.sales.get(s.id)), ops = [], rek = s2.label || [];
+      for (const x of pil) { const r0 = { idx: x.idx, dos: x.dos, amaran: x.amaran, at: Date.now(), by: S.user.name }, j = rek.findIndex(l => l.idx === x.idx); j < 0 ? rek.push(r0) : rek[j] = r0;
+        if (x.lalai) ops.push(['products', { ...D.products.get(x.p.id), dos: x.dos, amaranL: x.amaran }]); }
+      s2.label = rek; ops.push(['sales', s2], audit('Cetak label ubat', `${s.no}: ${pil.map(x => x.i.name).join(', ')}`)); await DB.commit(ops); return { pil, pesakit: f.pesakit.trim() }; } });
+  if (!ok) return; const s3 = D.sales.get(s.id);
+  if (guna_rawbt()) hantarRawBT(escLabel(s3, ok.pil, ok.pesakit)); else { $('#cetak').innerHTML = htmlLabel(s3, ok.pil, ok.pesakit); window.print(); }
+  toast(`${jumlah(ok.pil, x => x.salinan)} label dihantar ke pencetak.`);
+}
 function cetak(s, laci = false) { if (guna_rawbt()) return hantarRawBT((laci ? EP.init + EP.laci : '') + escResit(s)); $('#cetak').innerHTML = resit(s); window.print(); }
 function jualanBerjaya(s) {
   const c = D.customers.get(s.customerId), tel = (c?.phone || '').replace(/\D/g, '').replace(/^0/, '60');
@@ -3049,8 +3099,8 @@ function jualanBerjaya(s) {
       <div class="jb-ringkas"><div class="jb-atas"><div><span class="sub">No. resit</span><b>${s.no}</b></div><div><span class="sub">Masa</span><b>${new Date(s.at).toTimeString().slice(0, 5)}</b></div><div><span class="sub">Pelanggan</span><b>${s.customer || 'Pelanggan biasa'}</b></div></div>
         <div class="jb-item">${s.items.slice(0, 3).map(i => h`<div class="row"><span class="grow">${i.name} <span class="sub">${i.strength} × ${i.qty}</span></span><b>${rm(i.price * i.qty)}</b></div>`)}${s.items.length > 3 ? h`<div class="sub">+ ${s.items.length - 3} item lagi</div>` : ''}</div>
         <div class="jb-jum">${s.discount ? h`<div class="row"><span>Diskaun</span><span>−${rm(s.discount)}</span></div>` : ''}${s.rounding ? h`<div class="row"><span>Pelarasan sen</span><span>${s.rounding > 0 ? '+' : ''}${rm(s.rounding)}</span></div>` : ''}<div class="row"><b>Jumlah · ${jumlah(s.items, i => i.qty)} unit</b><b>${rm(s.total)}</b></div></div></div>
-      <div class="berjaya-aksi"><button type="button" class="btn" data-cetak>${ikon('resit')}Cetak resit</button><a class="btn" target="_blank" rel="noopener" href="${`https://wa.me/${tel}?text=${encodeURIComponent(teks)}`}">${ikon('mesej')}WhatsApp</a></div>`,
-    sedia(f, d) { d.classList.add('dlg-berjaya'); const b = $('footer .btn.utama', d); b.innerHTML = 'Jualan baharu <kbd>Enter</kbd>'; $('[data-cetak]', d).onclick = () => cetak(s); $('[data-cetak]', d).insertAdjacentHTML('beforeend', '<kbd>P</kbd>'); d.addEventListener('keydown', e => { if (e.key.toLowerCase() === 'p' && !e.ctrlKey && !e.metaKey && e.target.tagName !== 'INPUT') { e.preventDefault(); cetak(s); } }); b.focus(); }
+      <div class="berjaya-aksi"><button type="button" class="btn" data-cetak>${ikon('resit')}Cetak resit</button><button type="button" class="btn" data-label>${ikon('tag')}Label ubat</button><a class="btn" target="_blank" rel="noopener" href="${`https://wa.me/${tel}?text=${encodeURIComponent(teks)}`}">${ikon('mesej')}WhatsApp</a></div>`,
+    sedia(f, d) { d.classList.add('dlg-berjaya'); const b = $('footer .btn.utama', d); b.innerHTML = 'Jualan baharu <kbd>Enter</kbd>'; $('[data-cetak]', d).onclick = () => cetak(s); $('[data-label]', d).onclick = () => { d.close(); labelUbat(s); }; $('[data-cetak]', d).insertAdjacentHTML('beforeend', '<kbd>P</kbd>'); d.addEventListener('keydown', e => { if (e.key.toLowerCase() === 'p' && !e.ctrlKey && !e.metaKey && e.target.tagName !== 'INPUT') { e.preventDefault(); cetak(s); } }); b.focus(); }
   });
 }
 const paparResit = (s, baru) => {
@@ -3068,7 +3118,7 @@ const paparResit = (s, baru) => {
           ${s.discount ? h`<div><dt>Diskaun</dt><dd>−${rm(s.discount)}${s.discountBy ? ` · ${s.discountBy}` : ''}</dd></div>` : ''}${s.rounding ? h`<div><dt>Pelarasan sen</dt><dd>${s.rounding > 0 ? '+' : ''}${rm(s.rounding)}</dd></div>` : ''}</dl>
         ${s.refunds.length ? h`<div class="rs-sej"><b>Sejarah ${batal ? 'pembatalan' : 'refund'}</b>${s.refunds.map(x => h`<div class="rs-ev ${x.void ? 'void' : ''}"><span class="rs-dot"></span><div class="grow"><div class="row" style="justify-content:space-between"><b>${x.void ? 'Jualan dibatalkan' : 'Refund'} · ${rm(x.amount)}</b><span class="sub">${tunjukMasa(x.at)}</span></div>
           <span class="sub">${(x.lines || []).map(l => { const i = s.items[l.idx]; return i ? `${i.name} ×${l.qty}` : ''; }).filter(Boolean).join(', ')}</span><span class="sub">${x.reason ? x.reason + ' · ' : ''}${x.by}${x.approvedBy && x.approvedBy !== x.by ? `, lulus ${x.approvedBy}` : ''} · ${KAEDAH[x.method] || ''}${x.restock ? ' · stok dipulangkan' : ''}</span></div><button type="button" class="btn kecil" data-cetakrf="${x.id}" title="Cetak resit ${x.void ? 'pembatalan' : 'refund'}">${ikon('resit')}</button></div>`)}</div>` : ''}
-        <div class="berjaya-aksi"><button type="button" class="btn utama" data-cetak>${ikon('resit')}Cetak</button><a class="btn" target="_blank" rel="noopener" href="${`https://wa.me/${tel}?text=${encodeURIComponent(teks)}`}">${ikon('mesej')}WhatsApp</a></div>
+        <div class="berjaya-aksi"><button type="button" class="btn utama" data-cetak>${ikon('resit')}Cetak</button><button type="button" class="btn" data-label>${ikon('tag')}Label ubat</button><a class="btn" target="_blank" rel="noopener" href="${`https://wa.me/${tel}?text=${encodeURIComponent(teks)}`}">${ikon('mesej')}WhatsApp</a></div>
         ${(bolehRefund || bolehVoid) && h`<div class="resit-bahaya"><span class="sub">Tindakan lain</span><div class="berjaya-aksi">${bolehRefund ? h`<button type="button" class="btn" data-refund>Refund item</button>` : ''}${bolehVoid ? h`<button type="button" class="btn bahaya" data-void>Batalkan jualan</button>` : ''}</div></div>`}</aside></div>`,
     sedia(f, d) {
       d.classList.add('dlg-resit');
@@ -3077,7 +3127,7 @@ const paparResit = (s, baru) => {
       const pindah = n => { const x = sen2[i + n]; if (x) { d.close(); paparResit(x); } };
       H.addEventListener('click', e => { const t = e.target.closest('[data-pindah]'); if (t) pindah(+t.dataset.pindah); });
       d.addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if (e.key === 'ArrowLeft') pindah(-1); if (e.key === 'ArrowRight') pindah(1); if (e.key.toLowerCase() === 'p' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); cetak(s); } });
-      $('[data-cetak]', d).onclick = () => cetak(s); d.addEventListener('click', e => { const b = e.target.closest('[data-cetakrf]'); if (b) cetakRefund(s, s.refunds.find(y => y.id === b.dataset.cetakrf)); });
+      $('[data-cetak]', d).onclick = () => cetak(s); $('[data-label]', d).onclick = () => { d.close(); labelUbat(s); }; d.addEventListener('click', e => { const b = e.target.closest('[data-cetakrf]'); if (b) cetakRefund(s, s.refunds.find(y => y.id === b.dataset.cetakrf)); });
       if ($('[data-refund]', d)) $('[data-refund]', d).onclick = () => { d.close(); refund(s); };
       if ($('[data-void]', d)) $('[data-void]', d).onclick = () => { d.close(); batalJualan(s); };
     }
@@ -4123,7 +4173,9 @@ const A = {
           <div><b>Kategori</b><div class="rf-cip">${katSenarai().map(k => h`<label class="pr-cip"><input type="radio" name="category" value="${k}" ${k === (p?.category || katSenarai()[0]) ? new Raw('checked') : ''}>${k}</label>`)}</div></div></section>
         <section class="pr-sek"><h3>Bahan aktif & alahan</h3>
           <label class="f">Bahan aktif <span class="sub">(asingkan dengan koma)</span><input name="ingredients" value="${p?.ingredients.join(', ')}" placeholder="Paracetamol, Caffeine"></label>
-          <label class="f">Kumpulan alahan <span class="sub">(untuk amaran pelanggan)</span><input name="allergy" value="${p?.allergy.join(', ')}" placeholder="Penicillin, NSAID, Sulfa"></label></section>
+          <label class="f">Kumpulan alahan <span class="sub">(untuk amaran pelanggan)</span><input name="allergy" value="${p?.allergy.join(', ')}" placeholder="Penicillin, NSAID, Sulfa"></label>
+          <label class="f">Arahan dos lalai <span class="sub">(label ubat)</span><input name="dos" value="${p?.dos || ''}" placeholder="Contoh: Ambil 2 biji 3 kali sehari selepas makan"></label>
+          <label class="f">Amaran label <span class="sub">(asingkan dengan koma)</span><input name="amaranL" value="${(p?.amaranL || []).join(', ')}" placeholder="Boleh menyebabkan mengantuk, Habiskan ubat ini"></label></section>
         <section class="pr-sek pr-penuh"><h3>Harga & stok</h3>
           <div class="pr-harga"><label class="f">Harga jual<span class="terima-kotak"><i>RM</i><input name="price" inputmode="decimal" value="${p && (p.price / 100).toFixed(2)}" required placeholder="0.00"></span></label>
           ${boleh('kos') && h`<label class="f">Kos semasa<span class="terima-kotak"><i>RM</i><input name="cost" inputmode="decimal" value="${p ? (p.cost / 100).toFixed(2) : '0.00'}" required></span></label>`}
@@ -4164,7 +4216,7 @@ const A = {
       async buat(f) {
         const r = { ...(p || { id: uid(), cost: 0 }), name: f.name.trim(), strength: f.strength.trim(), barcode: f.barcode.trim(), mal: f.mal.trim(), category: f.category, ingredients: pecah(f.ingredients), allergy: pecah(f.allergy), price: sen(f.price, 'Harga jual'), unit: f.unit.trim(), min: bulat(f.min, 'Paras minimum'), lokasi: (f.lokasi || '').trim(), active: !!f.active }; delete r.cls;
         if (boleh('kos')) r.cost = sen(f.cost, 'Kos');
-        r.sku = (f.sku || '').trim(); r.servis = !!f.servis; r.hargaBuka = !!f.hargaBuka; r.terkawal = !!f.terkawal;
+        r.dos = (f.dos || '').trim(); r.amaranL = pecah(f.amaranL || ''); r.sku = (f.sku || '').trim(); r.servis = !!f.servis; r.hargaBuka = !!f.hargaBuka; r.terkawal = !!f.terkawal;
         r.pek = [0, 1, 2].map(n => ({ u: (f['pkU' + n] || '').trim(), f: f['pkF' + n], h: f['pkH' + n], barcode: (f['pkB' + n] || '').trim() })).filter(k => k.u || k.f || k.h).map(k => {
           if (!k.u) throw Error('Masukkan nama bungkusan.'); if (k.u === r.unit) throw Error(`Nama bungkusan "${k.u}" sama dengan unit asas.`);
           const F = bulat(k.f, `Isi ${k.u}`, 2); return { u: k.u, f: F, price: k.h ? sen(k.h, `Harga ${k.u}`) : r.price * F, barcode: k.barcode }; });
