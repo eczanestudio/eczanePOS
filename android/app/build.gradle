@@ -1,0 +1,16 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.eczane.pos'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.eczane.pos'
+        minSdk 24          // Android 7.0 (Sunmi T2 = Android 7.1)
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+        // Alamat sistem; boleh ditukar dalam aplikasi (tekan lama logo di skrin pelanggan tidak perlu)
+        buildConfigField 'String', 'URL_LALAI', '"https://eczanestudio.github.io/eczanePOS/"'
+    }
+    buildFeatures { buildConfig true }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}

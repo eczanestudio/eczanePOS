@@ -1194,10 +1194,10 @@ const guna_rawbt = () => PERANTI.get().cetak === 'rawbt';
 function bukaLaci(sebab = 'Buka laci') { if (!guna_rawbt()) return toast('Laci tunai perlu pencetak RawBT. Tetapkan di Settings → Peranti kaunter.', true); hantarRawBT(EP.init + EP.laci); if (sebab) DB.commit([audit('Buka laci tunai', sebab)]).catch(() => {}); }
 /* Skrin pelanggan: siarkan keadaan troli */
 const SKRINP = { bc: new BroadcastChannel('ecz-paparan'), sambung: null };
-function siarPaparan(o) { const m = { ...o, kedai: tetapan()?.nama || 'eczanePOS', at: Date.now() }; try { localStorage.setItem('ecz-paparan', JSON.stringify(m)); } catch { } SKRINP.bc.postMessage(m); try { SKRINP.sambung?.state === 'connected' && SKRINP.sambung.send(JSON.stringify(m)); } catch { } }
+function siarPaparan(o) { const m = { ...o, kedai: tetapan()?.nama || 'eczanePOS', at: Date.now() }; try { localStorage.setItem('ecz-paparan', JSON.stringify(m)); } catch { } SKRINP.bc.postMessage(m); try { window.EczaneAndroid?.paparan(JSON.stringify(m)); } catch { } try { SKRINP.sambung?.state === 'connected' && SKRINP.sambung.send(JSON.stringify(m)); } catch { } }
 function siarTroli() { const t = S.troli; if (!t.items.length) return siarPaparan({ jenis: 'kosong' }); const k = kira(), c = D.customers.get(t.customerId), mc = mataCfg();
   siarPaparan({ jenis: 'troli', items: t.items.map(i => { const p = D.products.get(i.productId); return { n: `${p?.name || ''} ${p?.strength || ''}`.trim(), q: i.qty, j: hargaI(i) * i.qty }; }), sub: k.subtotal, dsk: k.diskaunManual, tebus: k.tebusRM, tebusM: k.tebus, total: bundar5(k.total), pelanggan: c?.name || '', mata: mc.on && c ? mataInfo(c.id).baki : null }); }
-async function bukaSkrinPelanggan() { const url = location.href.split('#')[0].split('?')[0] + '?paparan=pelanggan';
+async function bukaSkrinPelanggan() { if (window.EczaneAndroid) { if (!EczaneAndroid.adaSkrinKedua()) return toast('Skrin kedua tidak dikesan pada peranti ini.', true); EczaneAndroid.bukaSkrinPelanggan(); setTimeout(siarTroli, 1200); return toast('Skrin pelanggan aktif.'); } const url = location.href.split('#')[0].split('?')[0] + '?paparan=pelanggan';
   if (window.PresentationRequest) { try { const req = new PresentationRequest([url]); SKRINP.sambung = await req.start(); SKRINP.sambung.addEventListener('connect', siarTroli); toast('Skrin pelanggan disambung.'); setTimeout(siarTroli, 1500); return; } catch (e) { if (e.name === 'NotAllowedError') return; } }
   const w = window.open(url, 'ecz-paparan', 'popup'); if (!w) toast('Tetingkap skrin pelanggan disekat. Benarkan pop-up untuk laman ini.', true); else setTimeout(siarTroli, 1200); }
 function mulaPaparan() {
@@ -1209,6 +1209,7 @@ function mulaPaparan() {
       <div class="pc-list">${m.items.slice(-9).reverse().map((i, x) => h`<div class="pc-i ${x ? '' : 'baru'}"><div>${i.n} <span>× ${i.q}</span></div><b>${R(i.j)}</b></div>`)}${m.items.length > 9 ? h`<div class="pc-sub">+ ${m.items.length - 9} item lagi</div>` : ''}</div></div>
       <div class="pc-kanan">${m.pelanggan ? h`<div class="pc-l"><span>Pelanggan</span><b>${m.pelanggan}</b></div>` : ''}<div class="pc-l"><span>Subtotal</span><span>${R(m.sub)}</span></div>${m.dsk ? h`<div class="pc-l"><span>Diskaun</span><span>-${R(m.dsk)}</span></div>` : ''}${m.tebus ? h`<div class="pc-l"><span>Tebus ${m.tebusM} mata</span><span>-${R(m.tebus)}</span></div>` : ''}
       <div class="pc-jum">Jumlah<b>${R(m.total)}</b></div>${m.mata != null ? h`<div class="pc-mata">Mata ganjaran anda: ${m.mata.toLocaleString('ms-MY')}</div>` : ''}</div></div>`; };
+  window.terimaPaparan = m => { try { lukis(typeof m === 'string' ? JSON.parse(m) : m); } catch { } };
   SKRINP.bc.onmessage = e => lukis(e.data); addEventListener('storage', e => { if (e.key === 'ecz-paparan') try { lukis(JSON.parse(e.newValue)); } catch { } });
   navigator.presentation?.receiver?.connectionList.then(l => { const ikat = c => c.addEventListener('message', e => { try { lukis(JSON.parse(e.data)); } catch { } }); l.connections.forEach(ikat); l.addEventListener('connectionavailable', e => ikat(e.connection)); });
   try { lukis(JSON.parse(localStorage.getItem('ecz-paparan'))); } catch { lukis(null); }
@@ -1216,14 +1217,14 @@ function mulaPaparan() {
 }
 function panelPeranti() { const P = PERANTI.get(), on = sentuhAktif();
   const opt = (n, v, t) => h`<label><input type="radio" name="${n}" value="${v}" ${String(P[n]) === String(v) ? new Raw('checked') : ''}>${t}</label>`;
-  return h`<section class="panel pr-set" id="prPanel" style="margin:0"><div class="row" style="flex-wrap:nowrap;margin-bottom:.3rem"><span class="lam" style="display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#eeecff;color:#6c5ce7">${ikon('pos')}</span><div class="grow"><h2 style="margin:0">Peranti kaunter</h2><span class="sub">Tetapan untuk peranti ini sahaja (contoh Sunmi T2) · ${innerWidth}×${innerHeight} · ${on ? 'mod sentuh aktif' : 'mod tetikus'}</span></div></div>
+  return h`<section class="panel pr-set" id="prPanel" style="margin:0"><div class="row" style="flex-wrap:nowrap;margin-bottom:.3rem"><span class="lam" style="display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#eeecff;color:#6c5ce7">${ikon('pos')}</span><div class="grow"><h2 style="margin:0">Peranti kaunter</h2><span class="sub">Tetapan untuk peranti ini sahaja (contoh Sunmi T2) · ${window.EczaneAndroid ? `aplikasi Android ${EczaneAndroid.versi()} · ` : ''}${innerWidth}×${innerHeight} · ${on ? 'mod sentuh aktif' : 'mod tetikus'}</span></div></div>
     <form id="fperanti" style="display:grid;gap:.75rem">
       <div class="f"><span>Mod kaunter sentuh</span><div class="dk-tog">${opt('sentuh', 'auto', 'Automatik')}${opt('sentuh', 'on', 'Sentiasa')}${opt('sentuh', 'off', 'Mati')}</div><span class="sub">Butang, teks dan pad nombor dibesarkan. Automatik: aktif pada skrin sentuh.</span></div>
       <div class="f"><span>Cetak resit</span><div class="dk-tog">${opt('cetak', 'pelayar', 'Dialog pelayar')}${opt('cetak', 'rawbt', 'Terus ke pencetak (RawBT)')}</div><span class="sub">Untuk Sunmi T2: pasang aplikasi <b>RawBT</b>, pilih pencetak dalaman Sunmi di RawBT, kemudian pilih "Terus ke pencetak".</span></div>
       <div class="duo"><label class="f">Lebar kertas<select name="lebar"><option value="48" ${P.lebar == 48 ? SEL : ''}>80mm (48 aksara)</option><option value="32" ${P.lebar == 32 ? SEL : ''}>58mm (32 aksara)</option></select></label><div style="display:grid;gap:.4rem">
         <label class="pe-cek"><input type="checkbox" name="autoCetak" ${P.autoCetak ? new Raw('checked') : ''}><span><b>Cetak resit automatik</b><span class="sub">Selepas setiap jualan</span></span></label>
         <label class="pe-cek"><input type="checkbox" name="laci" ${P.laci ? new Raw('checked') : ''}><span><b>Buka laci untuk jualan tunai</b><span class="sub">Melalui pencetak RawBT</span></span></label></div></div>
-      <div class="pr-uji"><button type="button" class="btn" data-a="ujiCetak">Uji cetak</button><button type="button" class="btn" data-a="bukaLaciBtn">Buka laci</button><button type="button" class="btn" data-a="skrinPelanggan">${ikon('pos')}Buka skrin pelanggan</button><span class="grow"></span><button type="button" class="btn utama" data-a="simpanPeranti">Simpan</button></div></form></section>`; }
+      <div class="pr-uji"><button type="button" class="btn" data-a="ujiCetak">Uji cetak</button><button type="button" class="btn" data-a="bukaLaciBtn">Buka laci</button><button type="button" class="btn" data-a="skrinPelanggan">${ikon('pos')}Buka skrin pelanggan</button>${window.EczaneAndroid ? h`<button type="button" class="btn" data-a="alamatApl">Alamat sistem</button>` : ''}<span class="grow"></span><button type="button" class="btn utama" data-a="simpanPeranti">Simpan</button></div></form></section>`; }
 
 /* ---- Mata ganjaran ----
    Lejar dalam jadual 'mata': { id, at, customerId, jenis, mata (+/-), ref, by }.
@@ -3075,6 +3076,7 @@ const A = {
   bukaLaciBtn() { const f = $('#fperanti'); if (f) PERANTI.set({ cetak: f.cetak.value }); bukaLaci('Ujian dari Settings'); },
   laci() { bukaLaci(`Tanpa jualan, oleh ${S.user.name}`); toast('Laci dibuka.'); },
   skrinPelanggan() { bukaSkrinPelanggan(); },
+  alamatApl() { window.EczaneAndroid?.tetapanAlamat(); },
   kbCari() { S.kbCari = !S.kbCari; const c = $('#cari'); c.setAttribute('inputmode', S.kbCari ? 'search' : 'none'); $('.cari-kb')?.setAttribute('aria-pressed', S.kbCari); c.blur(); setTimeout(() => c.focus(), 50); },
   async simpanMata() {
     wajib('lulus'); const f = $('#fmata'), n = (k, min = 0) => { const v = Number(f[k].value); if (!isFinite(v) || v < min) throw Error('Nilai tidak sah: ' + k); return v; };
