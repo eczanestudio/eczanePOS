@@ -1032,7 +1032,8 @@ const DB = {
     return new Promise((ok, no) => {
       const r = indexedDB.open('eczanepos', 6);
       r.onupgradeneeded = () => JADUAL.forEach(t => r.result.objectStoreNames.contains(t) || r.result.createObjectStore(t, { keyPath: 'id' }));
-      r.onsuccess = () => { this.db = r.result; ok(); };
+      r.onsuccess = () => { this.db = r.result; this.db.onversionchange = () => { this.db.close(); document.body.innerHTML = '<div style="font:16px system-ui;padding:2rem;text-align:center">Versi baharu eczanePOS dibuka di tab lain. <a href="">Muat semula</a> tab ini.</div>'; }; ok(); };
+      r.onblocked = () => { const el = document.querySelector('.splash-isi') || document.body; if (document.getElementById('dbSekat')) return; el.insertAdjacentHTML('beforeend', '<p id="dbSekat" style="font:15px system-ui;max-width:420px;margin:1rem auto;padding:1rem;border-radius:12px;background:#fff4d6;color:#8a5a00;text-align:center">Sistem sedang dikemas kini. <strong style="font:inherit;font-weight:700">Tutup tab atau tetingkap eczanePOS yang lain</strong> (termasuk aplikasi yang dipasang), kemudian tunggu. Halaman ini akan dibuka secara automatik.</p>'); };
       r.onerror = () => no(r.error);
     });
   },
