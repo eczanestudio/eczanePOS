@@ -1202,6 +1202,7 @@ async function bukaSkrinPelanggan() { if (window.EczaneAndroid) { if (!EczaneAnd
   if (window.PresentationRequest) { try { const req = new PresentationRequest([url]); SKRINP.sambung = await req.start(); SKRINP.sambung.addEventListener('connect', siarTroli); toast('Skrin pelanggan disambung.'); setTimeout(siarTroli, 1500); return; } catch (e) { if (e.name === 'NotAllowedError') return; } }
   const w = window.open(url, 'ecz-paparan', 'popup'); if (!w) toast('Tetingkap skrin pelanggan disekat. Benarkan pop-up untuk laman ini.', true); else setTimeout(siarTroli, 1200); }
 function mulaPaparan() {
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
   DB.siaran.close(); DB.siaran = { postMessage() {} }; document.body.className = 'paparan'; document.title = 'eczanePOS · Skrin pelanggan';
   const root = document.getElementById('root'), R = n => 'RM ' + (n / 100).toLocaleString('ms-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); let akhir = null, tm = null;
   const lukis = m => { akhir = m; clearTimeout(tm); if (!m || m.jenis === 'kosong') { root.innerHTML = h`<div class="pc"><div class="pc-penuh"><div class="pc-nama">${m?.kedai || 'eczanePOS'}</div><div class="pc-sub">Selamat datang</div></div></div>`; return; }
@@ -5022,6 +5023,7 @@ async function benih() {
     const tunggu = new Promise(r => setTimeout(r, 2500));
     await DB.open(); await DB.load(); if (!D.users.size) await benih(); AWAN.mula();
     navigator.storage?.persist?.();
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
     try { const t = JSON.parse(sessionStorage.getItem('troli')); if (t?.items?.every(i => D.products.has(i.productId))) S.troli = t; } catch { }
     await tunggu;
     const sp = $('.splash'); if (sp) { sp.classList.add('hilang'); await new Promise(r => setTimeout(r, 450)); }
