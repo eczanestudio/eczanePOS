@@ -3234,9 +3234,12 @@ async function bayar() {
     $('#cari')?.focus();
   } catch (e) { toast(e.message, true); } finally { membayar = false; }
 }
-/* No. resit YYMM + siri 5 digit, set semula setiap bulan (cth. 261200001) */
+/* No. resit YYMM + siri 5 digit berterusan sepanjang tahun, set semula 1 Januari (cth. 261200001) */
+/* No. dokumen: awalan + YYMM + siri 3 digit, set semula setiap bulan (cth. QT2612001) */
+function noDok(awal, peta, at = Date.now()) { const d = new Date(at), k = awal + String(d.getFullYear() % 100).padStart(2, '0') + String(d.getMonth() + 1).padStart(2, '0'), re = new RegExp('^' + k + '(\\d{3,})$'); let n = 0;
+  for (const x of peta.values()) { const m = re.exec(x.no || ''); if (m) n = Math.max(n, +m[1]); } return k + String(n + 1).padStart(3, '0'); }
 function noResitBaru(at = Date.now()) { const d = new Date(at), yymm = String(d.getFullYear() % 100).padStart(2, '0') + String(d.getMonth() + 1).padStart(2, '0'), t = tetapan();
-  let n = t.resitBln === yymm ? (t.resitN || 0) : 0; for (const x of D.sales.values()) if (x.no?.length === 9 && x.no.startsWith(yymm)) n = Math.max(n, +x.no.slice(4) || 0);
+  const yy = yymm.slice(0, 2); let n = (t.resitBln || '').slice(0, 2) === yy ? (t.resitN || 0) : 0; for (const x of D.sales.values()) if (x.no?.length === 9 && /^\d{9}$/.test(x.no) && x.no.startsWith(yy)) n = Math.max(n, +x.no.slice(4) || 0);
   return yymm + String(n + 1).padStart(5, '0'); }
 function resit(s, salinan) {
   const t = tetapan(), I = infoResit(t), kasar = jumlah(s.items, i => i.price * i.qty), dskB = jumlah(s.items, i => i.price * i.qty - kiraBaris(i)), jimat = dskB + (s.discount || 0), unit = jumlah(s.items, i => i.qty), bt = s.refunds.some(r => r.void);
@@ -3641,7 +3644,7 @@ async function editorPO(po) {
   const baris = p => ({ productId: p.id, qty: String(Math.max(p.min * 2 - baki(p.id), 1)), cost: (p.cost / 100).toFixed(2) });
   const id = await modal({
     tajuk: po ? `Edit ${po.no}` : 'Pesanan PO baharu', lebar: true, hantar: 'Simpan draf',
-    badan: h`<div class="sb-kepala ls-kepala"><div class="grow"><span class="sub">${po ? po.no : 'No. PO ' + 'PO' + String(tetapan().po || 1).padStart(6, '0')} · draf oleh ${S.user.name}</span><b id="poS"></b></div><div class="sb-angka"><div><span class="sub">Anggaran</span><b id="pj">RM 0.00</b><span class="sub" id="pn"></span></div></div></div>
+    badan: h`<div class="sb-kepala ls-kepala"><div class="grow"><span class="sub">${po ? po.no : 'No. PO ' + noDok('PO', D.purchases)} · draf oleh ${S.user.name}</span><b id="poS"></b></div><div class="sb-angka"><div><span class="sub">Anggaran</span><b id="pj">RM 0.00</b><span class="sub" id="pn"></span></div></div></div>
       <div class="duo po-duo"><label class="f">Pembekal<select name="supplierId" required>${sup.map(s => h`<option value="${s.id}" ${s.id === po?.supplierId ? SEL : ''}>${s.name}</option>`)}</select></label><label class="f">Nota kepada pembekal<input name="note" value="${po?.note}" placeholder="Contoh: hantar sebelum Jumaat"></label></div>
       <div class="po-cari"><span class="ik">${ikon('cari')}</span><input id="poQ" placeholder="Cari produk untuk ditambah…" autocomplete="off" aria-label="Cari produk"><div class="po-hasil" id="poH" hidden></div></div>
       <div id="poR"></div>
@@ -3687,7 +3690,7 @@ async function editorPO(po) {
       const s = D.suppliers.get(f.supplierId), lama = po && D.purchases.get(po.id);
       if (lama && (lama.sentAt || lama.cancelledAt)) throw Error('Pesanan ini sudah dihantar atau dibatalkan dan tidak boleh diedit.');
       const rec = lama ? { ...salin(lama), supplierId: s.id, supplier: s.name, note: f.note.trim(), lines }
-        : { id: uid(), no: 'PO' + String(tetapan().po || 1).padStart(6, '0'), at: Date.now(), by: S.user.name, supplierId: s.id, supplier: s.name, note: f.note.trim(), lines, sentAt: null, closedAt: null, cancelledAt: null, receipts: [], payments: [] };
+        : { id: uid(), no: noDok('PO', D.purchases), at: Date.now(), by: S.user.name, supplierId: s.id, supplier: s.name, note: f.note.trim(), lines, sentAt: null, closedAt: null, cancelledAt: null, receipts: [], payments: [] };
       const ops = [['purchases', rec], audit(lama ? 'Edit pesanan' : 'Cipta pesanan', `${rec.no}, ${s.name}, ${rm(nilaiPO(rec))}`)];
       if (!lama) ops.push(['settings', { ...tetapan(), po: (tetapan().po || 1) + 1 }]);
       await DB.commit(ops); return rec.id;
@@ -5555,10 +5558,10 @@ Object.assign(A, {
       badan: h`<div class="dk-borang ${inv ? 'dk-inv' : ''}">${lama ? (() => { const st = dokStatus(lama); return h`<div class="eq-kepala"><div class="grow"><div class="row" style="gap:.5rem"><b>${lama.no}</b>${tagDok(lama)}${lama.rev ? h`<span class="sub">versi ${lama.rev + 1}</span>` : ''}</div><span class="sub">Dicipta ${tunjukMasa(lama.at)} oleh ${lama.by}${lama.editAt ? ` · diubah ${tunjukMasa(lama.editAt)} oleh ${lama.editBy}` : ''}</span></div><div class="r"><span class="sub">Jumlah asal</span><b>${rm(lama.total)}</b></div></div>
           ${st === 'dihantar' ? h`<div class="nota">Sebut harga ini sudah dihantar kepada pelanggan. Selepas diubah, hantar semula versi baharu.</div>` : ''}
           ${st === 'luput' ? h`<label class="pe-cek eq-luput"><input type="checkbox" name="lanjut" checked><span>Sebut harga sudah luput. Kira semula tarikh sah bermula hari ini.</span></label>` : ''}`; })() : ''}${dari ? (() => { const st = dokStatus(dari), hk = hariKe(dari.validUntil), ubah = dari.items.filter(i => (D.products.get(i.productId)?.price ?? i.price) !== i.price).length, kr = dari.items.filter(i => baki(i.productId) < i.qty).length;
-          return h`<div class="ti-kepala"><div class="ti-aliran"><span class="ti-dok"><i>Sebut harga</i><b>${dari.no}</b><span>${rm(dari.total)}</span></span><span class="ti-panah">→</span><span class="ti-dok baru"><i>Invois baharu</i><b>INV${String(t.noInv || 1).padStart(6, '0')}</b><span>stok akan ditolak</span></span></div>
+          return h`<div class="ti-kepala"><div class="ti-aliran"><span class="ti-dok"><i>Sebut harga</i><b>${dari.no}</b><span>${rm(dari.total)}</span></span><span class="ti-panah">→</span><span class="ti-dok baru"><i>Invois baharu</i><b>${noDok('INV', D.docs)}</b><span>stok akan ditolak</span></span></div>
             <div class="ti-cek"><span class="${st === 'luput' ? 'am' : 'ok'}">${st === 'luput' ? `Sebut harga luput ${-hk} hari lalu` : `Sah ${hk} hari lagi`}</span><span class="${ubah ? 'am' : 'ok'}">${ubah ? `${ubah} item harga POS berbeza, harga sebut dikekalkan` : 'Harga sama dengan POS'}</span><span class="${kr ? 'ba' : 'ok'}">${kr ? `${kr} item stok tidak cukup` : 'Stok mencukupi'}</span></div>
             ${dari.customerId ? '' : h`<div class="ti-pros">${ikon('orang')}<span class="grow"><b>${dari.cust.company || dari.cust.name}</b> belum berdaftar. Invois perlukan rekod pelanggan.</span><button type="button" class="btn kecil utama" data-daftarq>Daftar pelanggan</button></div>`}</div>`; })() : ''}${sal ? (() => { const bz = sal.items.map(i => ({ i, kini: D.products.get(i.productId)?.price ?? i.price, ada: !!D.products.get(i.productId)?.active })), ub = bz.filter(x => x.kini !== x.i.price), hilang = bz.filter(x => !x.ada), jb = jumlah(bz, x => (x.kini - x.i.price) * x.i.qty);
-          return h`<div class="ti-kepala"><div class="ti-aliran"><span class="ti-dok"><i>Disalin daripada</i><b>${sal.no}</b><span>${rm(sal.total)} · ${ST_DOK[dokStatus(sal)]?.[0] || dokStatus(sal)}</span></span><span class="ti-panah">→</span><span class="ti-dok baru"><i>Sebut harga baharu</i><b>Q${String(t.noQ || 1).padStart(6, '0')}</b><span>tarikh hari ini · draf</span></span></div>
+          return h`<div class="ti-kepala"><div class="ti-aliran"><span class="ti-dok"><i>Disalin daripada</i><b>${sal.no}</b><span>${rm(sal.total)} · ${ST_DOK[dokStatus(sal)]?.[0] || dokStatus(sal)}</span></span><span class="ti-panah">→</span><span class="ti-dok baru"><i>Sebut harga baharu</i><b>${noDok('QT', D.docs)}</b><span>tarikh hari ini · draf</span></span></div>
             ${sal.rejectReason ? h`<div class="vq-tip ba">${ikon('amaran')}<span class="grow">Asal ditolak kerana: <b>${sal.rejectReason}</b>${sal.targetPrice ? ` (sasaran ${rm(sal.targetPrice)}, beza ${rm(sal.total - sal.targetPrice)})` : ''}. Pertimbangkan harga atau kuantiti.</span></div>` : ''}
             ${ub.length ? h`<div class="sl-harga"><div class="row"><b>${ub.length} harga berubah sejak ${tunjukTkh(sal.date)}</b><span class="tag ${jb > 0 ? 'am' : 'ok'}">${jb > 0 ? '+' : '−'}${rm(Math.abs(jb))}</span></div>${ub.map(x => h`<div class="row"><span class="sub">${x.i.name} ${x.i.strength}</span><span><s>${rm(x.i.price)}</s> → <b>${rm(x.kini)}</b></span></div>`)}
               <div class="dk-tog" role="radiogroup"><label><input type="radio" name="hg" value="kini" checked>Harga POS terkini</label><label><input type="radio" name="hg" value="asal">Kekal harga asal</label></div></div>` : h`<div class="ti-cek"><span class="ok">Semua harga masih sama</span></div>`}
@@ -5659,7 +5662,7 @@ Object.assign(A, {
             <span class="ki-meta">${items.length} produk · ${jumlah(items, i => i.qty)} unit${inv ? ` · tempoh ${hd ? hd + ' hari' : 'tunai'}` : ''}${inv && c ? ` · tertunggak semasa ${rm(tg)}` : ''}</span>
             <span class="ki-sebab">${sebab.map(([ik, m]) => h`<span>${ikon(ik)}${m}</span>`)}</span></span>`);
           if (!pelulus) return null; }
-        const kunci = inv ? 'noInv' : 'noQ', no = lama?.no || (inv ? 'INV' : 'Q') + String(t[kunci] || 1).padStart(6, '0');
+        const kunci = inv ? 'noInv' : 'noQ', no = lama?.no || noDok(inv ? 'INV' : 'QT', D.docs);
         const doc = { ...(lama || { id: uid(), at: Date.now(), payments: [], by: S.user.name, status: inv ? 'aktif' : f.stq || 'draf' }), jenis, no, customerId: cB?.id || null, cust: cB ? pelangganDok(cB) : { name: f.nama.trim(), company: f.pco.trim(), phone: f.ptel.trim(), email: f.pemel.trim(), address: '', tin: '' },
           date: mula, [inv ? 'dueDate' : 'validUntil']: akhir, items: salin(items), subtotal: sub, discount: ds, total: sub - ds, note: f.note.trim(), terms: f.terms.trim(), ...(dari ? { fromId: dari.id, fromNo: dari.no } : {}) };
         const ops = [...opsP];
