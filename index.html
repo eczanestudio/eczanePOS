@@ -989,6 +989,8 @@ body.paparan{background:#1d1b4b;color:#fff;margin:0;font-family:inherit;overflow
 .rh-jadual tbody tr[data-a]{cursor:pointer}.rh-kosong td{color:var(--dakwat-2);background:#fafbfe}.rh-kosong td:first-child{background:#fafbfe}.rh-aktif td,.rh-aktif td:first-child{background:#f3f1ff}.rh-sub td{background:#fbfaff;font-size:.88em}.rh-sub td:first-child{background:#fbfaff;padding-left:1.6rem}
 .rh-jadual tfoot td{border-top:2px solid var(--dakwat);background:#f6f7fb}.rh-jadual tfoot td:first-child{background:#f6f7fb}.rh-purata td{color:var(--dakwat-2);border-top:0!important}
 .rh-a4{width:100%;border-collapse:collapse;font-size:9.5px}.rh-a4 th,.rh-a4 td{border:1px solid #ccc;padding:3px 4px}.rh-a4 th{background:#eee}
+.rg-langkah{margin:.4rem 0;padding-left:1.2rem;display:grid;gap:.3rem;font-size:.9rem}.rg-langkah code{background:var(--latar);padding:0 .3rem;border-radius:4px}
+.rg-pra{white-space:pre-wrap;background:#eef7ff;border:1px solid #cfe6fb;border-radius:12px;padding:.9rem 1rem;font:14px/1.5 system-ui,sans-serif;margin:.6rem 0;max-height:50vh;overflow:auto}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -1428,6 +1430,46 @@ function panelMata() {
       <div class="row" style="justify-content:flex-end;gap:.5rem">${blm.length ? h`<button type="button" class="btn" data-a="pindahMataLV">Pindah baki Loyverse (${blm.length.toLocaleString('ms-MY')} ahli)</button>` : ''}<button type="button" class="btn utama" data-a="simpanMata">Simpan tetapan mata</button></div></form></section>`;
 }
 
+/* Ringkasan harian ke telefon owner: Telegram (automatik) atau WhatsApp (manual) */
+const rgCfg = () => ({ on: false, auto: true, token: '', chat: '', ...(tetapan()?.ringkasan || {}) });
+const rgBersih = v => String(v ?? '').replace(/[*_`]/g, ' ').trim();
+function ringkasanHari(d) { const sy = semua('shifts').filter(x => tkh(x.openedAt) === d).sort((a, b) => a.openedAt - b.openedAt), KK = Object.keys(KAEDAH), T = { jualan: 0, refund: 0, bil: 0, kaedah: {}, keluar: [], beza: 0 };
+  for (const x of sy) { const g = ringSyif(x); T.jualan += g.jualan + (g.invois || 0); T.refund += g.refund; T.bil += g.bil; for (const [m, v] of Object.entries(g.kaedah)) T.kaedah[m] = (T.kaedah[m] || 0) + v;
+    for (const c of x.cash || []) if (c.amount < 0) T.keluar.push(c); if (x.closedAt) T.beza += x.counted - x.expected; }
+  const nRefund = semua('sales').reduce((a, x) => a + x.refunds.filter(f => tkh(f.at) === d).length, 0), bersih = T.jualan - T.refund;
+  const lalu = []; for (let i = 1; i <= 7; i++) { const dd = tambahKe(d, -i); const ss = semua('shifts').filter(x => tkh(x.openedAt) === dd); if (ss.length) lalu.push(jumlah(ss, x => { const g = ringSyif(x); return g.jualan + (g.invois || 0) - g.refund; })); }
+  const purata = lalu.length ? jumlah(lalu, v => v) / lalu.length : 0, pct = purata ? Math.round((bersih - purata) / purata * 100) : null, t = new Date(d + 'T12:00');
+  const R = v => rm(v), baris = [`📊 *${rgBersih(tetapan()?.nama) || 'eczanePOS'}*`, `${t.toLocaleDateString('ms-MY', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' })}`, ''];
+  if (!sy.length) return [...baris, 'Tiada syif dibuka pada hari ini.'].join('\n');
+  baris.push(`💰 Jualan bersih: *${R(bersih)}*`, `${T.bil} resit · ${sy.length} syif${pct != null ? ` · ${pct >= 0 ? '▲' : '▼'} ${Math.abs(pct)}% berbanding purata 7 hari` : ''}`, '');
+  for (const m of KK) if (T.kaedah[m]) baris.push(`• ${KAEDAH[m]}: ${R(T.kaedah[m])} (${bersih ? Math.round(T.kaedah[m] / bersih * 100) : 0}%)`);
+  baris.push('', '🧾 Tunai laci:'); for (const x of sy) baris.push(x.closedAt ? `• ${rgBersih(x.openedBy)} ${new Date(x.openedAt).toTimeString().slice(0, 5)}–${new Date(x.closedAt).toTimeString().slice(0, 5)}: ${x.counted === x.expected ? '✅ tepat' : `${x.counted > x.expected ? '🟠 lebih' : '🔴 kurang'} ${R(Math.abs(x.counted - x.expected))}`}` : `• ${rgBersih(x.openedBy)}: ⏳ syif masih dibuka`);
+  const amaran = []; if (T.refund) amaran.push(`↩️ Refund ${R(T.refund)} (${nRefund})`); if (T.keluar.length) amaran.push(`📤 Tunai keluar ${R(-jumlah(T.keluar, c => c.amount))}: ${T.keluar.slice(0, 3).map(c => rgBersih(c.reason)).join(', ')}${T.keluar.length > 3 ? '…' : ''}`);
+  if (amaran.length) baris.push('', ...amaran); if (T.beza) baris.push('', `Jumlah beza tunai: ${T.beza > 0 ? '+' : '−'}${R(Math.abs(T.beza))}`);
+  return baris.join('\n'); }
+async function hantarTelegram(teks, c = rgCfg()) { if (!c.token || !c.chat) throw Error('Isi token bot dan chat ID dahulu.');
+  const res = await fetch(`https://api.telegram.org/bot${encodeURIComponent(c.token).replace(/%3A/gi, ':')}/sendMessage`, { method: 'POST', body: new URLSearchParams({ chat_id: c.chat, text: teks.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\*([^*\n]+)\*/g, '<b>$1</b>').replace(/(^|\s)_([^_\n]+)_/g, '$1<i>$2</i>'), parse_mode: 'HTML', disable_web_page_preview: 'true' }) });
+  const j = await res.json().catch(() => ({})); if (!res.ok || !j.ok) throw Error(j.description ? `Telegram: ${j.description}` : 'Telegram menolak permintaan.'); return true; }
+const TGQ = 'ecz-tg-q';
+async function hantarRingkasan(d, auto) { const c = rgCfg(), teks = ringkasanHari(d) + (auto ? '\n\n_Dihantar automatik selepas syif terakhir ditutup._' : '');
+  try { await hantarTelegram(teks, c); DB.commit([audit('Ringkasan harian dihantar', `${d}${auto ? ' (automatik)' : ''}`)]); return true; }
+  catch (e) { if (auto) { const q = JSON.parse(localStorage.getItem(TGQ) || '[]'); q.push(d); localStorage.setItem(TGQ, JSON.stringify([...new Set(q)])); } throw e; } }
+async function tgFlush() { const q = JSON.parse(localStorage.getItem(TGQ) || '[]'); if (!q.length || !navigator.onLine || !rgCfg().on) return; localStorage.setItem(TGQ, '[]');
+  for (const d of q) try { await hantarRingkasan(d, true); } catch { } }
+addEventListener('online', () => setTimeout(tgFlush, 2000));
+function panelRingkasan() { const c = rgCfg(), kad = h`<span class="lam" style="display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#e2f3fd;color:#1b8fd6">${ikon('loceng')}</span>`;
+  return h`<section class="panel" id="rgPanel" style="margin:0"><div class="row" style="flex-wrap:nowrap;margin-bottom:.3rem">${kad}<div class="grow"><h2 style="margin:0">Ringkasan harian ke telefon</h2><span class="sub">${c.on && c.token && c.chat ? `Aktif melalui Telegram${c.auto ? ' · automatik selepas syif terakhir ditutup' : ''}` : 'Belum disediakan'}</span></div></div>
+    <form id="frg" style="display:grid;gap:.7rem">
+      <details class="dp-den" ${c.token ? '' : new Raw('open')}><summary>${ikon('semak')}Cara sediakan (5 minit, sekali sahaja)</summary><ol class="rg-langkah">
+        <li>Buka Telegram, cari <b>@BotFather</b>, hantar <code>/newbot</code>, beri nama (contoh: Farmasi Ringkasan).</li>
+        <li>Salin <b>token</b> yang diberi (bentuk <code>123456:ABC…</code>) dan tampal di bawah.</li>
+        <li>Buka bot baharu anda dan tekan <b>Start</b> (atau hantar sebarang mesej).</li>
+        <li>Tekan <b>Cari chat ID</b> di bawah, kemudian <b>Hantar ujian</b>.</li></ol>
+        <p class="sub" style="font-size:.8rem">Untuk hantar ke kumpulan (contoh owner dan rakan kongsi), tambah bot ke kumpulan Telegram, hantar satu mesej dalam kumpulan, kemudian tekan Cari chat ID.</p></details>
+      <label class="rf-togol"><input type="checkbox" name="on" ${c.on ? new Raw('checked') : ''}><span><b>Aktifkan ringkasan Telegram</b><span class="sub">Jualan, pecahan kaedah, beza tunai setiap syif, refund dan tunai keluar.</span></span></label>
+      <label class="rf-togol"><input type="checkbox" name="auto" ${c.auto ? new Raw('checked') : ''}><span><b>Hantar automatik</b><span class="sub">Apabila syif terakhir hari itu ditutup. Jika tiada internet, dihantar sebaik sahaja talian pulih.</span></span></label>
+      <div class="duo"><label class="f">Token bot<input name="token" value="${c.token}" placeholder="123456789:AA…" autocomplete="off" spellcheck="false"></label><label class="f">Chat ID<input name="chat" value="${c.chat}" placeholder="Contoh: 123456789" autocomplete="off"></label></div>
+      <div class="row" style="justify-content:flex-end;gap:.5rem;flex-wrap:wrap"><button type="button" class="btn" data-a="rgCari">Cari chat ID</button><button type="button" class="btn" data-a="rgUji">Hantar ujian</button><button type="button" class="btn" data-a="rgPratonton">Pratonton / WhatsApp</button><button type="button" class="btn utama" data-a="rgSimpan">Simpan</button></div></form></section>`; }
 function panelAwan() {
   const a = AWAN, c = a.cfg, on = c?.on, st = a.status, ms = a.akhir ? tunjukMasa(a.akhir) : 'belum pernah';
   const kad = (ik, n, sub, k) => h`<div class="row" style="flex-wrap:nowrap;margin-bottom:.3rem"><span class="lam" style="display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:${k[0]};color:${k[1]}">${ikon(ik)}</span><div><h2 style="margin:0">${n}</h2><span class="sub">${sub}</span></div></div>`;
@@ -1767,7 +1809,7 @@ function panelRekodHarian() { S.rhH ||= 30; S.rhK ||= 'hari'; const R = rekodHar
     <div class="row rh-kepala"><div class="grow"><h2>Rekod harian</h2><span class="sub">${tunjukTkh(R.dari)} – ${tunjukTkh(R.hingga)} · ikut tarikh buka syif</span></div>
       <div class="pil" style="margin:0">${RH_TEMPOH.map(d => h`<button data-a="rhTempoh" data-id="${d}" aria-pressed="${S.rhH === d}">${d} hari</button>`)}</div>
       <div class="pil" style="margin:0">${[['hari', 'Hari'], ['minggu', 'Minggu'], ['bulan', 'Bulan']].map(([k, t]) => h`<button data-a="rhKump" data-id="${k}" aria-pressed="${S.rhK === k}">${t}</button>`)}</div>
-      <button class="btn kecil" data-a="rhCSV">${ikon('laporan')}CSV</button><button class="btn kecil" data-a="rhCetak">${ikon('resit')}Cetak</button></div>
+      <button class="btn kecil" data-a="rgPratonton">${ikon('loceng')}Ringkasan</button><button class="btn kecil" data-a="rhCSV">${ikon('laporan')}CSV</button><button class="btn kecil" data-a="rhCetak">${ikon('resit')}Cetak</button></div>
     <div class="rh-kpi"><div><span class="sub">Jualan bersih</span><b>${rm(bersih)}</b><span class="sub">${T.syif} syif</span></div><div><span class="sub">Purata / hari jualan</span><b>${rm(bersih / hariJual)}</b><span class="sub">${hariJual} hari ada jualan</span></div>
       ${KK.map(m => h`<div><span class="sub"><i class="rh-t" style="background:${W[m]}"></i>${KAEDAH[m]}</span><b>${rm(T.kaedah[m] || 0)}</b><span class="sub">${bersih ? Math.round((T.kaedah[m] || 0) / bersih * 100) : 0}%</span></div>`)}
       <div><span class="sub">Beza tunai</span><b class="${T.beza < 0 ? 'dk-merah' : ''}">${T.beza > 0 ? '+' : T.beza < 0 ? '−' : ''}${rm(Math.abs(T.beza))}</b><span class="sub">${ada.filter(x => x.beza).length} ${S.rhK === 'hari' ? 'hari' : S.rhK} ada beza</span></div></div>
@@ -2253,7 +2295,7 @@ function lukisLogin() {
     try {
       const u = await cariPin(pin);
       if (!u) { if (pin.length < maks) return; if (++c.n >= 5) { c.n = 0; c.sampai = Date.now() + 30000; } return salah('PIN salah. Cuba lagi.'); }
-      c.n = 0; S.user = u; await DB.commit([audit('Log masuk', '')]);
+      c.n = 0; S.user = u; await DB.commit([audit('Log masuk', '')]); setTimeout(tgFlush, 4000);
       if (MOD_CEK) { pergi('cekitem'); setTimeout(() => S.laman === 'cekitem' && !KAM.strim && bukaKamera(), 300); } else pergi(u.role === 'staf' ? 'jualan' : 'dashboard');
     } catch (x) { S.user = null; salah(x.message); } finally { sibuk = false; }
   }
@@ -2706,7 +2748,7 @@ const PAPAR = {
           <p class="sub" style="margin:.3rem 0 .8rem">${AWAN.aktif ? 'Data juga di-sync ke Firestore, tetapi backup fail masih disyorkan.' : 'Data hanya disimpan dalam browser komputer ini.'} Fail backup tidak disulitkan, jadi simpan di tempat selamat.</p>
           ${(hariB == null || hariB > 7) && h`<div class="nota" style="margin-bottom:.8rem">${hariB == null ? 'Buat backup pertama sekarang.' : `Backup terakhir ${hariB} hari lalu.`}</div>`}
           <div class="row"><button class="btn utama" data-a="backup">Muat turun backup</button><button class="btn" data-a="pulih">Pulihkan backup</button></div></section>
-        ${panelPeranti()}${boleh('lulus') ? panelMata() : ''}${boleh('lulus') ? panelAwan() : ''}
+        ${panelPeranti()}${boleh('lulus') ? panelMata() : ''}${boleh('lulus') ? panelRingkasan() : ''}${boleh('lulus') ? panelAwan() : ''}
         <section class="panel bahaya-zon" style="margin:0">${tajuk('amaran', '#fde7e4', '#b3261e', 'Zon bahaya', 'Tindakan ini tidak boleh dibatalkan.')}<p class="sub" style="margin:.3rem 0 .8rem">Padam semua data ${t.demo ? 'contoh ' : ''}dan cipta akaun owner baharu.</p><button class="btn bahaya" data-a="reset">Padam semua data</button></section></div></div>`;
   }
 };
@@ -3499,6 +3541,23 @@ const A = {
   kiraSenarai() { S.kiraSenarai = true; S.ciKem = null; ciSegar(); },
   kiraLihat(id) { S.kiraLihat = id; ciSegar(); },
   kiraTutup() { S.kiraLihat = null; S.kiraSenarai = null; ciSegar(); },
+  async rgSimpan() { wajib('lulus'); const f = $('#frg'), c = { ...rgCfg(), on: f.on.checked, auto: f.auto.checked, token: f.token.value.trim(), chat: f.chat.value.trim() };
+    if (c.on && (!c.token || !c.chat)) return toast('Isi token bot dan chat ID untuk mengaktifkan.', true);
+    await DB.commit([['settings', { ...tetapan(), ringkasan: c }], audit('Tetapan ringkasan harian', `${c.on ? 'Aktif' : 'Tidak aktif'}${c.auto ? ', automatik' : ''}`)]); toast('Tetapan ringkasan disimpan.'); lukisLaman(); },
+  async rgCari(_, el) { const tok = $('#frg').token.value.trim(); if (!tok) return toast('Tampal token bot dahulu.', true); el.disabled = true;
+    try { const j = await (await fetch(`https://api.telegram.org/bot${tok}/getUpdates`)).json(); if (!j.ok) throw Error(j.description || 'Token tidak sah');
+      const ch = [...new Map(j.result.map(u => (u.message || u.channel_post || u.my_chat_member)?.chat).filter(Boolean).map(c => [c.id, c])).values()];
+      if (!ch.length) throw Error('Tiada mesej dijumpai. Buka bot anda di Telegram, tekan Start, kemudian cuba lagi.');
+      const c = ch.at(-1); $('#frg').chat.value = c.id; toast(`Chat ditemui: ${c.title || [c.first_name, c.last_name].filter(Boolean).join(' ') || c.username || c.id}${ch.length > 1 ? ` (${ch.length} chat, yang terkini dipilih)` : ''}.`); }
+    catch (e) { toast(e.message === 'Failed to fetch' ? 'Tidak dapat menghubungi Telegram. Semak internet.' : e.message, true); } finally { el.disabled = false; } },
+  async rgUji(_, el) { const f = $('#frg'); el.disabled = true; try { await hantarTelegram(ringkasanHari(tkh()) + '\n\n✅ _Ujian dari eczanePOS. Ringkasan harian sudah disambungkan._', { token: f.token.value.trim(), chat: f.chat.value.trim() }); toast('Mesej ujian dihantar. Semak Telegram anda.'); }
+    catch (e) { toast(e.message === 'Failed to fetch' ? 'Tidak dapat menghubungi Telegram. Semak internet.' : e.message, true); } finally { el.disabled = false; } },
+  async rgPratonton() { let d = S.rhBuka && /^\d{4}-\d\d-\d\d$/.test(S.rhBuka) ? S.rhBuka : tkh(), c = rgCfg();
+    await modal({ tajuk: 'Ringkasan harian', batal: 'Tutup', hantar: '', badan: h`<label class="f">Tarikh<input type="date" name="d" value="${d}" max="${tkh()}"></label><pre class="rg-pra" id="rgPra"></pre>
+      <div class="row" style="gap:.5rem;flex-wrap:wrap;justify-content:flex-end"><button type="button" class="btn" data-salin>Salin teks</button><a class="btn" id="rgWa" target="_blank" rel="noopener">WhatsApp</a>${c.token && c.chat ? h`<button type="button" class="btn utama" data-tg>Hantar ke Telegram</button>` : ''}</div>`,
+      sedia(f, dl) { const k = () => { d = f.d.value || tkh(); const t = ringkasanHari(d); $('#rgPra', dl).textContent = t; $('#rgWa', dl).href = 'https://wa.me/?text=' + encodeURIComponent(t); }; f.d.addEventListener('change', k); k();
+        dl.addEventListener('click', async e => { if (e.target.closest('[data-salin]')) { await navigator.clipboard?.writeText($('#rgPra', dl).textContent).catch(() => {}); toast('Teks disalin.'); }
+          const b = e.target.closest('[data-tg]'); if (b) { b.disabled = true; try { await hantarRingkasan(d); toast('Dihantar ke Telegram.'); } catch (er) { toast(er.message === 'Failed to fetch' ? 'Tidak dapat menghubungi Telegram.' : er.message, true); } b.disabled = false; } }); } }); },
   rhTempoh(d) { S.rhH = +d; S.rhBuka = null; const y = scrollY, el = $('.isi'), t = el?.scrollTop; lukisLaman(); if (el) el.scrollTop = t; scrollTo(0, y); },
   rhKump(k) { S.rhK = k; S.rhBuka = null; if (k === 'bulan' && S.rhH < 60) S.rhH = 90; const y = scrollY, el = $('.isi'), t = el?.scrollTop; lukisLaman(); if (el) el.scrollTop = t; scrollTo(0, y); },
   rhBuka(k) { S.rhBuka = S.rhBuka === k ? null : k; const y = scrollY, el = $('.isi'), t = el?.scrollTop; lukisLaman(); if (el) el.scrollTop = t; scrollTo(0, y); },
@@ -3819,7 +3878,8 @@ const A = {
         const pd = s.counted - s.tinggal; if (pd) s.keUtama = pd; const nb = jumlah(Object.entries(k.kaedah).filter(([x]) => x !== 'tunai'), ([, v]) => v); if (nb) s.keBank = nb;
         await DB.commit([['shifts', s], ...(pd ? [vEntri('syif', pd, { shiftId: s.id, note: `Syif ${s.openedBy}, ${tunjukTkh(tkh(s.openedAt))}` })] : []), ...(nb ? [bEntri('jualan', nb, { shiftId: s.id, note: Object.entries(k.kaedah).filter(([x, v]) => x !== 'tunai' && v).map(([x, v]) => `${KAEDAH[x]} ${rm(v)}`).join(', ') })] : []), audit('Tutup syif', `Dijangka ${rm(s.expected)}, dikira ${rm(s.counted)}, beza ${rm(s.counted - s.expected)}.${s.semakan ? ' Semakan: ' + Object.entries(s.semakan).map(([kk, v]) => `${SEMAK.find(z => z[0] === kk)[1]} ${rm(v)}`).join(', ') + '.' : ''} ${s.nota}`)]); return s;
       } });
-    if (!r) return; lukisLaman(); await laporanSyif(r, true);
+    if (!r) return; lukisLaman(); { const c = rgCfg(); if (c.on && c.auto && c.token && c.chat && !syifBuka()) hantarRingkasan(tkh(r.openedAt), true).then(() => toast('Ringkasan harian dihantar ke Telegram owner.')).catch(() => toast('Ringkasan belum dihantar (tiada internet). Akan dihantar semula secara automatik.', true)); }
+    await laporanSyif(r, true);
   },
   async borangPelanggan(id) { if (await borangPelanggan(id)) { toast('Pelanggan disimpan.'); lukisLaman(); } },
   sejarahPelanggan(id) {
