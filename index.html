@@ -995,6 +995,7 @@ body.paparan{background:#1d1b4b;color:#fff;margin:0;font-family:inherit;overflow
 .rg-langkah{margin:.4rem 0;padding-left:1.2rem;display:grid;gap:.3rem;font-size:.9rem}.rg-langkah code{background:var(--latar);padding:0 .3rem;border-radius:4px}
 .rg-pra{white-space:pre-wrap;background:#eef7ff;border:1px solid #cfe6fb;border-radius:12px;padding:.9rem 1rem;font:14px/1.5 system-ui,sans-serif;margin:.6rem 0;max-height:50vh;overflow:auto}
 .rp-mbar{height:6px;border-radius:99px;background:#eceefa;overflow:hidden;margin-top:.35rem;max-width:220px}.rp-mbar i{display:block;height:100%;background:#6c5ce7;border-radius:99px}
+.stk.neg{color:var(--bahaya);font-weight:700}.neg-tag{font-size:.7rem;margin-left:.3rem}.neg-panel{border-color:#ffd8a8}.neg-panel .tx{margin-top:.8rem}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -1127,6 +1128,7 @@ const DB = {
   /* ops: [jadual, rekod] simpan | [jadual, null, id] padam */
   commit(ops, gantiSemua = false, dariAwan = false) {
     return new Promise((ok, no) => {
+      if (!dariAwan && !gantiSemua) imbangNeg(ops);
       const tx = this.db.transaction(JADUAL, 'readwrite');
       if (gantiSemua) JADUAL.forEach(t => tx.objectStore(t).clear());
       for (const [t, rec, id] of ops) rec ? tx.objectStore(t).put(rec) : tx.objectStore(t).delete(id);
@@ -1613,6 +1615,25 @@ const batchOf = pid => { if (_bVer !== DB.ver || !_bIdx) { _bIdx = new Map(); fo
 const luputkah = b => b.expiry < tkh();
 const bolehJual = pid => batchOf(pid).filter(b => !luputkah(b));
 const SERVIS = 99999;
+/* Stok negatif: unit dijual tanpa stok sistem dicatat pada satu batch "Belum direkod" (neg: true) bagi setiap produk.
+   Stok masuk (GRN, stock take, pelarasan) menutup baki negatif dahulu melalui imbangNeg() dalam DB.commit. */
+const NEG_NO = 'Belum direkod';
+const negCfg = () => { const t = tetapan() || {}; return { on: t.negOn !== false, had: t.negHad ?? 10 }; };
+const batchNeg = pid => { for (const b of D.batches.values()) if (b.neg && b.productId === pid) return b; return null; };
+const bakiNeg = pid => Math.min(0, batchNeg(pid)?.qty || 0);
+const bakiBersih = pid => baki(pid) + bakiNeg(pid);
+const bolehNeg = p => p && !p.servis && !p.terkawal && negCfg().on;
+const produkNeg = () => semua('batches').filter(b => b.neg && b.qty < 0).map(b => ({ b, p: D.products.get(b.productId) })).filter(x => x.p);
+function kosAkhir(pid) { const bs = semua('batches').filter(b => b.productId === pid && !b.neg && b.cost); bs.sort((a, b) => (b.at || 0) - (a.at || 0) || String(b.expiry).localeCompare(String(a.expiry))); return bs[0]?.cost ?? D.products.get(pid)?.cost ?? 0; }
+function imbangNeg(ops) {
+  const ada = new Map(ops.filter(([t, r]) => t === 'batches' && r).map(([, r]) => [r.id, r])), tambah = [];
+  for (const b of ada.values()) { if (b.neg) continue; const lama = D.batches.get(b.id)?.qty ?? 0, naik = b.qty - Math.max(lama, 0); if (naik <= 0) continue;
+    const n0 = [...ada.values()].find(x => x.neg && x.productId === b.productId) || batchNeg(b.productId); if (!n0 || n0.qty >= 0) continue;
+    const n = ada.get(n0.id) || salin(n0), q = Math.min(naik, -n.qty); if (!ada.has(n.id)) { ada.set(n.id, n); tambah.push(['batches', n]); }
+    b.qty -= q; n.qty += q; const u = S.user?.name || '';
+    tambah.push(['movements', { id: uid(), at: Date.now(), productId: b.productId, batchId: b.id, batchNo: b.no, qty: -q, jenis: 'Imbang negatif', ref: `Tutup ${q} unit belum direkod`, user: u }],
+      ['movements', { id: uid(), at: Date.now(), productId: n.productId, batchId: n.id, batchNo: NEG_NO, qty: q, jenis: 'Imbang negatif', ref: `Dari batch ${b.no}`, user: u }]); }
+  ops.push(...tambah); }
 const baki = pid => D.products.get(pid)?.servis ? SERVIS : jumlah(bolehJual(pid), b => b.qty);
 const hargaI = i => i.price ?? D.products.get(i.productId)?.price ?? 0;
 const stokTeks = p => p.servis ? 'Servis' : `${baki(p.id)} ${p.unit}`;
@@ -1626,7 +1647,10 @@ function agih(pid, qty) {
     const q = Math.min(qty, b.qty); qty -= q;
     hasil.push({ batchId: b.id, batchNo: b.no, expiry: b.expiry, qty: q, cost: b.cost });
   }
-  if (qty) throw Error(`Stok ${D.products.get(pid).name} tidak cukup.`);
+  if (qty) { const p = D.products.get(pid);
+    if (!bolehNeg(p)) throw Error(p.terkawal ? `${p.name} ubat terkawal: stok sistem tidak cukup. Terima stok dahulu.` : `Stok ${p.name} tidak cukup.`);
+    const n = batchNeg(pid) || { id: uid(), productId: pid, no: NEG_NO, expiry: TANPA_LUPUT, qty: 0, cost: kosAkhir(pid), neg: true, at: Date.now() };
+    hasil.push({ batchId: n.id, batchNo: NEG_NO, expiry: '', qty, cost: n.cost || kosAkhir(pid), neg: true, baru: D.batches.has(n.id) ? null : n }); }
   return hasil;
 }
 const gerak = (b, qty, jenis, ref) => ['movements', { id: uid(), at: Date.now(), productId: b.productId, batchId: b.id, batchNo: b.no, qty, jenis, ref, user: S.user.name }];
@@ -1848,6 +1872,11 @@ function rancangUjian(dari, hingga) {
   const vault = semua('vault').filter(v => sid.has(v.shiftId) || jid.has(v.saleId));
   return { syif, jual, gerak, batch, unit, mata, vault, buka: syif.some(y => !y.closedAt) };
 }
+function panelNeg() { const L = produkNeg(); if (!L.length) return '';
+  return h`<section class="panel neg-panel"><div class="row"><span class="lam" style="background:#fff1dc;color:#a85a00">${ikon('amaran')}</span><div class="grow"><h2 style="margin:0">Stok negatif</h2><p class="sub" style="margin:0">${L.length} produk dijual melebihi stok sistem. Terima stok atau buat stock take untuk balance semula.</p></div></div>
+    <table class="tx"><thead><tr><th>Produk</th><th>Lokasi</th><th class="r">Boleh dijual</th><th class="r">Belum direkod</th><th>Jualan terakhir</th><th></th></tr></thead><tbody>${L.sort((a, z) => a.b.qty - z.b.qty).map(({ b, p }) => { const m = semua('movements').filter(x => x.batchId === b.id && x.qty < 0).sort((a, z) => z.at - a.at)[0];
+      return h`<tr><td><b>${p.name}</b> <span class="sub">${p.strength}</span></td><td class="sub">${p.lokasi || '-'}</td><td class="r">${baki(p.id)}</td><td class="r"><b style="color:var(--bahaya)">${b.qty}</b> <span class="sub">${p.unit}</span></td><td class="sub">${m ? `${tunjukMasa(m.at)} · ${m.ref}` : '-'}</td>
+        <td class="akt">${boleh('urusstok') ? h`<button class="btn kecil" data-a="terima" data-id="${p.id}">Terima stok</button>` : ''}</td></tr>`; })}</tbody></table></section>`; }
 function kadUntungKat(m, dari, hingga) { const K = new Map();
   for (const p of Object.values(m.produk)) { const c = D.products.get(p.id)?.category || 'Tiada kategori', o = K.get(c) || K.set(c, { net: 0, kos: 0, qty: 0 }).get(c); o.net += p.net; o.kos += p.kos; o.qty += p.qty; }
   const L = [...K.entries()].sort((a, b) => (b[1].net - b[1].kos) - (a[1].net - a[1].kos)), uMax = Math.max(1, ...L.map(([, o]) => o.net - o.kos));
@@ -1993,7 +2022,7 @@ function pergi(l) {
 }
 function lukis() {
   if (!S.user) return lukisLogin();
-  const lencana = { inventori: stokRendah().length, belian: semua('purchases').filter(menungguPO).length, luput: batchLuput(tetapan().luputHari).length };
+  const lencana = { inventori: new Set([...stokRendah().map(p => p.id), ...produkNeg().map(x => x.p.id)]).size, belian: semua('purchases').filter(menungguPO).length, luput: batchLuput(tetapan().luputHari).length };
   const u = S.user, peranan = PERANAN[u.role] + (u.pharmacist ? ', ahli farmasi' : '');
   $('#root').innerHTML = h`<div class="app">
     <div class="tirai" data-a="menu" aria-hidden="true"></div><div class="sisi"><div class="jenama"><span>${LOGO}</span>eczanePOS</div>
@@ -2141,7 +2170,7 @@ function kadKemajuan() { const K = S.ciKem, k = statLokasi(K.semua), had = hadBa
 const KIRA_ST = { kira: 'Sedang dikira', menunggu: 'Menunggu kelulusan', lulus: 'Diluluskan', tolak: 'Ditolak' };
 function mulaKira(rak) { const k = { id: uid(), rak, status: 'kira', mula: Date.now(), oleh: S.user.name, items: {} }; S.kira = k; S.kiraP = null; S.lok = null; DB.commit([['kiraan', k]]); try { navigator.vibrate?.([30, 40, 30]); } catch { } toast(`Mula kira ${rak}. Imbas setiap unit, atau taip kuantiti.`); ciSegar(); cekLabel(); }
 function kiraSimpan() { if (S.kira) DB.commit([['kiraan', S.kira]]); }
-function kiraTambah(p, n) { const it = S.kira.items[p.id] ??= { n: 0, sis: baki(p.id), at: Date.now() }; it.n = Math.max(0, n ?? it.n + 1); it.at = Date.now(); S.kiraP = p.id; kiraSimpan(); try { navigator.vibrate?.(25); } catch { } ciSegar(); }
+function kiraTambah(p, n) { const it = S.kira.items[p.id] ??= { n: 0, sis: bakiBersih(p.id), at: Date.now() }; it.n = Math.max(0, n ?? it.n + 1); it.at = Date.now(); S.kiraP = p.id; kiraSimpan(); try { navigator.vibrate?.(25); } catch { } ciSegar(); }
 function kiraBeza(k) { const rows = Object.entries(k.items).map(([pid, it]) => ({ p: D.products.get(pid), ...it, beza: it.n - it.sis })).filter(x => x.p);
   const dikira = new Set(Object.keys(k.items)), jangka = k.status === 'kira' || k.status === 'menunggu' ? semua('products').filter(p => p.active && (p.lokasi || '').trim() === k.rak && !dikira.has(p.id) && baki(p.id) > 0) : [];
   return { rows: rows.sort((a, b) => Math.abs(b.beza) - Math.abs(a.beza) || a.p.name.localeCompare(b.p.name)), jangka, unit: rows.reduce((a, x) => a + x.n, 0), nilai: rows.reduce((a, x) => a + x.beza * (x.p.cost || 0), 0) }; }
@@ -2165,10 +2194,10 @@ function chipTerima() { if (!boleh('belian')) return ''; const m = semua('purcha
 function chipKiraan() { if (!boleh('urusstok')) return ''; const m = semua('kiraan').filter(k => k.status === 'menunggu'); if (!m.length) return '';
   return h`<button class="ci-kemchip kr-chip" data-a="kiraSenarai"><span class="ci-kemt"><b>${m.length} stock take menunggu kelulusan</b><span class="sub">${m.slice(0, 3).map(k => `${k.rak} (${k.oleh})`).join(', ')}</span></span><span class="ci-kemx">Semak ›</span></button>`; }
 async function lulusKiraan(k) { wajib('urusstok'); const B = kiraBeza(k), ops = [], log = [];
-  const item = [...B.rows.map(x => [x.p, x.beza]), ...(k.sifar ? B.jangka.map(p => [p, -baki(p.id)]) : [])].filter(([, b]) => b);
-  for (const [p, beza0] of item) { let beza = beza0; const bs = semua('batches').filter(b => b.productId === p.id).sort((a, b) => (a.expiry || '9').localeCompare(b.expiry || '9'));
+  const item = [...B.rows.map(x => [x.p, x.beza]), ...(k.sifar ? B.jangka.map(p => [p, -bakiBersih(p.id)]) : [])].filter(([, b]) => b);
+  for (const [p, beza0] of item) { let beza = beza0; const bs = semua('batches').filter(b => b.productId === p.id && !b.neg).sort((a, b) => (a.expiry || '9').localeCompare(b.expiry || '9'));
     if (beza < 0) for (const b0 of bs) { if (!beza) break; const b = salin(b0), t = Math.min(b.qty, -beza); if (!t) continue; b.qty -= t; beza += t; ops.push(['batches', b], gerak(b, -t, 'Pelarasan', `Stock take ${k.rak}`)); }
-    else { const b0 = bs[bs.length - 1]; if (!b0) { log.push(`${p.name}: tiada batch, +${beza} tidak dilaraskan`); continue; } const b = salin(b0); b.qty += beza; ops.push(['batches', b], gerak(b, beza, 'Pelarasan', `Stock take ${k.rak}`)); }
+    else { const b0 = bs[bs.length - 1] || batchNeg(p.id); if (!b0) { log.push(`${p.name}: tiada batch, +${beza} tidak dilaraskan`); continue; } const b = salin(b0); b.qty += beza; ops.push(['batches', b], gerak(b, beza, 'Pelarasan', `Stock take ${k.rak}`)); }
     log.push(`${p.name} ${beza0 > 0 ? '+' : ''}${beza0}`); }
   ops.push(['kiraan', { ...k, status: 'lulus', lulusOleh: S.user.name, lulusAt: Date.now(), sifarItems: k.sifar ? B.jangka.map(p => p.id) : [] }], audit('Stock take', `${k.rak} oleh ${k.oleh}: ${B.rows.length} produk dikira, ${item.length} dilaraskan. ${log.slice(0, 12).join(', ')}${log.length > 12 ? '…' : ''}`));
   await DB.commit(ops); return item.length; }
@@ -2539,6 +2568,7 @@ const PAPAR = {
     return h`${kepala('Stock Movement', h`<button class="btn" data-a="pergi" data-id="luput">Batch & Expiry</button>${boleh('belian') && h`<button class="btn utama" data-a="pergi" data-id="belian">Terima melalui PO</button>`}`)}
       <div class="kpi empat-kpi">${kpi('gerak', '#e3f8d2', '#3f8a17', 'Stok masuk 7 hari', masuk, 'unit diterima')}${kpi('troli', '#eeecff', '#6c5ce7', 'Stok keluar 7 hari', keluar, 'unit dijual')}
         ${kpi('gear', '#fff1dc', '#d9822b', 'Pelarasan & pelupusan', laras, 'rekod dalam 7 hari')}${kpi('amaran', '#fde7f0', '#d63384', 'Stok rendah', rendah, 'perlu tambah stok')}</div>
+      ${panelNeg()}
       <section class="panel" style="padding:0;overflow:hidden"><div class="row" style="padding:1rem 1.2rem;border-bottom:1px solid var(--garis)">${tab}<span class="grow"></span>${kotakCari(S.sm === 'log' ? 'Cari produk, batch atau rujukan' : 'Cari produk atau barcode')}</div>${isi}</section>`;
   },
   pelanggan() {
@@ -2783,6 +2813,8 @@ const PAPAR = {
         <div class="duo"><label class="f">Terma sebut harga<textarea name="termaQ" rows="2" placeholder="Harga sah dalam tempoh yang dinyatakan.">${t.termaQ}</textarea></label><label class="f">Terma invois<textarea name="termaInv" rows="2" placeholder="Bayaran dalam tempoh yang dinyatakan.">${t.termaInv}</textarea></label></div>
         <hr style="border:0;border-top:1px solid var(--garis);margin:.3rem 0">${tajuk('perisai', '#fff1dc', '#d9822b', 'Kawalan', 'Had yang memerlukan kelulusan dan amaran.')}
         <div class="duo"><label class="f">Had diskaun staf (%)<input name="hadDiskaun" inputmode="numeric" value="${t.hadDiskaun}"></label><label class="f">Amaran luput (hari)<input name="luputHari" inputmode="numeric" value="${t.luputHari}"></label></div>
+        <label class="rf-togol"><input type="checkbox" name="negOn" ${negCfg().on ? new Raw('checked') : ''}><span><b>Benarkan jualan walaupun stok sistem 0</b><span class="sub">Unit dicatat sebagai stok negatif dan dibalance automatik apabila stok diterima atau dikira. Ubat terkawal tidak termasuk.</span></span></label>
+        <label class="f">Had stok negatif setiap produk (unit)<input name="negHad" inputmode="numeric" value="${negCfg().had}"><span class="sub">Melebihi had ini perlu kelulusan manager.</span></label>
         <div class="row" style="justify-content:flex-end"><button class="btn utama" type="submit">Simpan tetapan</button></div></form>`}
       <div style="display:grid;gap:1rem;align-content:start">
         ${B !== 'tetapan' ? '' : h`<section class="panel" style="margin:0">${tajuk('resit', '#dcf6f3', '#137a70', 'Pratonton resit', 'Kemas kini selepas simpan.')}<div class="pratonton"><div class="t"><b>${t.nama}</b><br>${t.alamat}<br>Tel ${t.telefon}${t.ssm ? h`<br>${t.ssm}` : ''}</div><hr><div class="l"><span>Paracetamol 500mg x2</span><span>RM 9.80</span></div><div class="l"><span>Vitamin C 1000mg x1</span><span>RM 24.90</span></div><hr><div class="l"><b>JUMLAH</b><b>RM 34.70</b></div><hr><div class="t">${t.kaki}</div></div></section>`}
@@ -2802,7 +2834,7 @@ function jadualStok(urus) {
 function lukisGrid() {
   const g = $('#grid'); if (!g) return;
   const q = $('#cari').value.trim(), a = cariProduk(q).filter(p => p.active && (S.kat === 'Semua' || p.category === S.kat));
-  g.innerHTML = a.length ? a.slice(0, 120).map(p => { const n = baki(p.id), b = bolehJual(p.id)[0]; return h`<button class="kotak" data-a="tambah" data-id="${p.id}" ${n ? '' : new Raw('disabled')}><strong>${p.name}</strong><span class="sub">${p.strength}</span>${p.lokasi ? h`<span class="lok">${ikon('kotak')}${p.lokasi}</span>` : ''}<span>${tagKelas(p)} ${b && tagLuput(b.expiry)}</span><span class="bawah"><span class="harga">${rm(p.price)}</span><span class="stk">${n ? stokTeks(p) : 'Habis'}</span></span></button>`; }).join('')
+  g.innerHTML = a.length ? a.slice(0, 120).map(p => { const n = baki(p.id), b = bolehJual(p.id)[0]; return h`<button class="kotak" data-a="tambah" data-id="${p.id}" ${n || bolehNeg(p) ? '' : new Raw('disabled')}><strong>${p.name}</strong><span class="sub">${p.strength}</span>${p.lokasi ? h`<span class="lok">${ikon('kotak')}${p.lokasi}</span>` : ''}<span>${tagKelas(p)} ${b && tagLuput(b.expiry)}</span><span class="bawah"><span class="harga">${rm(p.price)}</span><span class="stk${!n && bakiNeg(p.id) ? ' neg' : ''}">${n ? stokTeks(p) : bakiNeg(p.id) ? `${bakiNeg(p.id)} ${p.unit}` : 'Habis'}</span></span></button>`; }).join('')
     : h`<div class="kosong" style="grid-column:1/-1">Tiada produk sepadan dengan carian ini. Cuba nama bahan aktif.</div>`;
 }
 const simpanTroli = () => sessionStorage.setItem('troli', JSON.stringify(S.troli));
@@ -2818,7 +2850,7 @@ function lukisTroli() {
     <div class="plg">${c ? h`<div class="plg-kad"><span class="avatar" style="width:38px;height:38px;font-size:.8rem">${inisial(c.name)}</span><div class="grow"><b>${c.name}</b><div class="sub">${c.phone || 'Tiada telefon'}</div></div><button class="btn kecil" data-a="pilihPelanggan">Tukar<kbd>F4</kbd></button></div>${jalurMata(c, k)}
         ${c.allergies.length ? h`<div class="row" style="gap:.3rem;margin-top:.5rem"><span class="sub">Alahan:</span>${c.allergies.map(x => h`<span class="tag ba">${x}</span>`)}</div>` : h`<div class="sub" style="margin-top:.4rem">Tiada alahan direkod</div>`}`
       : h`<button class="plg-kosong" data-a="pilihPelanggan">${ikon('orang')}<span class="grow"><b>Tambah pelanggan</b><span class="sub">Untuk semakan alahan dan rekod ubat</span></span><kbd>F4</kbd></button>`}</div>
-    <div class="senarai">${ada ? t.items.map(i => { const p = D.products.get(i.productId), x = konflikAlahan(p, c); return h`<div class="item"><div><b>${p.name}</b> <span class="sub">${p.strength}</span><div>${p.lokasi ? h`<span class="lok">${ikon('kotak')}${p.lokasi}</span>` : ''} ${tagKelas(p)} ${x.length ? h`<span class="tag ba">Konflik alahan: ${x.join(', ')}</span>` : ''}</div></div><b class="num">${rm(hargaI(i) * i.qty)}</b>${p.hargaBuka ? h`<button class="btn kecil" data-a="ubahHargaBuka" data-id="${p.id}">Ubah harga</button>` : ''}
+    <div class="senarai">${ada ? t.items.map(i => { const p = D.products.get(i.productId), x = konflikAlahan(p, c); return h`<div class="item"><div><b>${p.name}</b> <span class="sub">${p.strength}</span>${!p.servis && i.qty > baki(p.id) ? h` <span class="tag am neg-tag" title="Unit melebihi stok sistem dicatat sebagai stok negatif">Tiada stok sistem: ${i.qty - baki(p.id)}</span>` : ''}<div>${p.lokasi ? h`<span class="lok">${ikon('kotak')}${p.lokasi}</span>` : ''} ${tagKelas(p)} ${x.length ? h`<span class="tag ba">Konflik alahan: ${x.join(', ')}</span>` : ''}</div></div><b class="num">${rm(hargaI(i) * i.qty)}</b>${p.hargaBuka ? h`<button class="btn kecil" data-a="ubahHargaBuka" data-id="${p.id}">Ubah harga</button>` : ''}
       <div class="qty"><button data-a="qty" data-id="${p.id}" data-n="-1" aria-label="Kurangkan ${p.name}">−</button><input data-qty="${p.id}" inputmode="numeric" value="${i.qty}" aria-label="Kuantiti ${p.name}"><button data-a="qty" data-id="${p.id}" data-n="1" aria-label="Tambah ${p.name}">+</button></div><button class="btn kecil" data-a="buang" data-id="${p.id}" aria-label="Buang ${p.name}">Buang</button></div>`; })
       : h`<div class="troli-kosong"><span class="lam">${ikon('troli')}</span><h3>Troli kosong</h3><ul><li><kbd>Imbas</kbd> barcode produk</li><li><kbd>F2</kbd> cari nama ubat atau bahan aktif</li><li><kbd>Ketuk</kbd> kad produk di sebelah</li></ul>
 </div>`}</div>
@@ -2838,7 +2870,8 @@ function lukisTroli() {
 function ubahQty(pid, qty) {
   const t = S.troli, i = t.items.find(x => x.productId === pid), ada = baki(pid), p = D.products.get(pid);
   if (!Number.isInteger(qty) || qty < 0) { lukisTroli(); return toast('Kuantiti mesti nombor bulat.', true); }
-  if (qty > ada) { toast(`${p.name}: hanya ${ada} ${p.unit} boleh dijual.`, true); qty = ada; }
+  if (qty > ada && !bolehNeg(p)) { toast(p.terkawal ? `${p.name} ubat terkawal: hanya ${ada} ${p.unit} dalam sistem.` : `${p.name}: hanya ${ada} ${p.unit} boleh dijual.`, true); qty = ada; }
+  else if (qty > ada && !(i && i.qty > ada)) toast(`${p.name}: stok sistem ${ada}. Jualan diteruskan, ${qty - ada} ${p.unit} dicatat sebagai stok negatif.`);
   if (!qty) t.items = t.items.filter(x => x !== i);
   else if (i) i.qty = qty; else t.items.push({ productId: pid, qty });
   lukisTroli();
@@ -2855,6 +2888,9 @@ async function bayar() {
   try {
     if (!syifBuka() && !await A.bukaSyif()) return;
     S.troli.items.forEach(i => agih(i.productId, i.qty));
+    const nc = negCfg(), lebih = S.troli.items.map(i => ({ p: D.products.get(i.productId), q: i.qty - baki(i.productId) })).filter(x => x.q > 0 && x.p && !x.p.servis);
+    let pNeg = null; const atas = lebih.filter(x => -bakiNeg(x.p.id) + x.q > nc.had);
+    if (atas.length) { pNeg = await kelulusan('lulus', 'Kelulusan stok negatif', `${atas.map(x => `${x.p.name} (${bakiNeg(x.p.id) - x.q})`).join(', ')} melebihi had stok negatif ${nc.had} unit.`); if (!pNeg) return; }
     const klin = {};
     const k = kira(); let pd = null;
     if (k.peratus > tetapan().hadDiskaun + 0.05) {
@@ -2912,7 +2948,7 @@ async function bayar() {
         const t = S.troli, c = D.customers.get(t.customerId), ops = [], no = 'R' + String(tetapan().resit).padStart(6, '0');
         const items = t.items.map(i => { const p = D.products.get(i.productId); return { productId: p.id, name: p.name, strength: p.strength, price: hargaI(i), qty: i.qty, allocs: agih(p.id, i.qty), ...(p.servis && { servis: true }) }; });
         bersihBaris(items, k.subtotal, k.total).forEach((n, x) => items[x].net = n);
-        for (const i of items) for (const a of i.allocs) { const b = salin(D.batches.get(a.batchId)); b.qty -= a.qty; ops.push(['batches', b], gerak(b, -a.qty, 'Jualan', no)); }
+        for (const i of items) for (const a of i.allocs) { const b = salin(D.batches.get(a.batchId) || a.baru); delete a.baru; b.qty -= a.qty; ops.push(['batches', b], gerak(b, -a.qty, 'Jualan', no)); }
         const mC = mataCfg(), kT = kira(t); if (kT.tebus !== k.tebus) throw Error('Baki mata berubah. Tutup dan cuba semula.');
         const s = { id: uid(), no, at: Date.now(), shiftId: syif.id, userId: S.user.id, user: S.user.name, customerId: c?.id || null, customer: c?.name || '', items, subtotal: k.subtotal, discount: k.diskaun, discountReason: S.troli.diskaun?.sebab || '', rounding: total - k.total, total, method: f.kaedah, ref: tn ? '' : (f.ref || '').trim(), received: terima, change: terima - total, refunds: [], discountBy: pd?.name || '',
           clinical: klin.by ? { by: klin.by.name, byId: klin.by.id, nota: klin.nota, alahan: klin.alahan, rx: klin.rx } : null };
@@ -2920,6 +2956,7 @@ async function bayar() {
           if (k.tebus) ops.push(entriMata(c.id, 'tebus', -k.tebus, no)); if (dapat > 0) ops.push(entriMata(c.id, 'dapat', dapat, no, s.at + 1));
           s.mata = { dapat, tebus: k.tebus, nilai: k.tebusRM, tahap: th, baki: mataInfo(c.id).baki - k.tebus + dapat }; }
         ops.push(['sales', s], ['settings', { ...tetapan(), resit: tetapan().resit + 1 }]);
+        if (lebih.length) ops.push(audit('Jualan stok negatif', `${no}: ${lebih.map(x => `${x.p.name} ${x.q} unit`).join(', ')}`, pNeg || undefined));
         if (pd) ops.push(audit('Diskaun melebihi had', `${no}, ${rm(k.diskaun)} (${k.peratus.toFixed(1)}%)`, pd));
         if (klin.by) ops.push(audit(klin.alahan.length ? 'Bekalan dengan konflik alahan' : 'Bekalan ubat terkawal', `${no}, ${c.name}. ${klin.nota}`, klin.by));
         await DB.commit(ops); return s;
@@ -4076,7 +4113,8 @@ const A = {
           <label class="f">Lokasi paparan <span class="sub">(rak / laci / peti)</span><span class="pb-tel"><i>${ikon('kotak')}</i><input name="lokasi" value="${p?.lokasi}" placeholder="Contoh: Rak A3, Kaunter belakang, Peti sejuk" list="prLok" autocomplete="off"></span><datalist id="prLok">${[...new Set(semua('products').map(x => x.lokasi).filter(Boolean))].sort().map(l => h`<option value="${l}">`)}</datalist></label>
           <label class="rf-togol"><input type="checkbox" name="active" ${!p || p.active ? new Raw('checked') : ''}><span><b>Aktif dan boleh dijual</b><span class="sub">Produk tidak aktif disembunyikan daripada katalog POS.</span></span></label>
           <label class="rf-togol"><input type="checkbox" name="servis" ${p?.servis ? new Raw('checked') : ''}><span><b>Servis / tidak jejak stok</b><span class="sub">Contoh fotostat, printing, sewa. Boleh dijual tanpa batch.</span></span></label>
-          <label class="rf-togol"><input type="checkbox" name="hargaBuka" ${p?.hargaBuka ? new Raw('checked') : ''}><span><b>Harga terbuka</b><span class="sub">Juruwang menaip harga setiap kali produk ini dijual.</span></span></label></section></div>
+          <label class="rf-togol"><input type="checkbox" name="hargaBuka" ${p?.hargaBuka ? new Raw('checked') : ''}><span><b>Harga terbuka</b><span class="sub">Juruwang menaip harga setiap kali produk ini dijual.</span></span></label>
+          <label class="rf-togol"><input type="checkbox" name="terkawal" ${p?.terkawal ? new Raw('checked') : ''}><span><b>Ubat terkawal</b><span class="sub">Tidak boleh dijual melebihi stok sistem (tiada stok negatif).</span></span></label></section></div>
         ${p ? h`<div class="pe-ubah" id="peU" hidden></div>` : ''}`,
       sedia(f) {
         const kemas = () => { const v = x => { const n = Number(x); return isFinite(n) ? Math.round(n * 100) : 0; }, hg = v(f.price.value), ks = f.cost ? v(f.cost.value) : null;
@@ -4103,7 +4141,7 @@ const A = {
       async buat(f) {
         const r = { ...(p || { id: uid(), cost: 0 }), name: f.name.trim(), strength: f.strength.trim(), barcode: f.barcode.trim(), mal: f.mal.trim(), category: f.category, ingredients: pecah(f.ingredients), allergy: pecah(f.allergy), price: sen(f.price, 'Harga jual'), unit: f.unit.trim(), min: bulat(f.min, 'Paras minimum'), lokasi: (f.lokasi || '').trim(), active: !!f.active }; delete r.cls;
         if (boleh('kos')) r.cost = sen(f.cost, 'Kos');
-        r.sku = (f.sku || '').trim(); r.servis = !!f.servis; r.hargaBuka = !!f.hargaBuka;
+        r.sku = (f.sku || '').trim(); r.servis = !!f.servis; r.hargaBuka = !!f.hargaBuka; r.terkawal = !!f.terkawal;
         if (r.sku && semua('products').some(x => x.id !== r.id && x.sku === r.sku)) throw Error('SKU ini sudah digunakan oleh produk lain.');
         if (r.barcode && semua('products').some(x => x.id !== r.id && x.barcode === r.barcode)) throw Error('Barcode ini sudah digunakan oleh produk lain.');
         const beza = p ? [p.price !== r.price && `harga ${rm(p.price)} ke ${rm(r.price)}`].filter(Boolean).join(', ') : '';
@@ -4793,7 +4831,7 @@ $('#root').addEventListener('submit', async e => {
   if (e.target.id !== 'ftetapan') return; e.preventDefault();
   try {
     wajib('tetapan'); const f = Object.fromEntries(new FormData(e.target)); if (!f.nama.trim()) throw Error('Masukkan nama farmasi.');
-    f.hadDiskaun = bulat(f.hadDiskaun, 'Had diskaun'); f.luputHari = bulat(f.luputHari, 'Amaran luput', 1); if (f.hadDiskaun > 100) throw Error('Had diskaun tidak boleh melebihi 100%.');
+    f.negOn = !!f.negOn; f.negHad = bulat(f.negHad, 'Had stok negatif'); f.hadDiskaun = bulat(f.hadDiskaun, 'Had diskaun'); f.luputHari = bulat(f.luputHari, 'Amaran luput', 1); if (f.hadDiskaun > 100) throw Error('Had diskaun tidak boleh melebihi 100%.');
     await DB.commit([['settings', { ...tetapan(), ...f }], audit('Tukar tetapan', `Had diskaun ${f.hadDiskaun}%, amaran luput ${f.luputHari} hari`)]); toast('Tetapan disimpan.'); lukis();
   } catch (x) { toast(x.message, true); }
 });
@@ -5219,7 +5257,7 @@ Object.assign(A, {
         const doc = { ...(lama || { id: uid(), at: Date.now(), payments: [], by: S.user.name, status: inv ? 'aktif' : f.stq || 'draf' }), jenis, no, customerId: cB?.id || null, cust: cB ? pelangganDok(cB) : { name: f.nama.trim(), company: f.pco.trim(), phone: f.ptel.trim(), email: f.pemel.trim(), address: '', tin: '' },
           date: mula, [inv ? 'dueDate' : 'validUntil']: akhir, items: salin(items), subtotal: sub, discount: ds, total: sub - ds, note: f.note.trim(), terms: f.terms.trim(), ...(dari ? { fromId: dari.id, fromNo: dari.no } : {}) };
         const ops = [...opsP];
-        if (inv) { for (const i of doc.items) { i.allocs = agih(i.productId, i.qty); for (const a of i.allocs) { const b = salin(D.batches.get(a.batchId)); b.qty -= a.qty; ops.push(['batches', b], gerak(b, -a.qty, 'Invois', no)); } } }
+        if (inv) { for (const i of doc.items) { i.allocs = agih(i.productId, i.qty); for (const a of i.allocs) { const b = salin(D.batches.get(a.batchId) || a.baru); delete a.baru; b.qty -= a.qty; ops.push(['batches', b], gerak(b, -a.qty, 'Invois', no)); } } }
         if (lama) Object.assign(doc, { rev: (lama.rev || 0) + 1, editAt: Date.now(), editBy: S.user.name });
         if (!lama) ops.push(['settings', { ...t, [kunci]: (t[kunci] || 1) + 1 }]);
         if (dari) ops.push(['docs', { ...dari, status: 'ditukar', invId: doc.id, invNo: no, customerId: dari.customerId || doc.customerId }]);
