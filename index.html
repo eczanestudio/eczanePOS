@@ -969,6 +969,10 @@ body.paparan{background:#1d1b4b;color:#fff;margin:0;font-family:inherit;overflow
 .ci-raks{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:.45rem}.ci-raks button{display:grid;text-align:left;border:1px solid var(--garis);background:#fff;border-radius:12px;padding:.65rem .75rem;cursor:pointer;font:inherit;color:inherit}.ci-raks button:active{background:var(--teal-muda)}
 .ci-kem .pil{display:grid;grid-template-columns:1fr 1fr;width:100%}.ci-kem .pil button{padding:0 .4rem;font-size:.85rem;white-space:normal;line-height:1.15;min-height:44px}.ci-siap{display:grid;justify-items:center;gap:.5rem;padding:1.4rem;text-align:center}.ci-siap .lam{display:grid;place-items:center;width:52px;height:52px;border-radius:16px;background:#e3f8d2;color:#3f8a17}.ci-semua{margin:0}
 @media(max-width:520px){.ci-kemkpi{grid-template-columns:repeat(2,1fr)}}
+.ci-kiramod .lam{background:#fff;color:#1d1b4b}
+.ci-kirakad{display:grid;gap:.4rem}.ci-kirabil{display:grid;grid-template-columns:64px 1fr 64px;gap:.6rem;margin:.6rem 0 .2rem}.ci-kirabil .btn{height:64px;font-size:1.8rem;padding:0}.ci-kirabil input{height:64px;text-align:center;font-size:2.2rem;font-weight:800;border:2px solid var(--teal);border-radius:14px;font-variant-numeric:tabular-nums;min-width:0;color:var(--dakwat)}
+.kr-baris{display:flex;gap:.6rem;align-items:center;padding:.6rem .7rem;border:1px solid var(--garis);border-radius:12px}.kr-baris .grow{display:grid;min-width:0}.kr-baris .grow b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.kr-n{display:grid;text-align:right;min-width:44px;font-variant-numeric:tabular-nums}.kr-n .sub{font-size:.7rem}.kr-baris.naik{border-color:#9fd98a;background:#f3fbee}.kr-baris.turun{border-color:#f0a7a7;background:#fdf1f1}.kr-baris.naik .kr-b b{color:#2f7a14}.kr-baris.turun .kr-b b{color:#b42318}
+.kr-jangka{display:grid;gap:.3rem}.btn.besar{width:100%;min-height:52px;font-size:1.05rem;margin-top:.4rem}/* bar bawah 3 butang */.mod-cek .isi,.mod-cek main{padding-bottom:calc(7.5rem + env(safe-area-inset-bottom))}.ci-kirakad>.tag{justify-self:start}.kr-chip{border-color:#f0b84a;background:#fff8e8}.ci-raks button .tag{justify-self:start;margin-top:.25rem}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -1076,14 +1080,14 @@ const KAT_IKON = ['kotak', 'perisai', 'orang', 'gear', 'tag', 'troli', 'kalendar
    Untuk tukar kepada backend, ganti objek DB sahaja. commit() mesti
    kekal atomik: semua operasi berjaya, atau tiada satu pun.
    ============================================================ */
-const JADUAL = ['products', 'batches', 'sales', 'customers', 'users', 'shifts', 'movements', 'audit', 'held', 'settings', 'suppliers', 'purchases', 'expenses', 'docs', 'vault', 'mata'];
+const JADUAL = ['products', 'batches', 'sales', 'customers', 'users', 'shifts', 'movements', 'audit', 'held', 'settings', 'suppliers', 'purchases', 'expenses', 'docs', 'vault', 'mata', 'kiraan'];
 const D = Object.fromEntries(JADUAL.map(t => [t, new Map()]));
 const DB = {
   db: null,
   siaran: new BroadcastChannel('eczanepos'), ver: 0,
   open() {
     return new Promise((ok, no) => {
-      const r = indexedDB.open('eczanepos', 6);
+      const r = indexedDB.open('eczanepos', 7);
       r.onupgradeneeded = () => JADUAL.forEach(t => r.result.objectStoreNames.contains(t) || r.result.createObjectStore(t, { keyPath: 'id' }));
       r.onsuccess = () => { this.db = r.result; this.db.onversionchange = () => { this.db.close(); document.body.innerHTML = '<div style="font:16px system-ui;padding:2rem;text-align:center">Versi baharu eczanePOS dibuka di tab lain. <a href="">Muat semula</a> tab ini.</div>'; }; ok(); };
       r.onblocked = () => { const el = document.querySelector('.splash-isi') || document.body; if (document.getElementById('dbSekat')) return; el.insertAdjacentHTML('beforeend', '<p id="dbSekat" style="font:15px system-ui;max-width:420px;margin:1rem auto;padding:1rem;border-radius:12px;background:#fff4d6;color:#8a5a00;text-align:center">Sistem sedang dikemas kini. <strong style="font:inherit;font-weight:700">Tutup tab atau tetingkap eczanePOS yang lain</strong> (termasuk aplikasi yang dipasang), kemudian tunggu. Halaman ini akan dibuka secara automatik.</p>'); };
@@ -1848,7 +1852,7 @@ const LAMAN = {
 };
 const inisial = n => n.split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
 function pergi(l) {
-  if (l !== 'cekitem') { S.lok = null; S.lokBaru = null; }
+  if (l !== 'cekitem') { S.lok = null; S.lokBaru = null; S.kira = S.kiraLihat = S.kiraSenarai = null; }
   if (MOD_CEK && l !== 'cekitem') return toast('Fungsi ini ada dalam aplikasi eczanePOS penuh.');
   if (!boleh(LAMAN[l][2])) return; if (l !== 'cekitem') tutupKamera();
   S.laman = l; S.ruang = LAMAN[l][0]; S.q = ''; S.had = {}; lukis(); $('.isi')?.scrollTo(0, 0);
@@ -2000,9 +2004,50 @@ function kadKemajuan() { const K = S.ciKem, k = statLokasi(K.semua), had = hadBa
     <label class="pe-cek ci-semua"><input type="checkbox" data-a="ciKemSemua" ${K.semua ? new Raw('checked') : ''}><span><b>Termasuk produk tanpa stok</b></span></label>
     <div class="pil" style="margin:0"><button data-a="ciKemTab" data-id="belum" aria-pressed="${K.tab !== 'rak'}">Belum ada lokasi (${k.belum.length.toLocaleString('ms-MY')})</button><button data-a="ciKemTab" data-id="rak" aria-pressed="${K.tab === 'rak'}">Senarai rak (${k.rak.size})</button></div>
     <div class="ci-keml">${isi}</div></section>`; }
+/* Stock Take: kira rak demi rak secara buta (baki sistem tidak ditunjuk), semak beza, lulus = pelarasan FEFO */
+const KIRA_ST = { kira: 'Sedang dikira', menunggu: 'Menunggu kelulusan', lulus: 'Diluluskan', tolak: 'Ditolak' };
+function mulaKira(rak) { const k = { id: uid(), rak, status: 'kira', mula: Date.now(), oleh: S.user.name, items: {} }; S.kira = k; S.kiraP = null; S.lok = null; DB.commit([['kiraan', k]]); try { navigator.vibrate?.([30, 40, 30]); } catch { } toast(`Mula kira ${rak}. Imbas setiap unit, atau taip kuantiti.`); ciSegar(); cekLabel(); }
+function kiraSimpan() { if (S.kira) DB.commit([['kiraan', S.kira]]); }
+function kiraTambah(p, n) { const it = S.kira.items[p.id] ??= { n: 0, sis: baki(p.id), at: Date.now() }; it.n = Math.max(0, n ?? it.n + 1); it.at = Date.now(); S.kiraP = p.id; kiraSimpan(); try { navigator.vibrate?.(25); } catch { } ciSegar(); }
+function kiraBeza(k) { const rows = Object.entries(k.items).map(([pid, it]) => ({ p: D.products.get(pid), ...it, beza: it.n - it.sis })).filter(x => x.p);
+  const dikira = new Set(Object.keys(k.items)), jangka = k.status === 'kira' || k.status === 'menunggu' ? semua('products').filter(p => p.active && (p.lokasi || '').trim() === k.rak && !dikira.has(p.id) && baki(p.id) > 0) : [];
+  return { rows: rows.sort((a, b) => Math.abs(b.beza) - Math.abs(a.beza) || a.p.name.localeCompare(b.p.name)), jangka, unit: rows.reduce((a, x) => a + x.n, 0), nilai: rows.reduce((a, x) => a + x.beza * (x.p.cost || 0), 0) }; }
+function bannerKira() { const K = S.kira; if (!K) return ''; const n = Object.keys(K.items).length;
+  return h`<section class="panel ci-lokmod ci-kiramod ${K.rak ? '' : 'tunggu'}"><span class="lam">${ikon('laporan')}</span><div class="grow"><span class="sub">${K.rak ? 'Stock take' : 'Stock take · mula'}</span><b>${K.rak || 'Imbas QR rak dahulu'}</b><span class="sub">${K.rak ? `${n} produk · ${kiraBeza(K).unit} unit dikira` : 'Halakan kamera ke QR rak yang hendak dikira'}</span></div>${K.rak ? h`<button class="btn kecil" data-a="kiraSemak">Selesai</button>` : h`<button class="btn kecil" data-a="kiraBatal">Batal</button>`}</section>`; }
+function kadKira(p) { const it = S.kira.items[p.id];
+  return h`<section class="panel ci-kad ci-kirakad"><span class="tag">${p.category || 'Produk'}</span><h2 class="ci-nama">${p.name}</h2><span class="sub">${p.strength || ''}${p.barcode ? ` · ${p.barcode}` : ''}</span>
+    ${(p.lokasi || '').trim() && p.lokasi.trim() !== S.kira.rak ? h`<div class="nota">Lokasi berdaftar: <b>${p.lokasi}</b>, bukan ${S.kira.rak}.</div>` : ''}
+    <div class="ci-kirabil"><button class="btn" data-a="kiraUbah" data-id="${p.id}" data-d="-1" aria-label="Kurang">−</button><input id="kiraN" data-id="${p.id}" inputmode="numeric" value="${it?.n ?? 0}" aria-label="Kuantiti dikira"><button class="btn" data-a="kiraUbah" data-id="${p.id}" data-d="1" aria-label="Tambah">+</button></div>
+    <span class="sub" style="text-align:center">Dikira (${p.unit || 'unit'}). Imbas lagi untuk +1, atau taip jumlah.</span></section>`; }
+function kadSemakKira(k, lulus) { const B = kiraBeza(k), beza = B.rows.filter(x => x.beza), kos = boleh('kos');
+  const baris = x => h`<div class="kr-baris ${x.beza > 0 ? 'naik' : x.beza < 0 ? 'turun' : ''}"><div class="grow"><b>${x.p.name}</b><span class="sub">${x.p.strength || ''}</span></div><div class="kr-n"><span class="sub">Sistem</span><b>${x.sis}</b></div><div class="kr-n"><span class="sub">Dikira</span><b>${x.n}</b></div><div class="kr-n kr-b"><span class="sub">Beza</span><b>${x.beza > 0 ? '+' : ''}${x.beza}</b></div></div>`;
+  return h`<section class="panel ci-kad ci-kem"><div class="row"><div class="grow"><h2 class="ci-nama" style="font-size:1.15rem">Semak kiraan · ${k.rak}</h2><span class="sub">${k.oleh} · ${new Date(k.mula).toLocaleString('ms-MY', { dateStyle: 'medium', timeStyle: 'short' })} · <span class="tag ${k.status === 'menunggu' ? 'am' : ''}">${KIRA_ST[k.status]}</span></span></div>${k.status === 'kira' ? h`<button class="btn kecil" data-a="kiraSambung">‹ Sambung kira</button>` : h`<button class="btn kecil" data-a="kiraTutup">Tutup</button>`}</div>
+    <div class="ci-kemkpi"><div><span class="sub">Produk</span><b>${B.rows.length}</b></div><div><span class="sub">Tepat</span><b>${B.rows.length - beza.length}</b></div><div><span class="sub">Ada beza</span><b class="${beza.length ? 'dk-merah' : ''}">${beza.length}</b></div><div><span class="sub">${kos ? 'Nilai beza' : 'Unit dikira'}</span><b>${kos ? `${B.nilai < 0 ? '−' : ''}${rm(Math.abs(B.nilai))}` : B.unit}</b></div></div>
+    ${B.jangka.length ? h`<div class="nota kr-jangka"><b>${B.jangka.length} produk berdaftar di ${k.rak} tidak diimbas</b><span class="sub">${B.jangka.slice(0, 8).map(p => p.name).join(', ')}${B.jangka.length > 8 ? '…' : ''}</span><label class="pe-cek"><input type="checkbox" id="kiraSifar" ${k.sifar ? new Raw('checked') : ''} data-a="kiraSifar"><span>Kira sebagai 0 (barang memang tiada di rak)</span></label></div>` : ''}
+    <div class="ci-keml">${B.rows.length ? B.rows.map(baris) : h`<p class="sub">Belum ada produk dikira.</p>`}</div>
+    ${k.status === 'kira' ? h`<button class="btn utama besar" data-a="kiraHantar" ${B.rows.length || (k.sifar && B.jangka.length) ? '' : new Raw('disabled')}>${boleh('urusstok') ? 'Simpan & laraskan stok' : 'Hantar untuk kelulusan'}</button>`
+      : lulus && k.status === 'menunggu' ? h`<div class="duo"><button class="btn bahaya" data-a="kiraTolak" data-id="${k.id}">Tolak</button><button class="btn utama" data-a="kiraLulus" data-id="${k.id}">Luluskan & laraskan</button></div>` : ''}</section>`; }
+function chipKiraan() { if (!boleh('urusstok')) return ''; const m = semua('kiraan').filter(k => k.status === 'menunggu'); if (!m.length) return '';
+  return h`<button class="ci-kemchip kr-chip" data-a="kiraSenarai"><span class="ci-kemt"><b>${m.length} stock take menunggu kelulusan</b><span class="sub">${m.slice(0, 3).map(k => `${k.rak} (${k.oleh})`).join(', ')}</span></span><span class="ci-kemx">Semak ›</span></button>`; }
+async function lulusKiraan(k) { wajib('urusstok'); const B = kiraBeza(k), ops = [], log = [];
+  const item = [...B.rows.map(x => [x.p, x.beza]), ...(k.sifar ? B.jangka.map(p => [p, -baki(p.id)]) : [])].filter(([, b]) => b);
+  for (const [p, beza0] of item) { let beza = beza0; const bs = semua('batches').filter(b => b.productId === p.id).sort((a, b) => (a.expiry || '9').localeCompare(b.expiry || '9'));
+    if (beza < 0) for (const b0 of bs) { if (!beza) break; const b = salin(b0), t = Math.min(b.qty, -beza); if (!t) continue; b.qty -= t; beza += t; ops.push(['batches', b], gerak(b, -t, 'Pelarasan', `Stock take ${k.rak}`)); }
+    else { const b0 = bs[bs.length - 1]; if (!b0) { log.push(`${p.name}: tiada batch, +${beza} tidak dilaraskan`); continue; } const b = salin(b0); b.qty += beza; ops.push(['batches', b], gerak(b, beza, 'Pelarasan', `Stock take ${k.rak}`)); }
+    log.push(`${p.name} ${beza0 > 0 ? '+' : ''}${beza0}`); }
+  ops.push(['kiraan', { ...k, status: 'lulus', lulusOleh: S.user.name, lulusAt: Date.now(), sifarItems: k.sifar ? B.jangka.map(p => p.id) : [] }], audit('Stock take', `${k.rak} oleh ${k.oleh}: ${B.rows.length} produk dikira, ${item.length} dilaraskan. ${log.slice(0, 12).join(', ')}${log.length > 12 ? '…' : ''}`));
+  await DB.commit(ops); return item.length; }
+function kadSenaraiKira() { const L = semua('kiraan').filter(k => k.status !== 'kira').sort((a, b) => (b.status === 'menunggu') - (a.status === 'menunggu') || b.mula - a.mula).slice(0, 40);
+  return h`<section class="panel ci-kad ci-kem"><div class="row"><h2 class="ci-nama grow" style="font-size:1.15rem">Stock take</h2><button class="btn kecil" data-a="kiraTutup">Tutup</button></div><div class="ci-raks">${L.map(k => h`<button data-a="kiraLihat" data-id="${k.id}"><b>${k.rak}</b><span class="sub">${k.oleh} · ${new Date(k.mula).toLocaleDateString('ms-MY')}</span><span class="tag ${k.status === 'menunggu' ? 'am' : k.status === 'lulus' ? 'ok' : 'ba'}">${KIRA_ST[k.status]}</span></button>`)}</div>${L.length ? '' : h`<p class="sub">Tiada rekod.</p>`}</section>`; }
 function bannerLok() { const L = S.lok; if (!L) return '';
   return h`<section class="panel ci-lokmod ${L.rak ? '' : 'tunggu'}"><span class="lam">${ikon('kotak')}</span><div class="grow"><span class="sub">${L.rak ? 'Mod tetapkan lokasi' : 'Tetapkan lokasi'}</span><b>${L.rak || 'Imbas QR rak dahulu'}</b><span class="sub">${L.rak ? `${L.n} produk didaftarkan · imbas produk seterusnya` : 'Halakan kamera ke QR yang ditampal pada rak'}</span></div><button class="btn kecil" data-a="lokTamat">Tamat</button></section>`; }
 function ciCari(q, dariImbas) { q = (q || '').trim(); if (!q) return;
+  if (S.kira) { const pr = semua('products').find(p => p.barcode === q || p.sku === q);
+    if (!S.kira.rak) { const rak = lokasiDari(q) || (pr ? null : q); if (!rak) return toast('Ini barcode produk. Imbas QR rak dahulu.', true); S.kira.rak = rak; kiraSimpan(); toast(`Mula kira ${rak}.`); ciSegar(); return; }
+    if (pr) return kiraTambah(pr);
+    const rak = lokasiDari(q); if (rak) return toast(rak === S.kira.rak ? `Sedang mengira ${rak}.` : `Tekan Selesai untuk ${S.kira.rak} dahulu sebelum kira ${rak}.`, rak !== S.kira.rak);
+    if (!dariImbas) { const c = cariProduk(q); if (c.length === 1) return kiraTambah(c[0]); }
+    try { navigator.vibrate?.([80, 60, 80]); } catch { } return toast(`Barcode ${q} tidak dikenali. Gunakan Item Check biasa untuk kaitkan.`, true); }
   if (S.lok && !S.lok.rak) { const rak = lokasiDari(q) || (semua('products').some(p => p.barcode === q || p.sku === q) ? null : q); if (!rak) return toast('Ini barcode produk. Imbas QR rak dahulu.', true); return mulaLokasi(rak); }
   { const rak = lokasiDari(q); if (rak && !semua('products').some(p => p.barcode === q || p.sku === q)) { if (S.lok?.rak === rak) return toast(`Sudah dalam ${rak}.`); return mulaLokasi(rak); } }
   if (S.lok?.rak) { const pr = semua('products').find(p => p.barcode === q || p.sku === q); if (pr) return daftarLokasi(pr); }
@@ -2035,9 +2080,15 @@ async function bukaKamera() {
   } catch (e) { tutupKamera(); toast(e.name === 'NotAllowedError' ? 'Akses kamera ditolak. Benarkan kamera untuk laman ini dalam tetapan pelayar.' : e.name === 'NotFoundError' ? 'Tiada kamera pada peranti ini.' : e.message, true); }
 }
 function tutupKamera() { KAM.gelung++; KAM.strim?.getTracks().forEach(t => t.stop()); KAM.strim = null; const w = $('#ciKam'); if (w) w.hidden = true; cekLabel(); }
-function cekLabel() { const b = document.getElementById('cekBtn'); if (b) b.innerHTML = `${ikon('cari')}${KAM.strim ? 'Tutup kamera' : 'Imbas barcode'}`; document.querySelectorAll('[data-a=lokMula]').forEach(x => x.classList.toggle(MOD_CEK ? 'aktif' : 'aktif-lok', !!S.lok)); }
+function cekLabel() { const b = document.getElementById('cekBtn'); if (b) b.innerHTML = `${ikon('cari')}${KAM.strim ? 'Tutup' : 'Imbas'}`; document.querySelectorAll('[data-a=lokMula]').forEach(x => x.classList.toggle(MOD_CEK ? 'aktif' : 'aktif-lok', !!S.lok)); document.querySelectorAll('[data-a=kiraMula]').forEach(x => x.classList.toggle(MOD_CEK ? 'aktif' : 'aktif-lok', !!S.kira)); }
 document.addEventListener('visibilitychange', () => { if (document.hidden && KAM.strim) { tutupKamera(); KAM.sambungSemula = MOD_CEK; } else if (!document.hidden && KAM.sambungSemula && S.user && S.laman === 'cekitem') { KAM.sambungSemula = false; bukaKamera(); } });
 document.addEventListener('keydown', e => { const t = e.target; if (t.id === 'ciQ' && e.key === 'Enter') { e.preventDefault(); const q = t.value; S.ciQ = ''; t.value = ''; ciCari(q, true); } });
+/* Kuantiti stock take: nombor pendek = jumlah dikira; teks panjang (pengimbas USB tertaip di sini) = barcode */
+const kiraTetap = (t, imbas) => { const v = t.value.trim(), it = S.kira?.items[t.dataset.id]; if (!S.kira || !it) return;
+  if (/^\d{1,5}$/.test(v)) { if (+v !== it.n) kiraTambah(D.products.get(t.dataset.id), +v); else if (imbas) $('#ciQ')?.focus(); }
+  else if (v) { t.value = it.n; ciCari(v, true); } else t.value = it.n; };
+document.addEventListener('keydown', e => { if (e.target.id === 'kiraN' && e.key === 'Enter') { e.preventDefault(); kiraTetap(e.target, true); } });
+document.addEventListener('change', e => { if (e.target.id === 'kiraN') kiraTetap(e.target); });
 document.addEventListener('input', e => { const t = e.target;
   if (t.id === 'ciQ') { S.ciQ = t.value; const q = t.value.trim(); clearTimeout(KAM.tq); if (/^\d+$/.test(q)) return; KAM.tq = setTimeout(() => { if (q.length >= 2) ciCari(q); else { const c = $('#ciCadang'); if (c) c.innerHTML = ''; } }, 180); }
   if (t.id === 'ciKait') { const q = t.value.trim(), el = $('#ciKaitH'); if (!el) return; const c = q.length < 2 ? [] : cariProduk(q).filter(p => p.active).slice(0, 8);
@@ -2151,13 +2202,13 @@ const PAPAR = {
             <td class="r">${x.counted === x.expected ? h`<span class="tag ok">Tepat</span>` : h`<span class="tag ${x.counted < x.expected ? 'ba' : 'am'}">${x.counted > x.expected ? '+' : ''}${rm(x.counted - x.expected)}</span>`}</td></tr>`; })}</tbody></table>` : h`<div class="kosong">${lama.length ? 'Tiada syif untuk tapisan ini.' : 'Belum ada syif yang ditutup.'}</div>`}</section>`}`;  },
   cekitem() {
     const p = S.ci && D.products.get(S.ci), sej = (S.ciSej || []).map(id => D.products.get(id)).filter(Boolean);
-    return h`${kepala('Item Check', h`<button class="btn ${S.lok ? 'aktif-lok' : ''}" data-a="lokMula">${ikon('kotak')}Tetapkan lokasi</button><button class="btn utama" data-a="ciKamera">${ikon('cari')}Imbas dengan kamera</button>`)}
+    return h`${kepala('Item Check', h`<button class="btn ${S.kira ? 'aktif-lok' : ''}" data-a="kiraMula">${ikon('laporan')}Stock take</button><button class="btn ${S.lok ? 'aktif-lok' : ''}" data-a="lokMula">${ikon('kotak')}Tetapkan lokasi</button><button class="btn utama" data-a="ciKamera">${ikon('cari')}Imbas dengan kamera</button>`)}
       <div class="ci-grid ci-mob"><div class="ci-kiri">
         <section class="panel ci-imbas"><div class="cariwrap">${ikon('cari')}<input class="cari" id="ciQ" type="search" autocomplete="off" placeholder="Imbas barcode atau taip nama / SKU" aria-label="Imbas barcode atau cari produk" value="${S.ciQ || ''}"></div>
           <div id="ciKam" class="ci-kam" ${KAM.strim ? '' : new Raw('hidden')}><video id="ciVid" playsinline muted></video><div class="ci-bingkai"><i></i></div><div class="ci-kam-b"><span id="ciKamSt" class="sub">Halakan kamera ke barcode</span><button type="button" class="btn kecil" data-a="ciTutupKamera">Tutup kamera</button></div></div>
           <div id="ciCadang"></div></section>
         ${sej.length ? h`<section class="panel ci-sej"><div class="row"><h2 style="margin:0;font-size:1rem" class="grow">Imbasan terkini</h2><button class="btn kecil" data-a="ciKosong">Kosongkan</button></div>${sej.map(x => h`<button class="ci-sb ${x.id === S.ci ? 'aktif' : ''}" data-a="ciPilih" data-id="${x.id}"><b>${x.name} <span class="sub">${x.strength || ''}</span></b><span class="tag ${baki(x.id) ? (x.min > 0 && baki(x.id) <= x.min ? 'am' : 'ok') : 'ba'}">${stokTeks(x)}</span></button>`)}</section>` : ''}
-      </div>${MOD_CEK ? h`<div class="cek-bawah"><button class="btn utama" data-a="ciKamera" id="cekBtn">${ikon('cari')}${KAM.strim ? 'Tutup kamera' : 'Imbas barcode'}</button><button class="btn cek-lok ${S.lok ? 'aktif' : ''}" data-a="lokMula" aria-label="Tetapkan lokasi rak" title="Tetapkan lokasi rak">${ikon('kotak')}<span>Lokasi</span></button></div>` : ''}<div id="ciHasil">${chipKemajuan()}${bannerLok()}${S.ciKem ? kadKemajuan() : S.ciTiada ? kadTiada(S.ciTiada) : p ? kadItem(p) : h`<section class="panel ci-kosong"><span class="lam">${ikon('cari')}</span><h3>Imbas atau cari produk</h3><p class="sub">Maklumat stok, lokasi rak, batch dan tarikh luput akan dipaparkan di sini.</p><ul class="sub"><li>Pengimbas USB / Bluetooth: terus imbas</li><li>Telefon: tekan <b>Imbas dengan kamera</b></li></ul></section>`}</div></div>`;
+      </div>${MOD_CEK ? h`<div class="cek-bawah"><button class="btn utama" data-a="ciKamera" id="cekBtn">${ikon('cari')}${KAM.strim ? 'Tutup' : 'Imbas'}</button><button class="btn cek-lok ${S.lok ? 'aktif' : ''}" data-a="lokMula" aria-label="Tetapkan lokasi rak" title="Tetapkan lokasi rak">${ikon('kotak')}<span>Lokasi</span></button><button class="btn cek-lok ${S.kira ? 'aktif' : ''}" data-a="kiraMula" aria-label="Stock take" title="Stock take">${ikon('laporan')}<span>Kira</span></button></div>` : ''}<div id="ciHasil">${S.kira || S.kiraLihat ? '' : chipKiraan()}${S.kira || S.kiraLihat ? '' : chipKemajuan()}${bannerKira()}${bannerLok()}${S.kiraLihat ? kadSemakKira(D.kiraan.get(S.kiraLihat) || S.kira, true) : S.kiraSenarai ? kadSenaraiKira() : S.kira?.rak && S.kiraP && D.products.get(S.kiraP) ? kadKira(D.products.get(S.kiraP)) : S.kira ? '' : S.ciKem ? kadKemajuan() : S.ciTiada ? kadTiada(S.ciTiada) : p ? kadItem(p) : h`<section class="panel ci-kosong"><span class="lam">${ikon('cari')}</span><h3>Imbas atau cari produk</h3><p class="sub">Maklumat stok, lokasi rak, batch dan tarikh luput akan dipaparkan di sini.</p><ul class="sub"><li>Pengimbas USB / Bluetooth: terus imbas</li><li>Telefon: tekan <b>Imbas dengan kamera</b></li></ul></section>`}</div></div>`;
   },
   stok() {
     S.sc ||= 'semua';
@@ -3276,11 +3327,30 @@ const A = {
   skrinPelanggan() { bukaSkrinPelanggan(); },
   skrinPenuh() { togolPenuh(); },
   ciKamera() { if (KAM.strim) return tutupKamera(); bukaKamera(); },
-  lokMula() { if (S.lok) return A.lokTamat(); S.lok = { rak: '', n: 0 }; S.lokBaru = null; ciSegar(); cekLabel(); if (!KAM.strim) bukaKamera(); else { const s2 = $('#ciKamSt'); if (s2) s2.textContent = 'Imbas QR rak'; } },
+  lokMula() { KAM.akhir = ''; if (S.lok) return A.lokTamat(); if (S.kira) return toast('Selesaikan stock take dahulu.', true); S.lok = { rak: '', n: 0 }; S.lokBaru = null; ciSegar(); cekLabel(); if (!KAM.strim) bukaKamera(); else { const s2 = $('#ciKamSt'); if (s2) s2.textContent = 'Imbas QR rak'; } },
   ciKem() { S.ciKem = S.ciKem ? null : { tab: 'belum', rak: null, semua: false }; S.had = {}; ciSegar(); },
   ciKemTab(id) { S.ciKem.tab = id; S.ciKem.rak = null; S.had = {}; ciSegar(); },
   ciKemRak(id) { S.ciKem.tab = 'rak'; S.ciKem.rak = id || null; S.had = {}; ciSegar(); $('#ciHasil')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); },
   ciKemSemua() { S.ciKem.semua = !S.ciKem.semua; S.had = {}; ciSegar(); },
+  kiraMula() { KAM.akhir = ''; if (S.kira) { S.kiraLihat = null; return A.kiraSemak(); } if (S.lok) A.lokTamat();
+    const ada = semua('kiraan').find(k => k.status === 'kira' && k.oleh === S.user.name && k.rak);
+    S.kira = ada || { id: uid(), rak: '', status: 'kira', mula: Date.now(), oleh: S.user.name, items: {} }; S.kiraP = null; S.ciKem = null; S.kiraSenarai = null;
+    if (ada) toast(`Sambung kiraan ${ada.rak}.`); ciSegar(); cekLabel(); if (!KAM.strim) bukaKamera(); },
+  kiraBatal() { const k = S.kira; if (k && Object.keys(k.items).length) return sahkan(`Buang kiraan ${k.rak}? ${Object.keys(k.items).length} produk yang sudah dikira akan hilang.`, 'Buang kiraan').then(ok => { if (!ok) return; DB.commit([['kiraan', { ...k, status: 'tolak', nota: 'Dibatalkan' }]]); S.kira = S.kiraLihat = null; ciSegar(); cekLabel(); });
+    if (k?.rak) DB.commit([['kiraan', { ...k, status: 'tolak', nota: 'Dibatalkan' }]]); S.kira = S.kiraLihat = null; ciSegar(); cekLabel(); },
+  kiraUbah(id, el) { kiraTambah(D.products.get(id), (S.kira.items[id]?.n || 0) + +el.dataset.d); },
+  kiraSemak() { if (!S.kira?.rak) return A.kiraBatal(); if (KAM.strim) tutupKamera(); S.kiraLihat = S.kira.id; ciSegar(); },
+  kiraSambung() { S.kiraLihat = null; ciSegar(); if (!KAM.strim) bukaKamera(); },
+  kiraSifar(_, el) { const k = D.kiraan.get(S.kiraLihat) || S.kira; k.sifar = el.checked; if (S.kira?.id === k.id) S.kira.sifar = el.checked; DB.commit([['kiraan', k]]).then(ciSegar); },
+  async kiraHantar() { const k = { ...S.kira };
+    if (boleh('urusstok')) { if (!await sahkan(`Laraskan stok mengikut kiraan ${k.rak}? Beza akan direkodkan sebagai Pelarasan dalam Stock Movement.`, 'Laraskan stok')) return; const n = await lulusKiraan(k); toast(`Kiraan ${k.rak} disimpan. ${n} produk dilaraskan.`); }
+    else { await DB.commit([['kiraan', { ...k, status: 'menunggu', hantar: Date.now() }], audit('Stock take dihantar', `${k.rak}: ${Object.keys(k.items).length} produk dikira`)]); toast(`Kiraan ${k.rak} dihantar untuk kelulusan manager.`); }
+    S.kira = S.kiraLihat = S.kiraP = null; ciSegar(); cekLabel(); },
+  async kiraLulus(id) { const k = D.kiraan.get(id); if (!await sahkan(`Luluskan kiraan ${k.rak} oleh ${k.oleh} dan laraskan stok?`, 'Luluskan')) return; const n = await lulusKiraan(k); toast(`Diluluskan. ${n} produk dilaraskan.`); S.kiraLihat = null; S.kiraSenarai = true; ciSegar(); },
+  async kiraTolak(id) { const k = D.kiraan.get(id); if (!await sahkan(`Tolak kiraan ${k.rak}? Stok tidak akan diubah.`, 'Tolak')) return; await DB.commit([['kiraan', { ...k, status: 'tolak', lulusOleh: S.user.name, lulusAt: Date.now() }], audit('Stock take ditolak', `${k.rak} oleh ${k.oleh}`)]); S.kiraLihat = null; S.kiraSenarai = true; ciSegar(); },
+  kiraSenarai() { S.kiraSenarai = true; S.ciKem = null; ciSegar(); },
+  kiraLihat(id) { S.kiraLihat = id; ciSegar(); },
+  kiraTutup() { S.kiraLihat = null; S.kiraSenarai = null; ciSegar(); },
   lokTamat() { const n = S.lok?.n || 0, rak = S.lok?.rak; S.lok = null; S.lokBaru = null; ciSegar(); cekLabel(); if (rak) toast(`Selesai: ${n} produk didaftarkan ke ${rak}.`); },
   async lokUndo(id) { const p = D.products.get(id), b = S.lokBaru; if (!p || !b || b.id !== id) return;
     await DB.commit([['products', { ...p, lokasi: b.lama }], audit('Batal tetapkan lokasi', `${p.name}: ${b.rak} → ${b.lama || '(tiada)'}`)]); if (S.lok) S.lok.n = Math.max(0, S.lok.n - 1); S.lokBaru = null; toast('Dibatalkan.'); ciTunjuk(D.products.get(id)); },
