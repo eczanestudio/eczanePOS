@@ -1121,6 +1121,43 @@ async function laksanaImport(A, o) {
   await DB.commit(ops); return { baruN, kemasN, bt, katN: baru.length };
 }
 
+/* ---- Import pelanggan dari CSV (Loyverse atau format umum) ---- */
+const telMY = p => { let d = String(p || '').replace(/\D/g, ''); if (d.startsWith('60')) d = '0' + d.slice(2); else if (d && !d.startsWith('0')) d = '0' + d;
+  if (d.length < 9 || d.length > 12) return ''; return d.startsWith('01') ? `${d.slice(0, 3)}-${d.slice(3, d.length - 4)} ${d.slice(-4)}` : `${d.slice(0, 2)}-${d.slice(2, d.length - 4)} ${d.slice(-4)}`; };
+const tkhLV = v => { const m = String(v || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})(?:\s+(\d{1,2}):(\d{2})\s*([AP]M))?/i); if (!m) return 0; let [, mo, d, y, hh = 0, mi = 0, ap] = m; y = +y < 100 ? 2000 + +y : +y; hh = +hh % 12 + (/p/i.test(ap || '') ? 12 : 0); const t = new Date(y, mo - 1, d, hh, mi).getTime(); return t > Date.now() + 864e5 || y < 2000 ? 0 : t; };
+const icDari = (...v) => { for (const x of v) { const m = String(x || '').replace(/[-\s]/g, '').match(/(?<!\d)\d{12}(?!\d)/); if (m && +m[0].slice(2, 4) >= 1 && +m[0].slice(2, 4) <= 12) return `${m[0].slice(0, 6)}-${m[0].slice(6, 8)}-${m[0].slice(8)}`; } return ''; };
+function analisisPelanggan(rows, o) {
+  const k0 = Object.keys(rows[0] || {}), cari = (...re) => k0.find(k => re.some(x => x.test(k)));
+  const K = { id: cari(/^Customer ID$/i), nama: cari(/^Customer name$/i, /^nama/i, /^name$/i), emel: cari(/^Email$/i, /^emel/i), tel: cari(/^Phone$/i, /^tel/i), alamat: cari(/^Address$/i, /^alamat/i), bandar: cari(/^City$/i, /^bandar/i), negeri: cari(/^State$/i, /^negeri/i), pos: cari(/^Postal code$/i, /^poskod/i),
+    kod: cari(/^Customer code$/i, /^ic$/i, /^no\.? ?ic/i), mata: cari(/^Points balance$/i), nota: cari(/^Note$/i, /^nota/i), mula: cari(/^First visit$/i), akhir: cari(/^Last visit$/i), lawat: cari(/^Total visits$/i), belanja: cari(/^Total spent$/i) };
+  if (!K.nama) throw Error('Fail ini tiada lajur nama pelanggan. Guna eksport "Customers" dari Loyverse, atau CSV dengan lajur Name/Nama dan Phone/Telefon.');
+  const byTel = new Map(semua('customers').filter(c => c.phone).map(c => [c.phone.replace(/\D/g, ''), c])), byLv = new Map(semua('customers').filter(c => c.lv?.id).map(c => [c.lv.id, c]));
+  const I = [], kunci = new Map(), isu = { telX: 0, telUlang: 0, nama1: 0, gabungNama: 0, ic: 0, pendua: 0, sama: 0, alamat: 0, senyap: 0 }, num = v => Number(String(v || '').replace(/[^\d.-]/g, '')) || 0;
+  for (const x of rows) { let nama = (x[K.nama] || '').replace(/\s+/g, ' ').trim(); if (!nama) continue;
+    let al = (x[K.alamat] || '').trim(); const bukanAlamat = al && !/\d/.test(al) && !/,/.test(al) && al.split(/\s+/).length <= 4;
+    let wn = ''; if (/^(indonesia|bangladesh|myanmar|nepal|india|pakistan|filipina|philippines|vietnam|thailand|china|singapura|singapore)$/i.test(al)) { wn = 'Warganegara: ' + al[0].toUpperCase() + al.slice(1).toLowerCase(); al = ''; } else if (/\b(taman|tmn|jalan|jln|kampung|kg|lorong|lahat|ipoh|perak|menglembu|pusing|batu gajah)\b/i.test(al)) { /* nama tempat: kekal alamat */ } else
+    if (o.gabungNama && bukanAlamat && al) { nama = `${nama} ${al}`.replace(/\s+/g, ' '); al = ''; isu.gabungNama++; }
+    const alamat = [al, x[K.pos], x[K.bandar], x[K.negeri]].map(v => (v || '').trim()).filter((v, i, a) => v && !a.slice(0, i).some(u => u.toLowerCase().includes(v.toLowerCase()))).join(', ');
+    const telR = x[K.tel] || '', tel = telMY(telR), ic = icDari(x[K.kod], x[K.nota], x[K.id]), nota0 = (x[K.nota] || '').replace(/\b(i\/?c|ic|no\.? ?ic)\s*[:\-]?\s*\d[\d\s-]{10,}/ig, '').replace(/^\s*\d{12}\s*$/, '').trim(), notaW = [nota0];
+    const lv = { id: x[K.id] || '', bil: Math.round(num(x[K.lawat])), jum: Math.round(num(x[K.belanja]) * 100), pertama: tkhLV(x[K.mula]), akhir: tkhLV(x[K.akhir]), mata: num(x[K.mata]) };
+    const it = { nama, tel, telR, emel: (x[K.emel] || '').trim(), alamat, ic, nota: [nota0, wn].filter(Boolean).join(' · '), lv };
+    const k = (nama.toLowerCase() + '|' + tel.replace(/\D/g, ''));
+    if (o.gabung && kunci.has(k)) { const a = kunci.get(k); a.lv.bil += lv.bil; a.lv.jum += lv.jum; a.lv.mata += lv.mata; a.lv.akhir = Math.max(a.lv.akhir, lv.akhir); a.lv.pertama = Math.min(a.lv.pertama || Infinity, lv.pertama || Infinity) % Infinity || 0; a.ic ||= ic; a.alamat ||= alamat; a.nota ||= it.nota; isu.pendua++; continue; }
+    it.sedia = (lv.id && byLv.get(lv.id)) || (tel && byTel.get(tel.replace(/\D/g, ''))) || null;
+    if (telR && !tel) isu.telX++; if (nama.split(' ').length === 1) isu.nama1++; if (ic) isu.ic++; if (it.sedia) isu.sama++; if (alamat) isu.alamat++; if (!lv.bil) isu.senyap++;
+    kunci.set(k, it); I.push(it); }
+  const tc = new Map(); for (const it of I) if (it.tel) tc.set(it.tel, (tc.get(it.tel) || 0) + 1); isu.telUlang = I.filter(it => it.tel && tc.get(it.tel) > 1).length;
+  return { I, isu, belanja: jumlah(I, i => i.lv.jum), aktif: I.filter(i => i.lv.akhir && Date.now() - i.lv.akhir < 90 * 864e5).length };
+}
+async function laksanaImportPelanggan(A, o) {
+  const ops = []; let baruN = 0, kemasN = 0;
+  for (const it of A.I) { const lama = it.sedia; if (lama && o.sedia === 'langkau') continue;
+    const c = lama ? { ...lama } : { id: uid(), at: it.lv.pertama || it.lv.akhir || 0, allergies: [], nkda: false, company: '', tin: '', terma: 30, hadKredit: 0, note: '' };
+    Object.assign(c, { name: it.nama, phone: it.tel || c.phone || '', email: it.emel || c.email || '', address: it.alamat || c.address || '', ic: it.ic || c.ic || '', note: [c.note, it.nota].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(' · '), lv: it.lv });
+    ops.push(['customers', c]); lama ? kemasN++ : baruN++; }
+  ops.push(audit('Import pelanggan', `${baruN} baharu, ${kemasN} dikemas kini dari CSV`)); await DB.commit(ops); return { baruN, kemasN };
+}
+
 /* ---- Penyegerakan awan (Firebase Firestore) ----
    Data tempatan (IndexedDB) kekal sumber utama. Setiap commit dihantar ke
    kedai/{kedai}/{jadual}/{id} sebagai { d: JSON, t, oleh }. Perubahan dari
@@ -1643,7 +1680,7 @@ function lukisLaman() {
 const kepala = (t, kanan) => h`<div class="kepala"><div style="margin-right:auto"><h1>${t}</h1><div class="jejak">eczanePOS › ${KUMPULAN[LAMAN[S.laman][0]]} › <b>${LAMAN[S.laman][1]}</b></div></div>${kanan}</div>`;
 const kotakCari = ph => h`<input type="search" data-cari placeholder="${ph}" aria-label="${ph}" value="${S.q}">`;
 const jadual = (tajuk, baris, kosong) => h`<div class="meja">${baris.length ? h`<table><thead><tr>${tajuk.map(t => h`<th class="${t[0] === '>' ? 'r' : ''}">${t.replace('>', '')}</th>`)}</tr></thead><tbody>${baris}</tbody></table>` : h`<div class="kosong">${kosong}</div>`}</div>`;
-const padan = (q, ...teks) => { const t = teks.flat().join(' ').toLowerCase(); return q.toLowerCase().split(/\s+/).every(w => t.includes(w)); };
+const padan = (q, ...teks) => { const t = teks.flat().join(' ').toLowerCase(); let td; return q.toLowerCase().split(/\s+/).every(w => t.includes(w) || (/^[\d+-]{4,}$/.test(w) && (td ??= t.replace(/[\s-]/g, '')).includes(w.replace(/\D/g, '').replace(/^60(?=1)/, '0')))); };
 const cariProduk = q => semua('products').filter(p => padan(q, p.name, p.strength, p.barcode, p.sku || '', p.ingredients, p.lokasi || '')).sort((a, b) => a.name.localeCompare(b.name));
 const tagKelas = () => '';
 const hadBaris = () => S.had?.[S.laman] || 200;
@@ -1879,6 +1916,7 @@ const PAPAR = {
     const jual = semua('sales'), st = {}, now = Date.now(), bulan = tkh().slice(0, 7);
     for (const x of jual) if (x.customerId) { const o = st[x.customerId] ??= { bil: 0, jum: 0, akhir: 0, inv: 0, hutang: 0, lewat: 0, bln: 0 }; o.bil++; o.jum += x.total; o.akhir = Math.max(o.akhir, x.at); if (tkh(x.at).startsWith(bulan)) o.bln += x.total; }
     for (const d of semua('docs')) if (d.jenis === 'inv' && d.customerId && d.status !== 'batal') { const o = st[d.customerId] ??= { bil: 0, jum: 0, akhir: 0, inv: 0, hutang: 0, lewat: 0, bln: 0 }; o.inv++; o.jum += d.total; o.akhir = Math.max(o.akhir, d.at); o.hutang += dokBaki(d); if (dokStatus(d) === 'lewat') o.lewat += dokBaki(d); }
+    for (const c of semua('customers')) if (c.lv) { const o = st[c.id] ??= { bil: 0, jum: 0, akhir: 0, inv: 0, hutang: 0, lewat: 0, bln: 0 }; o.bil += c.lv.bil; o.jum += c.lv.jum; o.akhir = Math.max(o.akhir, c.lv.akhir || 0); o.lv = c.lv; }
     const semuaC = semua('customers'), alah = semuaC.filter(c => c.allergies.length), hutangC = semuaC.filter(c => st[c.id]?.hutang > 0), jumHutang = jumlah(hutangC, c => st[c.id].hutang), jumLewat = jumlah(hutangC, c => st[c.id].lewat);
     const aktifBulan = semuaC.filter(c => st[c.id]?.akhir && tkh(st[c.id].akhir).startsWith(bulan)).length, baruBulan = semuaC.filter(c => c.at && tkh(c.at).startsWith(bulan)).length;
     const berdaftar = jual.filter(x => tkh(x.at).startsWith(bulan)), pctD = berdaftar.length ? berdaftar.filter(x => x.customerId).length / berdaftar.length * 100 : 0;
@@ -1887,25 +1925,25 @@ const PAPAR = {
     const TAPIS = [['semua', 'Semua', semuaC.length], ['aktif', 'Aktif bulan ini', aktifBulan], ['hutang', 'Berhutang', hutangC.length], ['alahan', 'Ada alahan', alah.length], ['syarikat', 'Syarikat', semuaC.filter(c => c.company).length], ['senyap', 'Tidak aktif 90 hari', semuaC.filter(c => seg(c)[0] === 'Tidak aktif').length]];
     const lulus = c => ({ semua: 1, aktif: st[c.id]?.akhir && tkh(st[c.id].akhir).startsWith(bulan), hutang: st[c.id]?.hutang > 0, alahan: c.allergies.length, syarikat: c.company, senyap: seg(c)[0] === 'Tidak aktif' })[S.pl];
     const SUSUN = { akhir: ['Lawatan terakhir', (x, y) => (st[y.id]?.akhir || 0) - (st[x.id]?.akhir || 0)], jum: ['Jumlah belian', (x, y) => (st[y.id]?.jum || 0) - (st[x.id]?.jum || 0)], hutang: ['Tertunggak', (x, y) => (st[y.id]?.hutang || 0) - (st[x.id]?.hutang || 0)], nama: ['Nama A-Z', (x, y) => x.name.localeCompare(y.name)] };
-    const a = semuaC.filter(c => lulus(c) && padan(S.q, c.name, c.phone, c.company, c.allergies)).sort((x, y) => SUSUN[S.pls][1](x, y) || x.name.localeCompare(y.name));
+    const a = semuaC.filter(c => lulus(c) && padan(S.q, c.name, c.phone, c.company, c.ic || '', c.allergies)).sort((x, y) => SUSUN[S.pls][1](x, y) || x.name.localeCompare(y.name));
     const kpi = (ik, bg, wr, t, v, bw, k) => h`<button type="button" class="dk-kpi" data-a="plTapis" data-id="${k}"><span class="lam" style="background:${bg};color:${wr}">${ikon(ik)}</span><div><span class="sub">${t}</span><b>${v}</b><span class="sub">${bw}</span></div></button>`;
     const AV = ['#c8f03c', '#b9b1fb', '#8fe3d8', '#ffc78a', '#ffb3cf'], serlah = x => { const q = (S.q || '').trim(); if (!q || !x) return x || ''; const i = x.toLowerCase().indexOf(q.toLowerCase()); return i < 0 ? x : h`${x.slice(0, i)}<mark>${x.slice(i, i + q.length)}</mark>${x.slice(i + q.length)}`; };
     const lalu = t => { const d = Math.floor((now - t) / 864e5); return d <= 0 ? 'Hari ini' : d === 1 ? 'Semalam' : d < 30 ? `${d} hari lalu` : d < 365 ? `${Math.floor(d / 30)} bulan lalu` : `${Math.floor(d / 365)} tahun lalu`; };
-    return h`${kepala('Customers', h`<button class="btn utama" data-a="borangPelanggan">${ikon('tambah')}Tambah pelanggan</button>`)}
+    return h`${kepala('Customers', h`<button class="btn" data-a="importPelanggan">Import CSV</button><button class="btn utama" data-a="borangPelanggan">${ikon('tambah')}Tambah pelanggan</button>`)}
       ${jumLewat ? h`<div class="dk-banner pl-amaran">${ikon('amaran')}<span class="grow"><b>${rm(jumLewat)} lewat bayar</b> daripada ${hutangC.filter(c => st[c.id].lewat).length} pelanggan.</span><button class="btn kecil" data-a="plTapis" data-id="hutang">Lihat</button></div>` : ''}
       <div class="kpi empat-kpi pl-kpi">${kpi('orang', '#eeecff', '#6c5ce7', 'Jumlah pelanggan', semuaC.length, baruBulan ? `+${baruBulan} bulan ini` : 'berdaftar', 'semua')}${kpi('resit', '#e3f8d2', '#3f8a17', 'Aktif bulan ini', aktifBulan, `${pctD.toFixed(0)}% bil berdaftar`, 'aktif')}
         ${kpi('tunai', '#fff0d2', '#8a4b00', 'Tertunggak', rm(jumHutang), `${hutangC.length} pelanggan`, 'hutang')}${kpi('amaran', '#fde7e4', '#b3261e', 'Ada alahan', alah.length, 'disemak semasa jualan', 'alahan')}</div>
       <section class="panel" style="padding:0;overflow:hidden"><div class="dk-alat pl-alat"><div class="pil pl-pil" style="margin:0">${TAPIS.map(([k, t, n]) => h`<button data-a="plTapis" data-id="${k}" aria-pressed="${S.pl === k}">${t}<span class="pl-n">${n}</span></button>`)}</div>
         <div class="row" style="gap:.5rem;flex-wrap:nowrap">${kotakCari('Cari nama, syarikat, telefon, alahan')}<label class="pl-susun">${ikon('gerak')}<select data-plsusun aria-label="Susun">${Object.entries(SUSUN).map(([k, [t]]) => h`<option value="${k}" ${S.pls === k ? SEL : ''}>${t}</option>`)}</select></label></div></div>
-      ${a.length ? h`<div class="dk-skrol"><table class="tx dk-jadual pl-jadual"><thead><tr><th>Pelanggan</th><th>Alahan & nota</th><th class="r">Jumlah belian</th><th class="r">Tertunggak</th><th>Terakhir</th><th></th></tr></thead><tbody>${a.map(c => { const o = st[c.id], [sg, sk] = seg(c); return h`<tr class="dk-baris" data-a="sejarahPelanggan" data-id="${c.id}">
+      ${a.length ? h`<div class="dk-skrol"><table class="tx dk-jadual pl-jadual"><thead><tr><th>Pelanggan</th><th>Alahan & nota</th><th class="r">Jumlah belian</th><th class="r">Tertunggak</th><th>Terakhir</th><th></th></tr></thead><tbody>${a.slice(0, hadBaris()).map(c => { const o = st[c.id], [sg, sk] = seg(c); return h`<tr class="dk-baris" data-a="sejarahPelanggan" data-id="${c.id}">
         <td data-l="Pelanggan"><div class="row" style="flex-wrap:nowrap;gap:.65rem"><span class="avatar" style="width:38px;height:38px;font-size:.82rem;background:${AV[[...c.name].reduce((n, ch) => n + ch.charCodeAt(0), 0) % AV.length]}">${inisial(c.name)}</span><div style="min-width:0"><div class="row pl-nm"><b>${serlah(c.name)}</b><span class="tag pl-seg ${sk}">${sg}</span></div>${c.company ? h`<span class="sub pl-syk">${ikon('pembekal')}${serlah(c.company)}</span>` : ''}<span class="sub" style="display:block;white-space:nowrap">${serlah(c.phone) || 'Tiada telefon'}</span></div></div></td>
         <td data-l="Alahan">${c.allergies.length ? c.allergies.map(x => h`<span class="tag ba">${serlah(x)}</span> `) : c.nkda ? h`<span class="tag ok">Tiada alahan (NKDA)</span>` : h`<span class="tag">Belum disemak</span>`}${c.note ? h`<span class="sub pl-nota">${c.note}</span>` : ''}</td>
-        <td data-l="Jumlah belian" class="r"><b>${rm(o?.jum || 0)}</b><span class="sub pl-sub">${o?.bil || 0} bil${o?.inv ? ` · ${o.inv} invois` : ''}</span>${o?.bln ? h`<span class="sub pl-sub">${rm(o.bln)} bulan ini</span>` : ''}</td>
+        <td data-l="Jumlah belian" class="r"><b>${rm(o?.jum || 0)}</b><span class="sub pl-sub">${o?.bil || 0} bil${o?.inv ? ` · ${o.inv} invois` : ''}${o?.lv ? ` · termasuk Loyverse` : ''}</span>${o?.lv?.mata ? h`<span class="sub pl-sub">${o.lv.mata.toFixed(2)} mata</span>` : ''}${o?.bln ? h`<span class="sub pl-sub">${rm(o.bln)} bulan ini</span>` : ''}</td>
         <td data-l="Tertunggak" class="r">${o?.hutang ? h`<b class="${o.lewat ? 'dk-merah' : ''}">${rm(o.hutang)}</b>${o.lewat ? h`<span class="sub" style="display:block">${rm(o.lewat)} lewat</span>` : ''}${c.hadKredit ? h`<span class="py-pbar pl-kbar"><i style="width:${Math.min(100, o.hutang / c.hadKredit * 100)}%;${o.hutang > c.hadKredit ? 'background:var(--bahaya)' : ''}"></i></span>` : ''}` : h`<span class="sub">-</span>`}</td>
         <td data-l="Lawatan terakhir" class="sub" style="white-space:nowrap">${o?.akhir ? h`${lalu(o.akhir)}<span style="display:block;font-size:.72rem">${tunjukTkh(tkh(o.akhir))}</span>` : '-'}</td>
         <td class="akt">${o?.hutang ? h`<button class="btn kecil pl-ik" data-a="penyata" data-id="${c.id}" title="Penyata" aria-label="Penyata ${c.name}">${ikon('laporan')}</button>` : ''}<button class="btn kecil pl-ik" data-a="borangPelanggan" data-id="${c.id}" title="Edit" aria-label="Edit ${c.name}">${ikon('gear')}</button></td></tr>`; })}</tbody></table></div>`
         : h`<div class="kosong pl-kosong">${ikon('orang')}<b>${S.q ? `Tiada padanan untuk "${S.q}"` : 'Tiada pelanggan dalam tapisan ini'}</b><span class="sub">Tambah pelanggan untuk merekod alahan, sejarah dan kredit.</span><button class="btn utama" data-a="borangPelanggan">${ikon('tambah')}Tambah pelanggan</button></div>`}
-      <div class="row sub" style="padding:.8rem 1.2rem;border-top:1px solid var(--garis);justify-content:space-between"><span>${a.length} daripada ${semuaC.length} pelanggan · disusun ikut ${SUSUN[S.pls][0].toLowerCase()}</span><span>Klik baris untuk sejarah pembelian</span></div></section>`;
+      <div class="row sub" style="padding:.8rem 1.2rem;border-top:1px solid var(--garis);justify-content:space-between"><span>${Math.min(a.length, hadBaris())} daripada ${a.length} pelanggan dipaparkan · disusun ikut ${SUSUN[S.pls][0].toLowerCase()}</span>${a.length > hadBaris() ? h`<button class="btn kecil" data-a="lagiBaris">Tunjuk ${Math.min(200, a.length - hadBaris())} lagi</button>` : h`<span>Klik baris untuk sejarah pembelian</span>`}</div></section>`;
   },
   dashboard() {
     const t = metrik(tkh(), tkh()), rendah = stokRendah(), had = tetapan().luputHari, dekat = batchLuput(had), kos = boleh('kos');
@@ -2422,6 +2460,7 @@ async function batalJualan(s) {
 }
 async function pilihPelanggan() {
   const stat = {}; for (const x of semua('sales')) if (x.customerId) { const t = stat[x.customerId] ??= { n: 0, akhir: 0 }; t.n++; t.akhir = Math.max(t.akhir, x.at); }
+  for (const c of semua('customers')) if (c.lv) { const t = stat[c.id] ??= { n: 0, akhir: 0 }; t.n += c.lv.bil; t.akhir = Math.max(t.akhir, c.lv.akhir || 0); }
   const kini = S.troli.customerId, senarai = semua('customers').sort((a, b) => (stat[b.id]?.akhir || 0) - (stat[a.id]?.akhir || 0));
   let pilih = 0, hasil = [];
   const r = await modal({
@@ -2433,7 +2472,7 @@ async function pilihPelanggan() {
     sedia(f, d) {
       const q = $('#pq', d);
       const l = () => {
-        hasil = senarai.filter(c => padan(q.value, c.name, c.phone)).slice(0, 8); pilih = Math.min(pilih, Math.max(0, hasil.length - 1));
+        hasil = senarai.filter(c => padan(q.value, c.name, c.phone, c.ic || '')).slice(0, 8); pilih = Math.min(pilih, Math.max(0, hasil.length - 1));
         $('#pl', d).textContent = q.value.trim() ? `${hasil.length} padanan` : 'Pelanggan terkini';
         const AV = ['#c8f03c', '#b9b0ff', '#8fe3d9', '#ffc98a', '#ffb3cf'], tanda = (t, v) => { const w = v.trim(); if (!w || !t) return h`${t}`; const k = t.toLowerCase().indexOf(w.toLowerCase()); return k < 0 ? h`${t}` : h`${t.slice(0, k)}<mark>${t.slice(k, k + w.length)}</mark>${t.slice(k + w.length)}`; };
         $('#ps', d).innerHTML = hasil.map((c, i) => { const t = stat[c.id], kf = [...new Set(S.troli.items.flatMap(it => { const p = D.products.get(it.productId || it.id); return p ? konflikAlahan(p, c) : []; }))];
@@ -2472,7 +2511,7 @@ async function borangPelanggan(id) {
           ${c.allergies.length ? h`<div class="pe-alahnota" id="peAlN" hidden>${ikon('amaran')}<span>Membuang alahan akan menghilangkan amaran di troli. Pastikan disahkan oleh pelanggan atau ahli farmasi.</span></div>` : ''}`; })() : ''}${c ? h`<button type="button" class="btn kecil pc-sej" data-sej>${ikon('resit')}Lihat sejarah pembelian</button>` : ''}
       ${c ? '' : h`<div class="pb-atas"><div class="dk-tog pb-jenis" role="radiogroup" aria-label="Jenis pelanggan"><label><input type="radio" name="jenisP" value="i" checked>${ikon('orang')}Individu</label><label><input type="radio" name="jenisP" value="s">${ikon('pembekal')}Syarikat / klinik</label></div><div class="pb-lengkap"><span class="sub" id="pbLk"></span><span class="py-pbar"><i id="pbLb"></i></span></div></div>`}
       <div class="duo pb-duo"><label class="f"><span id="pbNL">Nama penuh</span> <span class="wajib">*</span><input name="name" value="${c?.name}" required autocomplete="off" placeholder="Contoh: Siti Aminah"></label>
-        <p class="sub pb-dup" id="pbDupN" hidden style="grid-column:1/-1"></p><label class="f">No. telefon<span class="pb-tel"><i>${ikon('telefon')}</i><input name="phone" inputmode="tel" value="${c?.phone}" autocomplete="off" placeholder="012-345 6789"></span><span class="sub pb-dup" id="pbDup" hidden></span></label></div>
+        <p class="sub pb-dup" id="pbDupN" hidden style="grid-column:1/-1"></p><label class="f">No. telefon<span class="pb-tel"><i>${ikon('telefon')}</i><input name="phone" inputmode="tel" value="${c?.phone}" autocomplete="off" placeholder="012-345 6789"></span><span class="sub pb-dup" id="pbDup" hidden></span></label><label class="f">No. kad pengenalan <span class="sub">(pilihan)</span><input name="ic" value="${c?.ic || ''}" inputmode="numeric" autocomplete="off" placeholder="900101-08-1234"></label></div>
       <div class="f"><span>Alahan ubat <span class="wajib">*</span></span>
         <div class="dk-tog pb-st" role="radiogroup" aria-label="Status alahan">${[['ada', 'Ada alahan'], ['tiada', 'Tiada alahan diketahui'], ['belum', 'Belum ditanya']].map(([v, t]) => h`<label><input type="radio" name="alst" value="${v}" ${v === (c ? (c.allergies.length ? 'ada' : c.nkda ? 'tiada' : 'belum') : 'belum') ? new Raw('checked') : ''}>${t}</label>`)}</div>
         <div class="pb-adaB"><div class="pb-alah" id="pbAl"></div>
@@ -2537,7 +2576,7 @@ async function borangPelanggan(id) {
     async buat(f) {
       pecah($('#pbIn').value).forEach(v => { if (!alah.some(a => a.toLowerCase() === v.toLowerCase())) alah.push(v); });
       if (f.alst === 'ada' && !alah.length) throw Error('Masukkan sekurang-kurangnya satu alahan, atau pilih "Tiada alahan diketahui".');
-      const r = { ...(c || { id: uid(), at: Date.now() }), name: f.name.trim(), phone: f.phone.trim(), allergies: f.alst === 'ada' ? alah : [], nkda: f.alst === 'tiada', note: f.note.trim(), company: f.company.trim(), tin: f.tin.trim(), address: f.address.trim(), email: f.email.trim(), terma: +f.terma, hadKredit: f.hadKredit.trim() ? sen(f.hadKredit, 'Had kredit') : 0 };
+      const r = { ...(c || { id: uid(), at: Date.now() }), name: f.name.trim(), phone: f.phone.trim(), allergies: f.alst === 'ada' ? alah : [], nkda: f.alst === 'tiada', note: f.note.trim(), company: f.company.trim(), tin: f.tin.trim(), address: f.address.trim(), email: f.email.trim(), ic: (f.ic || '').trim(), terma: +f.terma, hadKredit: f.hadKredit.trim() ? sen(f.hadKredit, 'Had kredit') : 0 };
       const dl = c?.allergies || [], al = [...alah.filter(a => !dl.includes(a)).map(a => '+' + a), ...dl.filter(a => !alah.includes(a)).map(a => '-' + a)];
       if (!c && f.jenisP === 's' && !r.company) throw Error('Isi nama syarikat, atau pilih Individu.');
       await DB.commit([['customers', r], audit(c ? 'Edit pelanggan' : 'Tambah pelanggan', r.name + (al.length ? `, alahan ${al.join(' ')}` : ''))]); S.pbJual = !c && !!f.mulaJual; return r.id;
@@ -2857,13 +2896,45 @@ const A = {
   akTapis: id => { S.ak = id; lukisLaman(); },
   julatPantas: id => { S.dari = id === 'b' ? tkh().slice(0, 8) + '01' : tambahHari(-Number(id)); S.hingga = tkh(); lukisLaman(); },
   smTab: id => { S.sm = id; lukisLaman(); }, smJenis: id => { S.sj = id; lukisLaman(); },
-  plTapis: id => { S.pl = id; lukisLaman(); },
+  plTapis: id => { S.pl = id; S.had = {}; lukisLaman(); },
   pkTapis: id => { S.pk = id; S.had = {}; lukisLaman(); },
   lagiBaris() { S.had = { ...S.had, [S.laman]: hadBaris() + 200 }; const el = $('.isi'), y = el?.scrollTop ?? scrollY, wy = scrollY; lukisLaman(); if (el) el.scrollTop = y; scrollTo(0, wy); },
   tkTapis: id => { S.tk = id; lukisLaman(); },
   pergi: id => pergi(id), ruang: id => pergi(id), keluar: () => logKeluar(),
   kat(id) { S.kat = id; document.querySelectorAll('[data-a=kat]').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === id)); document.querySelectorAll('select[data-pil=kat]').forEach(x => { const ada = [...x.options].some(o => o.value && o.value === id); x.classList.toggle('on', ada); if (!ada) x.value = ''; }); lukisGrid(); },
   tambah(id) { tambahItem(id); },
+  importPelanggan() {
+    wajib('lulus'); let rows = null, H = null; const kira = n => n.toLocaleString('ms-MY');
+    const pilihan = f => ({ gabung: f.gabung.checked, gabungNama: f.gabungNama.checked, sedia: f.sedia.value });
+    const lukisA = f => { const el = $('#imA', f); if (!rows) return;
+      try { H = analisisPelanggan(rows, pilihan(f)); } catch (e) { H = null; el.innerHTML = h`<div class="nota ba">${e.message}</div>`; return; }
+      const z = H.isu, baris = (ik, w, t, v, sub) => h`<div class="im-isu ${w}"><span class="lam">${ikon(ik)}</span><div class="grow"><b>${t}</b><span class="sub">${sub}</span></div><b class="num">${v}</b></div>`;
+      el.innerHTML = h`<div class="im-kpi"><div><span class="sub">Pelanggan</span><b>${kira(H.I.length)}</b><span class="sub">${kira(H.I.length - z.sama)} baharu · ${kira(z.sama)} sedia ada</span></div><div><span class="sub">Aktif 90 hari</span><b>${kira(H.aktif)}</b><span class="sub">ada lawatan</span></div><div><span class="sub">Jumlah belanja</span><b>${rm(H.belanja)}</b><span class="sub">sejarah Loyverse</span></div><div><span class="sub">No. IC</span><b>${kira(z.ic)}</b><span class="sub">dikesan</span></div></div>
+        <h3 class="im-h">Semakan data</h3><div class="im-senarai">
+        ${baris('telefon', z.telX ? 'am' : 'ok', 'Telefon tidak lengkap', kira(z.telX), 'Contoh nombor yang terlalu pendek. Dikosongkan; kemas kini semasa pelanggan datang.')}
+        ${baris('orang', z.telUlang ? 'am' : 'ok', 'Telefon dikongsi', kira(z.telUlang), 'Nombor sama untuk nama berbeza (biasanya ahli keluarga). Disimpan berasingan.')}
+        ${baris('orang', 'info', 'Nama satu perkataan', kira(z.nama1), 'Contoh "Ali". Tambah nama penuh semasa jualan seterusnya.')}
+        ${z.gabungNama ? baris('tag', 'info', 'Nama dalam lajur alamat', kira(z.gabungNama), 'Contoh "Siti" + "Binti Ali". Digabungkan menjadi nama penuh.') : ''}
+        ${baris('perisai', 'info', 'No. IC dari nota/kod', kira(z.ic), 'Dipindahkan ke medan No. IC dan boleh dicari.')}
+        ${baris('kotak', z.pendua ? 'am' : 'ok', 'Rekod pendua digabungkan', kira(z.pendua), 'Nama dan telefon sama. Lawatan dan belanja dicampur.')}
+        ${baris('jam', 'info', 'Belum pernah membeli', kira(z.senyap), 'Tiada lawatan dalam Loyverse.')}
+        ${baris('amaran', 'am', 'Alahan', 'Belum disemak', 'Loyverse tiada rekod alahan. Status alahan "Belum ditanya" untuk semua.')}</div>
+        <h3 class="im-h">Pratonton (10 pertama)</h3><div class="im-jad"><table class="tx"><thead><tr><th>Nama</th><th>Telefon</th><th>No. IC</th><th class="r">Lawatan</th><th class="r">Belanja</th></tr></thead><tbody>${H.I.slice(0, 10).map(i => h`<tr><td><b>${i.nama}</b>${i.sedia ? h` <span class="tag">Sedia ada</span>` : ''}</td><td>${i.tel || h`<span class="sub">${i.telR || '-'}</span>`}</td><td class="sub">${i.ic || '-'}</td><td class="r">${i.lv.bil}</td><td class="r">${rm(i.lv.jum)}</td></tr>`)}</tbody></table></div>`;
+      const b = $('footer .btn.utama', f.closest('dialog')); b.disabled = !H.I.length; b.textContent = `Import ${kira(H.I.length - (pilihan(f).sedia === 'langkau' ? z.sama : 0))} pelanggan`; };
+    return modal({ tajuk: 'Import pelanggan dari CSV', lebar: '820px', hantar: 'Import',
+      badan: h`<label class="im-fail"><input type="file" accept=".csv,text/csv" name="fail" hidden><span class="lam">${ikon('orang')}</span><span class="grow"><b id="imN">Pilih fail CSV</b><span class="sub" id="imS">Eksport Loyverse: Back office → Customers → Export. Atau CSV dengan lajur Name, Phone, Email, Address.</span></span><span class="btn kecil">Pilih fail</span></label>
+        <div class="im-op"><label class="pe-cek"><input type="checkbox" name="gabung" checked><span><b>Gabung rekod pendua</b><span class="sub">Nama dan telefon sama</span></span></label>
+        <label class="pe-cek"><input type="checkbox" name="gabungNama" checked><span><b>Betulkan nama dalam lajur alamat</b><span class="sub">Contoh "Binti Ali"</span></span></label>
+        <label class="f">Pelanggan sedia ada (telefon sama)<select name="sedia"><option value="kemas">Kemas kini maklumat</option><option value="langkau">Langkau</option></select></label></div>
+        <div id="imA"></div><p class="sub" style="font-size:.78rem;margin-top:.6rem">Data pelanggan termasuk No. IC adalah data peribadi. Hanya Manager dan Owner boleh mengimport.</p>`,
+      sedia(f) { $('footer .btn.utama', f.closest('dialog')).disabled = true;
+        f.fail.addEventListener('change', async () => { const fl = f.fail.files[0]; if (!fl) return; $('#imN', f).textContent = fl.name;
+          try { rows = bacaCSV(await fl.text()); $('#imS', f).textContent = `${(fl.size / 1024).toFixed(0)} KB · ${kira(rows.length)} baris`; } catch (e) { rows = null; $('#imS', f).textContent = 'Fail tidak dapat dibaca: ' + e.message; } lukisA(f); });
+        f.addEventListener('change', e => { if (e.target.name !== 'fail') lukisA(f); }); },
+      async buat(f) { if (!H) throw Error('Pilih fail CSV dahulu.'); const o = { gabung: !!f.gabung, gabungNama: !!f.gabungNama, sedia: f.sedia };
+        const x = await laksanaImportPelanggan(analisisPelanggan(rows, o), o); toast(`${x.baruN} pelanggan baharu, ${x.kemasN} dikemas kini.`); lukisLaman(); return true; }
+    });
+  },
   importProduk() {
     wajib('produk'); let rows = null, nama = '', H = null;
     const pilihan = f => ({ gabung: f.gabung.checked, cadang: f.cadang.checked, stok: f.stok.checked, sedia: f.sedia.value });
