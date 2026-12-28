@@ -1649,6 +1649,7 @@ const pekCari = (p, u) => u ? pekOf(p).find(k => k.u === u) : null;
 const fB = i => i.f || 1, qB = i => i.qty * fB(i);
 const qU = i => `${i.qty} ${i.u || D.products.get(i.productId)?.unit || ''}`.trim();
 const kunciT = i => i.u ? `${i.productId}~${i.u}` : i.productId;
+const UNIT_JUAL = ['biji', 'kapsul', 'papan', 'strip', 'kotak', 'botol', 'tiub', 'sachet', 'pek', 'paket', 'bungkus', 'ampul', 'vial', 'picagari', 'pen', 'inhaler', 'tin', 'balang', 'peti', 'set', 'pasang', 'helai', 'gulung', 'keping', 'roll', 'ml', 'liter', 'gram', 'kg', 'unit'];
 function pecahPek(p, n) { const k = pekOf(p).sort((a, b) => b.f - a.f)[0]; if (!k || n < k.f) return `${n} ${p.unit}`; const a = Math.floor(n / k.f), b = n % k.f; return `${a} ${k.u}${b ? ` + ${b} ${p.unit}` : ''}`; }
 const stokTeks = p => p.servis ? 'Servis' : pecahPek(p, baki(p.id));
 function pekDariKod(q) { for (const p of semua('products')) { const k = pekOf(p).find(k => k.barcode && k.barcode === q); if (k) return { p, u: k.u }; } return null; }
@@ -4179,7 +4180,7 @@ const A = {
         <section class="pr-sek pr-penuh"><h3>Harga & stok</h3>
           <div class="pr-harga"><label class="f">Harga jual<span class="terima-kotak"><i>RM</i><input name="price" inputmode="decimal" value="${p && (p.price / 100).toFixed(2)}" required placeholder="0.00"></span></label>
           ${boleh('kos') && h`<label class="f">Kos semasa<span class="terima-kotak"><i>RM</i><input name="cost" inputmode="decimal" value="${p ? (p.cost / 100).toFixed(2) : '0.00'}" required></span></label>`}
-          <label class="f">Unit jualan<input name="unit" value="${p?.unit || 'kotak'}" required list="prUnit"><datalist id="prUnit">${['kotak', 'papan', 'botol', 'tiub', 'sachet', 'biji', 'pek', 'unit'].map(u => h`<option value="${u}">`)}</datalist></label>
+          <label class="f">Unit jualan <span class="sub">(unit asas)</span><select name="unit" required>${[...new Set([...UNIT_JUAL, p?.unit].filter(Boolean))].map(u => h`<option value="${u}" ${u === (p?.unit || 'kotak') ? SEL : ''}>${u}</option>`)}<option value="__lain">Lain-lain…</option></select><datalist id="prUnit">${UNIT_JUAL.map(u => h`<option value="${u}">`)}</datalist></label>
           <label class="f">Paras stok minimum<input name="min" inputmode="numeric" value="${p?.min ?? 5}" required></label></div>
           <div class="pk-ed"><div class="row"><b class="grow">Bungkusan lain <span class="sub">(pilihan · jual ikut kotak, botol dll.)</span></b></div><p class="sub" style="margin:.2rem 0 .5rem">Harga jual & stok di atas adalah untuk <b>unit asas</b> (unit terkecil). Contoh: unit asas papan, 1 kotak = 12 papan.</p>
             <div class="pk-baris pk-kep"><span>Nama bungkusan</span><span>Isi (unit asas)</span><span>Harga jual (RM)</span><span>Barcode bungkusan</span></div>
@@ -4211,11 +4212,13 @@ const A = {
           U.innerHTML = h`<b>${beza.length} perubahan</b>${beza.map(k => h`<div class="row"><span class="sub">${LBL[k]}</span><span><s>${tunjuk(k, asal[k])}</s> → <b>${tunjuk(k, kini[k])}</b></span></div>`)}${beza.includes('price') ? h`<p class="sub">Harga baharu digunakan untuk jualan seterusnya; resit lama tidak berubah.</p>` : ''}`;
           btnS.disabled = !beza.length; btnS.textContent = beza.length ? `Simpan ${beza.length} perubahan` : 'Tiada perubahan'; };
         f.addEventListener('click', e => { if (e.target.closest('[data-pe-batch]')) { f.closest('dialog').close(); A.batch(p.id); } });
+        f.unit.addEventListener('change', () => { if (f.unit.value !== '__lain') { f.unit.dataset.akhir = f.unit.value; return; } const u = (prompt('Nama unit baharu (contoh: kapsul lembut)') || '').trim().toLowerCase();
+          if (!u) { f.unit.value = f.unit.dataset.akhir || 'kotak'; return; } if (![...f.unit.options].some(o => o.value === u)) f.unit.querySelector('[value="__lain"]').insertAdjacentHTML('beforebegin', `<option value="${u.replace(/"/g, '')}">${u.replace(/</g, '')}</option>`); f.unit.value = u; f.unit.dataset.akhir = u; });
         f.addEventListener('input', () => { kemas(); ubah(); }); f.addEventListener('change', () => { kemas(); ubah(); }); kemas(); ubah(); f.name.focus();
       },
       async buat(f) {
-        const r = { ...(p || { id: uid(), cost: 0 }), name: f.name.trim(), strength: f.strength.trim(), barcode: f.barcode.trim(), mal: f.mal.trim(), category: f.category, ingredients: pecah(f.ingredients), allergy: pecah(f.allergy), price: sen(f.price, 'Harga jual'), unit: f.unit.trim(), min: bulat(f.min, 'Paras minimum'), lokasi: (f.lokasi || '').trim(), active: !!f.active }; delete r.cls;
-        if (boleh('kos')) r.cost = sen(f.cost, 'Kos');
+        const r = { ...(p || { id: uid(), cost: 0 }), name: f.name.trim(), strength: f.strength.trim(), barcode: f.barcode.trim(), mal: f.mal.trim(), category: f.category, ingredients: pecah(f.ingredients), allergy: pecah(f.allergy), price: sen(f.price, 'Harga jual'), unit: f.unit === '__lain' ? '' : f.unit.trim(), min: bulat(f.min, 'Paras minimum'), lokasi: (f.lokasi || '').trim(), active: !!f.active }; delete r.cls;
+        if (!r.unit) throw Error('Pilih unit jualan.'); if (boleh('kos')) r.cost = sen(f.cost, 'Kos');
         r.dos = (f.dos || '').trim(); r.amaranL = pecah(f.amaranL || ''); r.sku = (f.sku || '').trim(); r.servis = !!f.servis; r.hargaBuka = !!f.hargaBuka; r.terkawal = !!f.terkawal;
         r.pek = [0, 1, 2].map(n => ({ u: (f['pkU' + n] || '').trim(), f: f['pkF' + n], h: f['pkH' + n], barcode: (f['pkB' + n] || '').trim() })).filter(k => k.u || k.f || k.h).map(k => {
           if (!k.u) throw Error('Masukkan nama bungkusan.'); if (k.u === r.unit) throw Error(`Nama bungkusan "${k.u}" sama dengan unit asas.`);
