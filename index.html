@@ -1002,6 +1002,7 @@ body.paparan{background:#1d1b4b;color:#fff;margin:0;font-family:inherit;overflow
 .lb-kep{display:flex;gap:.6rem;align-items:center;cursor:pointer}.lb-sal{display:flex;gap:.3rem;align-items:center;font-size:.8rem;color:var(--sub,#6b6b8a)}.lb-sal input{width:3rem;font:inherit;padding:.25rem .4rem;border:1px solid var(--garis);border-radius:8px;text-align:center}
 .lb-isi{display:grid;gap:.5rem;margin-top:.6rem}.lb-cip{display:flex;flex-wrap:wrap;gap:.3rem;align-items:center}.lb-cip i{width:1px;height:18px;background:var(--garis);margin:0 .2rem}.lb-cip button,.lb-am label{border:1px solid var(--garis);background:#fff;border-radius:99px;padding:.2rem .6rem;font:inherit;font-size:.78rem;cursor:pointer}.lb-am label{display:inline-flex;gap:.3rem;align-items:center}.lb-am label:has(input:checked){background:#fff1dc;border-color:#ffc078}
 .lbl-ubat{width:72mm;padding:3mm;font:11px/1.35 system-ui,sans-serif;color:#000;border:1px dashed #999}.lbl-ubat .lb-k{text-align:center;border-bottom:1px solid #000;padding-bottom:1.5mm;margin-bottom:1.5mm}.lbl-ubat .lb-k b{display:block;font-size:13px}.lbl-ubat .lb-k span{font-size:9px}.lb-r{display:flex;justify-content:space-between;gap:2mm}.lb-n{font-weight:800;font-size:14px;margin:1.5mm 0 .5mm}.lb-n span{font-weight:500;font-size:11px}.lb-d{font-weight:700;font-size:12.5px;border:1.5px solid #000;border-radius:2mm;padding:1.5mm 2mm;margin:1.5mm 0}.lb-a{margin:0 0 1.5mm;padding-left:4mm;font-size:10px}.lb-kc{font-size:9.5px}.lb-j{text-align:center;font-weight:800;font-size:10px;border-top:1px solid #000;margin-top:1.5mm;padding-top:1mm}@media print{.lbl-ubat{border:0}}
+.eq-tag{display:inline-flex;align-items:center;gap:.3rem;border:0;cursor:pointer;font:inherit}.eq-tag svg{width:12px;height:12px;opacity:.6}.eq-tag:hover svg{opacity:1}.eq-senarai{display:grid;gap:.5rem;margin:.6rem 0}.eq-baris{display:flex;align-items:center;gap:.8rem;padding:.55rem .7rem;border:1px solid var(--garis);border-radius:12px}.eq-baris .ls-step input{width:4.5rem}.eq-neg{background:#fff8ef;border-color:#ffd8a8}.eq-baris .grow .sub{display:block}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -1134,7 +1135,7 @@ const DB = {
   /* ops: [jadual, rekod] simpan | [jadual, null, id] padam */
   commit(ops, gantiSemua = false, dariAwan = false) {
     return new Promise((ok, no) => {
-      if (!dariAwan && !gantiSemua) imbangNeg(ops);
+      if (!dariAwan && !gantiSemua && !ops.tanpaImbang) imbangNeg(ops);
       const tx = this.db.transaction(JADUAL, 'readwrite');
       if (gantiSemua) JADUAL.forEach(t => tx.objectStore(t).clear());
       for (const [t, rec, id] of ops) rec ? tx.objectStore(t).put(rec) : tx.objectStore(t).delete(id);
@@ -2678,9 +2679,9 @@ const PAPAR = {
         <td><div class="row" style="flex-wrap:nowrap"><span class="lam kecil" style="background:${w[0]};color:${w[1]}">${ikon('kotak')}</span><div><b>${p.name}</b> <span class="sub">${p.strength}</span> ${tagKelas(p)} ${!p.active && h`<span class="tag ba">Tidak aktif</span>`}<div class="sub">${p.ingredients.join(', ') || '-'}</div></div></div></td>
         <td class="sub" style="font-variant-numeric:tabular-nums">${p.barcode || '-'}</td><td><span class="tag" style="background:${w[0]};color:${w[1]}">${p.category}</span></td>
         <td>${p.lokasi ? h`<span class="lok">${ikon('kotak')}${p.lokasi}</span>` : h`<span class="sub">Belum ditetapkan</span>`}</td>
-        <td class="r"><span class="tag ${p.servis ? '' : !n ? 'ba' : n <= p.min ? 'am' : 'ok'}">${stokTeks(p)}</span></td>
+        <td class="r">${!p.servis && boleh('urusstok') ? h`<button class="tag eq-tag ${!n && !bakiNeg(p.id) ? 'ba' : bakiNeg(p.id) ? 'ba' : n <= p.min ? 'am' : 'ok'}" data-a="editQty" data-id="${p.id}" title="Edit kuantiti">${bakiNeg(p.id) && !n ? `${bakiNeg(p.id)} ${p.unit}` : stokTeks(p)}${ikon('pensel')}</button>` : h`<span class="tag ${p.servis ? '' : !n ? 'ba' : n <= p.min ? 'am' : 'ok'}">${stokTeks(p)}</span>`}</td>
         ${kos && h`<td class="r sub">${rm(p.cost)}</td><td class="r">${p.price ? ((p.price - p.cost) / p.price * 100).toFixed(0) + '%' : '-'}</td>`}
-        <td class="r"><b>${rm(p.price)}</b></td><td class="akt"><button class="btn kecil" data-a="borangProduk" data-id="${p.id}">Edit</button></td></tr>`; })}</tbody></table>` : h`<div class="kosong">Tiada produk ditemui.</div>`}
+        <td class="r"><b>${rm(p.price)}</b></td><td class="akt">${!p.servis && boleh('urusstok') ? h`<button class="btn kecil" data-a="editQty" data-id="${p.id}">Kuantiti</button> ` : ''}<button class="btn kecil" data-a="borangProduk" data-id="${p.id}">Edit</button></td></tr>`; })}</tbody></table>` : h`<div class="kosong">Tiada produk ditemui.</div>`}
       ${lagiBaris(a.length)}</section>`;
   },
   belian() {
@@ -4232,6 +4233,31 @@ const A = {
       }
     });
     if (ok) { toast('Produk disimpan.'); lukis(); }
+  },
+  async editQty(id) {
+    wajib('urusstok'); const p = D.products.get(id), bs = semua('batches').filter(b => b.productId === id && (b.qty !== 0 || b.neg)).sort((a, z) => (a.neg - z.neg) || String(a.expiry).localeCompare(String(z.expiry)));
+    if (!bs.length) { if (await sahkan('Belum ada batch', `${p.name} belum ada batch. Terima stok dahulu untuk merekod no. batch dan tarikh luput.`, 'Terima stok')) A.terima(id); return; }
+    const SEBAB = ['Kiraan stok', 'Rosak', 'Hilang', 'Salah terima', 'Sampel / pameran'], jum = () => jumlah(bs, b => b.qty);
+    const ok = await modal({ tajuk: 'Edit kuantiti', hantar: 'Simpan',
+      badan: h`<div class="sb-kepala ls-kepala"><div class="grow"><b>${p.name}</b><span class="sub">${p.strength}${p.lokasi ? ` · ${p.lokasi}` : ''}</span></div><div class="sb-angka"><div><span class="sub">Jumlah sistem</span><b>${pecahPek(p, jum())}</b></div><div><span class="sub">Baharu</span><b id="eqB">${pecahPek(p, jum())}</b></div></div></div>
+        <div class="eq-senarai">${bs.map((b, n) => h`<div class="eq-baris ${b.neg ? 'eq-neg' : ''}"><div class="grow"><b>${b.neg ? 'Belum direkod' : 'Batch ' + b.no}</b><span class="sub">${b.neg ? 'Unit dijual tanpa stok sistem' : `Luput ${tunjukTkh(b.expiry)}`} · sistem ${b.qty} ${p.unit}</span></div>
+          <div class="ls-step"><button type="button" class="btn" data-d="-1" data-n="${n}" aria-label="Kurang">−</button><input name="q${n}" inputmode="numeric" value="${b.qty}" aria-label="Kuantiti ${b.neg ? 'belum direkod' : 'batch ' + b.no}"><button type="button" class="btn" data-d="1" data-n="${n}" aria-label="Tambah">+</button></div></div>`)}</div>
+        <div><b>Sebab</b><div class="rf-cip">${SEBAB.map(x => h`<button type="button" class="btn kecil" data-sebab="${x}">${x}</button>`)}</div><input name="sebab" value="Kiraan stok" required aria-label="Sebab pelarasan"></div>
+        <p class="sub">Untuk stok baharu dengan batch lain, guna <b>Terima stok</b>. Untuk stok luput atau rosak, guna <b>Lupus</b> dalam Batch & Expiry.</p>`,
+      sedia(f, d) { const btn = $('footer .btn.utama', d);
+        const kemas = () => { const q = bs.map((b, n) => Number(f['q' + n].value)), sah = q.every((x, n) => Number.isInteger(x) && (x >= 0 || bs[n].neg && x <= 0)), beza = q.reduce((a, x, n) => a + (x - bs[n].qty), 0), ubah = q.some((x, n) => x !== bs[n].qty);
+          $('#eqB', f).textContent = sah ? pecahPek(p, jum() + beza) : '-'; $('#eqB', f).style.color = !ubah ? '' : beza > 0 ? '#2f6a12' : 'var(--bahaya)';
+          btn.disabled = !sah || !ubah || !f.sebab.value.trim(); btn.textContent = !sah ? 'Kuantiti tidak sah' : !ubah ? 'Tiada perubahan' : `Simpan (${beza > 0 ? '+' : ''}${beza} ${p.unit})`;
+          f.querySelectorAll('[data-sebab]').forEach(x => x.classList.toggle('pilih', x.dataset.sebab === f.sebab.value)); };
+        f.addEventListener('click', e => { const t = e.target.closest('[data-d],[data-sebab]'); if (!t) return; if (t.dataset.sebab) f.sebab.value = t.dataset.sebab; else { const i = f['q' + t.dataset.n], b = bs[t.dataset.n]; i.value = Math.min(b.neg ? 0 : Infinity, Math.max(b.neg ? -9999 : 0, (Number(i.value) || 0) + +t.dataset.d)); } kemas(); });
+        f.addEventListener('input', kemas); kemas(); f.q0.select(); },
+      async buat(f) { const ops = [], log = [], sebab = f.sebab.trim(); if (!sebab) throw Error('Pilih sebab.');
+        bs.forEach((b0, n) => { const q = Number(f['q' + n]); if (!Number.isInteger(q) || (q < 0 && !b0.neg) || (b0.neg && q > 0)) throw Error('Kuantiti tidak sah.'); const bz = q - b0.qty; if (!bz) return;
+          const b = { ...salin(D.batches.get(b0.id)), qty: q }; ops.push(['batches', b], gerak(b, bz, 'Pelarasan', sebab)); log.push(`${b0.neg ? 'belum direkod' : b0.no} ${b0.qty}→${q}`); });
+        if (!ops.length) throw Error('Tiada perubahan.');
+        /* pelarasan tidak dibalance ke stok negatif: kuantiti yang dimasukkan dianggap kiraan sebenar setiap batch */
+        ops.push(audit('Edit kuantiti', `${p.name} ${p.strength}: ${log.join(', ')}. ${sebab}`)); ops.tanpaImbang = true; await DB.commit(ops); return true; } });
+    if (ok) { toast('Kuantiti dikemas kini.'); lukis(); }
   },
   async terima(id) {
     wajib('urusstok'); const p = D.products.get(id);
