@@ -1063,6 +1063,7 @@ body.paparan{font-size:min(1.5625vw,2.667vh)}html:has(body.paparan){font-size:mi
 .rc-p{border-bottom:1px solid var(--garis)}.rc-ph{display:flex;gap:1rem;align-items:center;flex-wrap:wrap;padding:.9rem 1.2rem;background:#f8f7fd}.rc-p .tx{margin:0}
 .rc4{font-size:10.5px}.rc4-k{display:flex;justify-content:space-between;border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:8px}.rc4-p{margin-bottom:12px;break-inside:avoid}.rc4-ph{display:flex;gap:14px;flex-wrap:wrap;background:#eee;padding:4px 6px;border:1px solid #999;border-bottom:0}
 .rc4 table{width:100%;border-collapse:collapse}.rc4 th,.rc4 td{border:1px solid #999;padding:3px 4px;text-align:left;vertical-align:top}.rc4 th{background:#f4f4f4;font-size:9.5px}.rc4 .r{text-align:right}.rc4 tfoot td{font-weight:700;background:#fafafa}.rc4-ttd{display:flex;justify-content:space-between;margin-top:24px}
+.rs-salin{text-align:center;font-weight:800;letter-spacing:2px;border:1.5px solid #000;margin:2px 25%;padding:1px 0}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -1300,9 +1301,14 @@ function teksTerma(baris) { return baris.join('\n'); }
 function lajur(W) { const pad = (a, b) => { a = asc(a); b = asc(b); const ruang = W - b.length - 1; if (a.length > ruang) { const out = []; let t = a; while (t.length > W) { out.push(t.slice(0, W)); t = t.slice(W); } return [...out, t.padEnd(W - b.length) + b].join('\n').replace(/^\n/, ''); } return a.padEnd(W - b.length) + b; };
   const balut = t => { t = asc(t); const o = []; for (const p of t.split('\n')) { let x = p; while (x.length > W) { let k = x.lastIndexOf(' ', W); if (k < W * .5) k = W; o.push(x.slice(0, k)); x = x.slice(k).trimStart(); } o.push(x); } return o.join('\n'); };
   return { pad, balut, garis: (c = '-') => c.repeat(W) }; }
-function escResit(s) {
+/* Maklumat syarikat & kaki resit (Enterprise / Sdn Bhd) */
+const POLISI0 = 'Barang yang telah dijual tidak boleh ditukar atau dipulangkan kecuali rosak. Ubat tidak boleh dipulangkan.';
+function infoResit(t = tetapan()) { const nd = (t.namaDaftar || '').trim(), beza = nd && nd.toLowerCase() !== (t.nama || '').trim().toLowerCase();
+  return { milik: beza ? `Milik ${nd}` : '', daftar: t.ssm ? `No. Pendaftaran: ${t.ssm}` : '', tin: t.tin ? `TIN: ${t.tin}` : '', lesen: t.lesenF || '',
+    polisi: (t.polisi ?? POLISI0).trim(), einv: t.einv ? (t.einvTeks || 'Untuk e-invois, hubungi kami dalam tempoh 7 hari dengan resit ini.').trim() : '' }; }
+function escResit(s, salinan) {
   const P = PERANTI.get(), W = P.lebar, t = tetapan(), L = lajur(W), b = [], kasar = jumlah(s.items, i => i.price * i.qty), dsk = kasar - jumlah(s.items, kiraBaris) + (s.discount || 0) - (s.mata?.nilai || 0), bt = s.refunds?.some(r => r.void);
-  b.push(EP.init + EP.tengah + EP.tebal + EP.tinggi + L.balut(t.nama) + EP.normal + EP.biasa, L.balut(t.alamat || ''), asc(`Tel ${t.telefon || ''}${t.ssm ? ' - ' + t.ssm : ''}`), '', EP.tebal + (bt ? '*** DIBATALKAN ***' : 'RESIT JUALAN') + EP.biasa, EP.kiri + L.garis());
+  const I = infoResit(t); b.push(EP.init + EP.tengah + EP.tebal + EP.tinggi + L.balut(t.nama) + EP.normal + EP.biasa, ...[I.milik, I.daftar].filter(Boolean).map(L.balut), L.balut(t.alamat || ''), asc(`Tel ${t.telefon || ''}`), ...[I.tin, I.lesen].filter(Boolean).map(L.balut), '', EP.tebal + (bt ? '*** DIBATALKAN ***' : 'RESIT JUALAN') + EP.biasa, ...(salinan ? ['*** SALINAN ***'] : []), EP.kiri + L.garis());
   b.push(L.pad('No. resit', s.no), L.pad('Tarikh', `${tunjukTkh(tkh(s.at))} ${new Date(s.at).toTimeString().slice(0, 5)}`), L.pad('Juruwang', s.user), ...(s.customer ? [L.pad('Pelanggan', s.customer)] : []), L.garis());
   for (const i of s.items) { b.push(L.balut(`${i.name} ${i.strength || ''}`.trim()), L.pad(`  ${qU(i)} x ${rmT(i.price)}`, rmT(i.price * i.qty))); if (kiraBaris(i) < i.price * i.qty) b.push(L.pad('  Diskaun', rmT(-(i.price * i.qty - kiraBaris(i))))); }
   b.push(L.garis(), L.pad(`${s.items.length} item - ${jumlah(s.items, i => i.qty)} unit`, ''), L.pad('Subtotal', rmT(kasar)));
@@ -1310,7 +1316,7 @@ function escResit(s) {
   b.push(EP.tebal + EP.tinggi + L.pad('JUMLAH', rmT(s.total)) + EP.normal + EP.biasa, L.pad(KAEDAH[s.method], rmT(s.received ?? s.total)), ...(s.ref ? [L.pad('Rujukan', s.ref)] : []), ...(s.method === 'tunai' ? [L.pad('Baki', rmT(s.change || 0))] : []));
   if (s.refunds?.length) { b.push(L.garis()); for (const r of s.refunds) b.push(L.pad(`${r.void ? 'Dibatalkan' : 'Refund'} ${tunjukTkh(tkh(r.at))}`, rmT(-r.amount))); b.push(L.pad('Bersih', rmT(s.total - jumlah(s.refunds, r => r.amount)))); }
   if (s.mata) b.push(L.garis(), L.pad(`Ahli ${s.mata.tahap}`, ''), ...(s.mata.dapat ? [L.pad('Mata diperoleh', '+' + s.mata.dapat)] : []), ...(s.mata.tebus ? [L.pad('Mata ditebus', '-' + s.mata.tebus)] : []), EP.tebal + L.pad('Baki mata', `${s.mata.baki} (${rmT(mataRM(s.mata.baki))})`) + EP.biasa);
-  b.push(L.garis(), EP.tengah + L.balut(t.kaki || 'Terima kasih'), `*${s.no}*`, EP.kiri);
+  b.push(L.garis(), EP.tengah + L.balut(t.kaki || 'Terima kasih'), ...[I.polisi, I.einv].filter(Boolean).map(L.balut), `*${s.no}*`, EP.kiri);
   return b.join('\n') + EP.potong;
 }
 function escRefund(s, x) { const P = PERANTI.get(), L = lajur(P.lebar), t = tetapan(), k = s.refunds.findIndex(y => y.id === x.id);
@@ -3049,9 +3055,14 @@ const PAPAR = {
     const tajuk = (ik, bg, wr, n, sub) => h`<div class="row" style="flex-wrap:nowrap;margin-bottom:.3rem"><span class="lam" style="display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:${bg};color:${wr}">${ikon(ik)}</span><div><h2>${n}</h2><p class="sub">${sub}</p></div></div>`;
     return h`${kepala(LAMAN[B][1])}
       <div class="${B === 'tetapan' ? 'tetap' : 'tetap-satu'}">${B !== 'tetapan' ? '' : h`<form class="panel" id="ftetapan" style="display:grid;gap:.9rem;margin:0">${tajuk('gear', '#eeecff', '#6c5ce7', 'Kedai dan resit', 'Maklumat ini dicetak pada setiap resit.')}
-        <label class="f">Nama farmasi<input name="nama" value="${t.nama}" required></label><label class="f">Alamat<textarea name="alamat" rows="2">${t.alamat}</textarea></label>
-        <div class="duo"><label class="f">Telefon<input name="telefon" value="${t.telefon}"></label><label class="f">No. pendaftaran perniagaan<input name="ssm" value="${t.ssm}"></label></div>
+        <div class="duo"><label class="f">Nama kedai (nama dagang)<input name="nama" value="${t.nama}" required></label><label class="f">Nama perniagaan berdaftar (SSM) <span class="sub">jika berbeza</span><input name="namaDaftar" value="${t.namaDaftar}" placeholder="Seperti dalam sijil SSM"></label></div>
+        <label class="f">Alamat<textarea name="alamat" rows="2">${t.alamat}</textarea></label>
+        <div class="duo"><label class="f">Telefon<input name="telefon" value="${t.telefon}"></label><label class="f">No. pendaftaran SSM<input name="ssm" value="${t.ssm}" placeholder="Contoh: 202403123456 (JM0912345-X)"></label></div>
+        <div class="duo"><label class="f">TIN LHDN <span class="sub">(pilihan, untuk e-invois)</span><input name="tin" value="${t.tin}" placeholder="Contoh: IG12345678901"></label><label class="f">Ahli farmasi / No. lesen <span class="sub">(pilihan)</span><input name="lesenF" value="${t.lesenF}" placeholder="Contoh: Ahli farmasi: Nama · No. Pend. 1234"></label></div>
         <label class="f">Nota kaki resit<input name="kaki" value="${t.kaki}"></label>
+        <label class="f">Polisi pulangan <span class="sub">(dicetak di kaki resit; kosongkan untuk tidak papar)</span><textarea name="polisi" rows="2">${t.polisi ?? POLISI0}</textarea></label>
+        <div class="duo" style="align-items:end"><label class="pe-cek"><input type="checkbox" name="einv" ${t.einv ? new Raw('checked') : ''}><span><b>Papar nota e-invois</b><span class="sub">Pelanggan boleh meminta e-invois LHDN</span></span></label><label class="f">Teks nota e-invois<input name="einvTeks" value="${t.einvTeks || 'Untuk e-invois, hubungi kami dalam tempoh 7 hari dengan resit ini.'}"></label></div>
+        <p class="sub" style="margin:-.3rem 0 0">Perniagaan tidak berdaftar SST: resit tidak memaparkan cukai. Semak keperluan terkini dengan SSM, KPDN dan LHDN.</p>
         <label class="f">Maklumat bank (untuk invois)<textarea name="bank" rows="2" placeholder="Contoh: Maybank 5123 4567 8901 · Farmasi Contoh Sdn Bhd">${t.bank}</textarea></label>
         <div class="duo"><label class="f">Terma sebut harga<textarea name="termaQ" rows="2" placeholder="Harga sah dalam tempoh yang dinyatakan.">${t.termaQ}</textarea></label><label class="f">Terma invois<textarea name="termaInv" rows="2" placeholder="Bayaran dalam tempoh yang dinyatakan.">${t.termaInv}</textarea></label></div>
         <hr style="border:0;border-top:1px solid var(--garis);margin:.3rem 0">${tajuk('perisai', '#fff1dc', '#d9822b', 'Kawalan', 'Had yang memerlukan kelulusan dan amaran.')}
@@ -3222,11 +3233,11 @@ async function bayar() {
     $('#cari')?.focus();
   } catch (e) { toast(e.message, true); } finally { membayar = false; }
 }
-function resit(s) {
-  const t = tetapan(), kasar = jumlah(s.items, i => i.price * i.qty), dskB = jumlah(s.items, i => i.price * i.qty - kiraBaris(i)), jimat = dskB + (s.discount || 0), unit = jumlah(s.items, i => i.qty), bt = s.refunds.some(r => r.void);
+function resit(s, salinan) {
+  const t = tetapan(), I = infoResit(t), kasar = jumlah(s.items, i => i.price * i.qty), dskB = jumlah(s.items, i => i.price * i.qty - kiraBaris(i)), jimat = dskB + (s.discount || 0), unit = jumlah(s.items, i => i.qty), bt = s.refunds.some(r => r.void);
   const l = (a, b, k = '') => h`<div class="l ${k}"><span>${a}</span><span>${b}</span></div>`;
-  return h`<div class="resit rs">${bt ? h`<div class="rs-batal">DIBATALKAN</div>` : ''}<div class="t"><b class="rs-nama">${t.nama}</b><div class="rs-kecil">${t.alamat}</div><div class="rs-kecil">Tel ${t.telefon}${t.ssm ? h` · ${t.ssm}` : ''}</div></div>
-    <div class="rs-tajuk">RESIT JUALAN</div>
+  return h`<div class="resit rs">${bt ? h`<div class="rs-batal">DIBATALKAN</div>` : ''}<div class="t"><b class="rs-nama">${t.nama}</b>${[I.milik, I.daftar].filter(Boolean).map(x => h`<div class="rs-kecil">${x}</div>`)}<div class="rs-kecil">${t.alamat}</div><div class="rs-kecil">Tel ${t.telefon}</div>${[I.tin, I.lesen].filter(Boolean).map(x => h`<div class="rs-kecil">${x}</div>`)}</div>
+    <div class="rs-tajuk">RESIT JUALAN</div>${salinan ? h`<div class="rs-salin">SALINAN</div>` : ''}
     ${l('No. resit', h`<b>${s.no}</b>`)}${l('Tarikh', `${tunjukTkh(tkh(s.at))} ${new Date(s.at).toTimeString().slice(0, 5)}`)}${l('Juruwang', s.user)}${s.customer ? l('Pelanggan', s.customer) : ''}
     <div class="rs-garis"></div><div class="l rs-th"><span>Item</span><span>Jumlah</span></div>
     ${s.items.map(i => h`<div class="rs-item"><div><b>${i.name}</b> ${i.strength}</div><div class="l"><span>${qU(i)} x ${rm(i.price)}</span><span>${rm(i.price * i.qty)}</span></div>${kiraBaris(i) < i.price * i.qty ? h`<div class="l rs-kecil"><span>  Diskaun</span><span>-${rm(i.price * i.qty - kiraBaris(i))}</span></div>` : ''}</div>`)}
@@ -3236,13 +3247,13 @@ function resit(s) {
     ${s.refunds.length ? h`<div class="rs-garis"></div>${s.refunds.map(r => l(`${r.void ? 'Dibatalkan' : 'Refund'} ${tunjukTkh(tkh(r.at))}`, '-' + rm(r.amount)))}${l('Bersih', rm(s.total - jumlah(s.refunds, r => r.amount)), 'b')}` : ''}
     ${jimat ? h`<div class="rs-jimat">Anda jimat ${rm(jimat)}</div>` : ''}
     ${s.mata ? h`<div class="rs-mata"><div class="l"><span>Ahli ${s.mata.tahap}</span><span>${s.customer}</span></div>${s.mata.dapat ? h`<div class="l"><span>Mata diperoleh</span><span>+${s.mata.dapat}</span></div>` : ''}${s.mata.tebus ? h`<div class="l"><span>Mata ditebus</span><span>-${s.mata.tebus}</span></div>` : ''}<div class="l rs-mb"><span>Baki mata</span><span>${s.mata.baki} (${rm(mataRM(s.mata.baki))})</span></div></div>` : ''}
-    <div class="rs-garis"></div><div class="t rs-kaki">${t.kaki}</div>${/simpan resit/i.test(t.kaki || '') ? '' : h`<div class="t rs-kecil">Simpan resit ini untuk sebarang pertanyaan.</div>`}<div class="t rs-kod">*${s.no}*</div></div>`;
+    <div class="rs-garis"></div><div class="t rs-kaki">${t.kaki}</div>${I.polisi ? h`<div class="t rs-kecil">${I.polisi}</div>` : ''}${I.einv ? h`<div class="t rs-kecil">${I.einv}</div>` : ''}${/simpan resit/i.test(t.kaki || '') ? '' : h`<div class="t rs-kecil">Simpan resit ini untuk sebarang pertanyaan.</div>`}<div class="t rs-kod">*${s.no}*</div></div>`;
 }
 function resitRefund(s, x) {
   const t = tetapan(), l = (a, b, c = '') => h`<div class="l ${c}"><span>${a}</span><span>${b}</span></div>`, k = s.refunds.findIndex(y => y.id === x.id), lain = jumlah(s.refunds.filter(y => y.id !== x.id && y.at <= x.at), y => y.amount);
   const baris = (x.lines || []).map(ln => ({ i: s.items[ln.idx], q: ln.qty })).filter(y => y.i), no = `${s.no}-R${k + 1}`;
   if (x.void) { const nv = `${s.no}-V`, mnt = Math.round((x.at - s.at) / 60000);
-    return h`<div class="resit rq rs"><div class="t"><b class="rs-nama">${t.nama}</b><div class="rs-kecil">${t.alamat}</div><div class="rs-kecil">Tel ${t.telefon}${t.ssm ? ` · ${t.ssm}` : ''}</div></div>
+    return h`<div class="resit rq rs"><div class="t"><b class="rs-nama">${t.nama}</b><div class="rs-kecil">${t.alamat}</div><div class="rs-kecil">Tel ${t.telefon}${t.ssm ? ` · No. Pendaftaran: ${t.ssm}` : ''}</div></div>
     <div class="rs-void">PEMBATALAN JUALAN<span>Resit ${s.no} tidak lagi sah</span></div>
     ${l('No. pembatalan', h`<b>${nv}</b>`)}${l('Dibatalkan', `${tunjukTkh(tkh(x.at))} ${new Date(x.at).toTimeString().slice(0, 5)}`)}
     <div class="rs-garis"></div><div class="rs-th">Jualan asal</div>${l('No. resit', h`<b>${s.no}</b>`)}${l('Tarikh', `${tunjukTkh(tkh(s.at))} ${new Date(s.at).toTimeString().slice(0, 5)}`)}${l('Juruwang', s.user)}${s.customer ? l('Pelanggan', s.customer) : ''}${l('Selang masa', mnt < 60 ? `${mnt} min` : mnt < 1440 ? `${Math.floor(mnt / 60)}j ${mnt % 60}m` : `${Math.floor(mnt / 1440)} hari`)}
@@ -3255,7 +3266,7 @@ function resitRefund(s, x) {
     ${l('Diproses oleh', x.by)}${l('Diluluskan oleh', h`<b>${x.approvedBy || '-'}</b>`)}
     <div class="rq-ttd"><div><span></span>Staf</div><div><span></span>Pelulus</div></div>
     <div class="rs-garis"></div><div class="t rs-kecil">Dokumen dalaman. Kepilkan bersama resit asal ${s.no} untuk audit.</div><div class="t rs-kod">*${nv}*</div></div>`; }
-  return h`<div class="resit rq rs"><div class="t"><b class="rs-nama">${t.nama}</b><div class="rs-kecil">${t.alamat}</div><div class="rs-kecil">Tel ${t.telefon}${t.ssm ? ` · ${t.ssm}` : ''}</div></div>
+  return h`<div class="resit rq rs"><div class="t"><b class="rs-nama">${t.nama}</b><div class="rs-kecil">${t.alamat}</div><div class="rs-kecil">Tel ${t.telefon}${t.ssm ? ` · No. Pendaftaran: ${t.ssm}` : ''}</div></div>
     <div class="rs-tajuk">${x.void ? 'PEMBATALAN JUALAN' : 'RESIT REFUND'}</div>
     ${l('No.', h`<b>${no}</b>`)}${l('Tarikh', `${tunjukTkh(tkh(x.at))} ${new Date(x.at).toTimeString().slice(0, 5)}`)}${l('Resit asal', h`<b>${s.no}</b>`)}${l('Tarikh jualan', tunjukTkh(tkh(s.at)))}${s.customer ? l('Pelanggan', s.customer) : ''}
     <div class="rs-garis"></div><div class="l rs-th"><span>Item dipulangkan</span><span>Amaun</span></div>
@@ -3316,7 +3327,9 @@ async function labelUbat(s0) {
   if (guna_rawbt()) hantarRawBT(escLabel(s3, ok.pil, ok.pesakit)); else { $('#cetak').innerHTML = htmlLabel(s3, ok.pil, ok.pesakit); window.print(); }
   toast(`${jumlah(ok.pil, x => x.salinan)} label dihantar ke pencetak.`);
 }
-function cetak(s, laci = false) { if (guna_rawbt()) return hantarRawBT((laci ? EP.init + EP.laci : '') + escResit(s)); $('#cetak').innerHTML = resit(s); window.print(); }
+function cetak(s, laci = false) { const s0 = D.sales.get(s.id) || s, salinan = (s0.cetakN || 0) > 0;
+  if (D.sales.get(s.id)) DB.commit([['sales', { ...s0, cetakN: (s0.cetakN || 0) + 1 }], ...(salinan ? [audit('Cetak salinan resit', s0.no)] : [])]).catch(() => {});
+  if (guna_rawbt()) return hantarRawBT((laci ? EP.init + EP.laci : '') + escResit(s0, salinan)); $('#cetak').innerHTML = resit(s0, salinan); window.print(); }
 function jualanBerjaya(s) {
   const c = D.customers.get(s.customerId), tel = (c?.phone || '').replace(/\D/g, '').replace(/^0/, '60');
   const teks = `${tetapan().nama}\nResit ${s.no}, ${tunjukMasa(s.at)}\n` + s.items.map(i => `${i.name} x${qU(i)}  ${rm(i.price * i.qty)}`).join('\n') + `\nJumlah ${rm(s.total)} (${KAEDAH[s.method]})\nTerima kasih.`;
@@ -5218,7 +5231,7 @@ $('#root').addEventListener('submit', async e => {
   if (e.target.id !== 'ftetapan') return; e.preventDefault();
   try {
     wajib('tetapan'); const f = Object.fromEntries(new FormData(e.target)); if (!f.nama.trim()) throw Error('Masukkan nama farmasi.');
-    f.marginMin = bulat(f.marginMin, 'Margin minimum'); f.marginSasar = bulat(f.marginSasar, 'Margin sasaran'); f.negOn = !!f.negOn; f.negHad = bulat(f.negHad, 'Had stok negatif'); f.hadDiskaun = bulat(f.hadDiskaun, 'Had diskaun'); f.luputHari = bulat(f.luputHari, 'Amaran luput', 1); if (f.hadDiskaun > 100) throw Error('Had diskaun tidak boleh melebihi 100%.');
+    f.einv = !!f.einv; f.marginMin = bulat(f.marginMin, 'Margin minimum'); f.marginSasar = bulat(f.marginSasar, 'Margin sasaran'); f.negOn = !!f.negOn; f.negHad = bulat(f.negHad, 'Had stok negatif'); f.hadDiskaun = bulat(f.hadDiskaun, 'Had diskaun'); f.luputHari = bulat(f.luputHari, 'Amaran luput', 1); if (f.hadDiskaun > 100) throw Error('Had diskaun tidak boleh melebihi 100%.');
     await DB.commit([['settings', { ...tetapan(), ...f }], audit('Tukar tetapan', `Had diskaun ${f.hadDiskaun}%, amaran luput ${f.luputHari} hari`)]); toast('Tetapan disimpan.'); lukis();
   } catch (x) { toast(x.message, true); }
 });
@@ -5300,7 +5313,7 @@ function dokHtml(d) {
 function htmlBayarInv(x, p) {
   const t = tetapan(), ps = x.payments || [], k = ps.findIndex(y => y.id === p.id), sblm = jumlah(ps.slice(0, k < 0 ? ps.length : k), y => y.amount), lepas = Math.max(0, x.total - sblm - p.amount);
   const l = (a, b, c = '') => h`<div class="l ${c}"><span>${a}</span><span>${b}</span></div>`, c = x.cust || {};
-  return h`<div class="resit rq rs"><div class="t"><b class="rs-nama">${t.nama}</b><div class="rs-kecil">${t.alamat}</div><div class="rs-kecil">Tel ${t.telefon}${t.ssm ? ` · ${t.ssm}` : ''}</div></div>
+  return h`<div class="resit rq rs"><div class="t"><b class="rs-nama">${t.nama}</b><div class="rs-kecil">${t.alamat}</div><div class="rs-kecil">Tel ${t.telefon}${t.ssm ? ` · No. Pendaftaran: ${t.ssm}` : ''}</div></div>
     <div class="rs-tajuk">RESIT BAYARAN</div>
     ${l('No. resit', h`<b>${x.no}-${k + 1}</b>`)}${l('Tarikh', `${tunjukTkh(tkh(p.at))} ${new Date(p.at).toTimeString().slice(0, 5)}`)}${l('Diterima oleh', p.by)}
     <div class="rs-garis"></div><div class="rs-th">Diterima daripada</div><div><b>${c.company || c.name || '-'}</b></div>${c.company && c.name ? h`<div class="rs-kecil">u.p. ${c.name}</div>` : ''}${c.phone ? h`<div class="rs-kecil">Tel ${c.phone}</div>` : ''}
