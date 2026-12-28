@@ -35,7 +35,7 @@ jobs:
         env:
           KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
         run: |
-          if [ -n "$BERTANDA" ]; then gradle assembleRelease --no-daemon; else gradle assembleDebug --no-daemon; fi
+          if [ -n "$BERTANDA" ]; then gradle assembleRelease --no-daemon; else gradle assembleDebug assembleRelease --no-daemon; fi
           mkdir -p ../keluaran
           if [ -n "$BERTANDA" ]; then cp app/build/outputs/apk/release/app-release.apk ../keluaran/eczanePOS-v1.1.${GITHUB_RUN_NUMBER}.apk
           else cp app/build/outputs/apk/debug/app-debug.apk ../keluaran/eczanePOS-debug.apk; fi
