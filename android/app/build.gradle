@@ -6,10 +6,30 @@ android {
         applicationId 'com.eczane.pos'
         minSdk 24          // Android 7.0 (Sunmi T2 = Android 7.1)
         targetSdk 34
-        versionCode 1
-        versionName '1.0'
+        versionCode (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger()
+        versionName '1.1'
         // Alamat sistem; boleh ditukar dalam aplikasi (tekan lama logo di skrin pelanggan tidak perlu)
         buildConfigField 'String', 'URL_LALAI', '"https://eczanestudio.github.io/eczanePOS/"'
+    }
+    signingConfigs {
+        release {
+            // Kunci dari GitHub Secrets (KEYSTORE_B64 + KEYSTORE_PASS); tidak pernah disimpan dalam repo
+            def ks = System.getenv('KEYSTORE_FILE')
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv('KEYSTORE_PASS')
+                keyAlias 'eczanepos'
+                keyPassword System.getenv('KEYSTORE_PASS')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (System.getenv('KEYSTORE_FILE')) signingConfig signingConfigs.release
+        }
     }
     buildFeatures { buildConfig true }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }

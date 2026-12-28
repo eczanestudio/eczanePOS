@@ -3,6 +3,13 @@ on:
   push:
     paths: ['android/**', '.github/workflows/android.yml']
   workflow_dispatch:
+    inputs:
+      terbit:
+        description: 'Terbitkan sebagai GitHub Release (muat turun mudah)'
+        type: boolean
+        default: true
+permissions:
+  contents: write
 jobs:
   bina:
     runs-on: ubuntu-latest
@@ -12,10 +19,36 @@ jobs:
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.7' }
+      - name: Sediakan kunci tandatangan
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/eczanepos.jks"
+            echo "KEYSTORE_FILE=$RUNNER_TEMP/eczanepos.jks" >> "$GITHUB_ENV"
+            echo "BERTANDA=1" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Secret KEYSTORE_B64 belum ditetapkan. APK release tidak ditandatangani; hanya APK debug dihasilkan."
+          fi
       - name: Bina APK
         working-directory: android
-        run: gradle assembleDebug --no-daemon
+        env:
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+        run: |
+          if [ -n "$BERTANDA" ]; then gradle assembleRelease --no-daemon; else gradle assembleDebug --no-daemon; fi
+          mkdir -p ../keluaran
+          if [ -n "$BERTANDA" ]; then cp app/build/outputs/apk/release/app-release.apk ../keluaran/eczanePOS-v1.1.${GITHUB_RUN_NUMBER}.apk
+          else cp app/build/outputs/apk/debug/app-debug.apk ../keluaran/eczanePOS-debug.apk; fi
+          rm -f "$RUNNER_TEMP/eczanepos.jks"
       - uses: actions/upload-artifact@v4
         with:
           name: eczanePOS-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: keluaran/*.apk
+      - name: Terbit GitHub Release
+        if: env.BERTANDA == '1' && github.event_name == 'workflow_dispatch' && inputs.terbit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "apk-v1.1.${GITHUB_RUN_NUMBER}" keluaran/*.apk --target "$GITHUB_SHA" \
+            --title "eczanePOS Android v1.1.${GITHUB_RUN_NUMBER}" \
+            --notes "Aplikasi eczanePOS untuk Sunmi T2: POS skrin penuh, skrin pelanggan pada skrin kedua, cetak resit dan laci melalui RawBT. Pasang fail .apk di bawah."

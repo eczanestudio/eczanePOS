@@ -73,7 +73,7 @@ public class MainActivity extends Activity {
         s.setLoadWithOverviewMode(true);
         s.setUseWideViewPort(true);
         s.setTextZoom(100);
-        s.setUserAgentString(s.getUserAgentString() + " EczanePOS-Android/1.0" + (paparan ? " Paparan" : ""));
+        s.setUserAgentString(s.getUserAgentString() + " EczanePOS-Android/" + BuildConfig.VERSION_NAME + (paparan ? " Paparan" : ""));
         w.setOverScrollMode(View.OVER_SCROLL_NEVER);
         w.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return bukaLuar(r.getUrl().toString()); }
@@ -112,7 +112,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public boolean adaSkrinKedua() { return cariSkrinKedua() != null; }
         @JavascriptInterface public void bukaSkrinPelanggan() { ui.post(MainActivity.this::tunjukPelanggan); }
         @JavascriptInterface public void tetapanAlamat() { ui.post(MainActivity.this::dialogAlamat); }
-        @JavascriptInterface public String versi() { return "1.0"; }
+        @JavascriptInterface public String versi() { return BuildConfig.VERSION_NAME; }
     }
 
     private void hantarKePelanggan(String json) {

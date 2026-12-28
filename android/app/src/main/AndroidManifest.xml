@@ -3,7 +3,7 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.CAMERA" />
-    <application android:label="eczanePOS" android:icon="@android:drawable/sym_def_app_icon"
+    <application android:label="eczanePOS" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round"
         android:theme="@style/Tema" android:usesCleartextTraffic="false" android:hardwareAccelerated="true">
         <activity android:name=".MainActivity" android:exported="true"
             android:screenOrientation="sensorLandscape" android:windowSoftInputMode="adjustResize"
