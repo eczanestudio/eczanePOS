@@ -1063,6 +1063,7 @@ body.paparan{font-size:min(1.5625vw,2.667vh)}html:has(body.paparan){font-size:mi
 .tgc-C{border:.35mm solid #1d1b4b;border-radius:2mm;padding:1.6mm 2.4mm 1.4mm}.tgc-C .tgc-h{display:flex;align-items:center;gap:1.5mm;border-bottom:.3mm solid #1d1b4b;padding-bottom:1mm}.tgc-C .tgc-h .tgn{flex:1;min-width:0}.tgc-C .tgc-h .tgn span{font-weight:500;font-size:.6em;color:#555}.tgc-C .tgn{font-size:calc(11pt*var(--z))}.tgc-C .tgc-lok{font:700 5pt Inter,sans-serif;font-style:normal;background:#1d1b4b;color:#fff;border-radius:3mm;padding:.4mm 1.6mm;white-space:nowrap}
 .tgc-C .tgc-2{display:grid;grid-template-columns:54% 1fr;flex:1;margin:0 -2.4mm -1.4mm}.tgc-C .tgc-2>div{display:flex;flex-direction:column;justify-content:center;padding:0 2.4mm;min-width:0}.tgc-C .tgc-2 small{font-size:5.6pt;letter-spacing:.03em;color:#444;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tgc-C .tgc-2 b{font-weight:900;font-size:calc(17pt*var(--z));line-height:1.05;letter-spacing:-.3px;white-space:nowrap}.tgc-C .tgc-2 b em{font-style:normal;font-size:.42em;font-weight:800;margin-right:.3mm}.tgc-C .tgc-2 span{font-size:5.8pt;color:#555}
 .tgc-C .tgc-lu{border-left:.3mm dashed #9b98c4;background:#f1effd}.tgc-C .tgc-lu b{font-size:calc(13.5pt*var(--z))}
+.tgc-img{padding:0!important;border:0!important;background:#fff!important}.tgc-img img{width:100%;height:100%;display:block}
 .tga4{display:grid;grid-auto-rows:30mm;width:210mm;height:297mm;box-sizing:border-box;break-after:page;page:tagA4}.tga4:last-child{break-after:auto}.tga4-g .tgc{outline:.1mm dashed #bbb;outline-offset:0}.tgc-kosong{border:0!important;background:none!important}
 @page tagA4{size:A4;margin:0}body.cetak-tag #cetak .tga4{page:tagA4}
 .kotak .stk.stk-habis{background:#fde7e4;color:#b3261e}.kotak .stk.stk-neg{background:#fde7e4;color:#b3261e;outline:1.5px dashed #e5484d;outline-offset:-1.5px;}.kotak .stk.stk-neg small{font-size:.62rem;font-weight:600}.kotak .stk.stk-rendah{background:#fff1dc;color:#b45309}
@@ -1889,17 +1890,18 @@ function tagHargaBesar(c, d, x, y, max, z, al = 'left') { const rm = 'RM', n = t
   let [a, b, e] = ukur(); while (a + b + e + 2 > max && k > 5) [a, b, e] = (k -= .2, ukur()); let px = al === 'right' ? x - (a + b + e + 2) : x;
   c.textAlign = 'left'; c.font = `800 ${k * .42}px ${TAG_F}`; c.fillText(rm, px, y); px += a + .4; c.font = `900 ${k}px ${TAG_F}`; c.fillText(n, px, y); px += b + 1; c.font = `600 ${k * .3}px ${TAG_F}`; c.fillText(ek, px, y); }
 const lokPendek = l => { l = String(l || '').trim(); return l.length > 7 ? l.slice(0, 7) : l; };
+let TAG_INK = '#000';
 function lukisTag(c, d, reka, W, H = 30) { if (reka === 'C' && !d.pek) reka = 'A'; const P = 2.4, kaki = (y, kiri) => { tagTeks(c, kiri, P + (reka === 'E' ? 3.2 : 0), y, W * .5, 2.1, 500); if (d.kod) tagTeks(c, d.kod, W - P, y, W * .45, 2.2, 500, 'right', true); };
-  c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); c.fillStyle = '#000'; c.strokeStyle = '#000'; c.textBaseline = 'alphabetic'; const besar = W > 60 ? 1.25 : 1;
+  c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); c.fillStyle = TAG_INK; c.strokeStyle = TAG_INK; c.textBaseline = 'alphabetic'; const besar = W > 60 ? 1.25 : 1;
   const lokT = [d.lok, W > 60 && d.kedua ? `RM${tagRM(d.kedua.h)}/${d.kedua.u}` : '', d.tkh].filter(Boolean).join(' · ');
   if (reka === 'A') { tagTeks(c, d.nama, P, 5.6, W - 2 * P, 4 * besar, 800); tagTeks(c, d.sub, P, 8.8, W - 2 * P, 2.5, 400); tagHargaBesar(c, d, P, 21.5, W - 2 * P, 9.5 * besar); kaki(27.6, lokT); }
-  if (reka === 'B') { c.fillRect(0, 0, W, 10.5); c.fillStyle = '#fff'; tagTeks(c, d.nama, P, 4.9, W - 2 * P, 3.6 * besar, 800); tagTeks(c, d.sub, P, 8.6, W - 2 * P, 2.4, 400); c.fillStyle = '#000';
+  if (reka === 'B') { c.fillRect(0, 0, W, 10.5); c.fillStyle = '#fff'; tagTeks(c, d.nama, P, 4.9, W - 2 * P, 3.6 * besar, 800); tagTeks(c, d.sub, P, 8.6, W - 2 * P, 2.4, 400); c.fillStyle = TAG_INK;
     const kn = d.kedua ? Math.min(W * .4, 18) : 0; tagHargaBesar(c, d, P, 21, W - 2 * P - kn - 1, 8 * besar);
     if (d.kedua) { const t = `RM${tagRM(d.kedua.h)}/${d.kedua.u}`, x = W - P; c.lineWidth = .35; tagTeks(c, 'atau', x, 15.4, kn, 2.2, 500, 'right'); c.font = `800 2.7px ${TAG_F}`; const w = Math.min(kn, c.measureText(t).width + 2); c.strokeRect(x - w, 16.6, w, 4.2); tagTeks(c, t, x - w / 2, 19.7, w - 1, 2.7, 800, 'center'); }
     kaki(27.8, [d.lok, d.tkh].filter(Boolean).join(' · ')); }
   if (reka === 'C') { const se = u => ('se' + u).toUpperCase(), rmC = (x, bulat) => bulat && x % 100 === 0 ? String(x / 100) : tagRM(x);
     c.lineWidth = .5; c.beginPath(); c.roundRect(.3, .3, W - .6, H - .6, 1.6); c.stroke();
-    let cw = 0; const lk = lokPendek(d.lok); if (lk) { c.font = `700 2px ${TAG_F}`; cw = c.measureText(lk).width + 2; c.beginPath(); c.roundRect(W - P - cw, 2.4, cw, 3.2, 1.6); c.fill(); c.fillStyle = '#fff'; tagTeks(c, lk, W - P - cw / 2, 4.75, cw, 2, 700, 'center'); c.fillStyle = '#000'; }
+    let cw = 0; const lk = lokPendek(d.lok); if (lk) { c.font = `700 2px ${TAG_F}`; cw = c.measureText(lk).width + 2; c.beginPath(); c.roundRect(W - P - cw, 2.4, cw, 3.2, 1.6); c.fill(); c.fillStyle = '#fff'; tagTeks(c, lk, W - P - cw / 2, 4.75, cw, 2, 700, 'center'); c.fillStyle = TAG_INK; }
     c.font = `800 ${4.6 * besar}px ${TAG_F}`; const st = d.sub.split(' · ')[0] || '', nw = tagTeks(c, d.nama, P, 6.4, W - 2 * P - cw - 1.5 - (st ? Math.min(9, W * .14) : 0), 4.6 * besar, 800); if (st) tagTeks(c, st, P + nw + 1, 6.4, W - 2 * P - cw - nw - 2.5, 2.5, 500);
     c.lineWidth = .3; c.beginPath(); c.moveTo(P, 8.6); c.lineTo(W - P, 8.6); c.stroke();
     const mx = W * .54; c.setLineDash([.8, .6]); c.beginPath(); c.moveTo(mx, 10); c.lineTo(mx, H - 2); c.stroke(); c.setLineDash([]);
@@ -1911,7 +1913,7 @@ function lukisTag(c, d, reka, W, H = 30) { if (reka === 'C' && !d.pek) reka = 'A
   if (reka === 'D') { c.lineWidth = .7; c.strokeRect(.35, .35, W - .7, H - .7); c.beginPath(); c.moveTo(W - 11, 0); c.lineTo(W, 0); c.lineTo(W, 11); c.closePath(); c.fill();
     c.save(); c.translate(W - 4.1, 4.1); c.rotate(Math.PI / 4); c.fillStyle = '#fff'; tagTeks(c, 'PROMO', 0, .8, 9, 2.2, 800, 'center'); c.restore();
     tagTeks(c, d.nama, P, 5.4, W - 2 * P - 8, 3.6 * besar, 800); tagTeks(c, d.sub, P, 8.6, W - 2 * P - 6, 2.4, 400);
-    if (d.asal) { const t = `JIMAT RM${tagRM(d.asal - d.h).replace(/\.00$/, '')}`; c.font = `800 2.5px ${TAG_F}`; const w = c.measureText(t).width + 2.4; c.beginPath(); c.roundRect(P, 10.2, w, 4, .8); c.fill(); c.fillStyle = '#fff'; tagTeks(c, t, P + 1.2, 13, w, 2.5, 800); c.fillStyle = '#000';
+    if (d.asal) { const t = `JIMAT RM${tagRM(d.asal - d.h).replace(/\.00$/, '')}`; c.font = `800 2.5px ${TAG_F}`; const w = c.measureText(t).width + 2.4; c.beginPath(); c.roundRect(P, 10.2, w, 4, .8); c.fill(); c.fillStyle = '#fff'; tagTeks(c, t, P + 1.2, 13, w, 2.5, 800); c.fillStyle = TAG_INK;
       const lama = `RM${tagRM(d.asal)}`, wl = tagTeks(c, lama, P, 22.4, 16, 3, 500); c.lineWidth = .3; c.beginPath(); c.moveTo(P, 21.4); c.lineTo(P + wl, 21.4); c.stroke(); tagHargaBesar(c, d, P + wl + 1.6, 22.4, W - 2 * P - wl - 1.6, 7.6 * besar); }
     else tagHargaBesar(c, d, P, 22.4, W - 2 * P, 8.5 * besar);
     kaki(27.5, lokT); }
@@ -1925,7 +1927,10 @@ function escTag(kv, potong) { const bit = k => { const w = k.width, hh = k.heigh
     return '\x1dv0\x00' + String.fromCharCode(bw & 255, bw >> 8, hh & 255, hh >> 8) + o; };
   return EP.init + '\x1b3\x00' + kv.map((k, n) => bit(k) + (potong === 'setiap' && n < kv.length - 1 ? '\x1dV\x42\x00' : '')).join('') + '\x1b2' + EP.potong; }
 /* Versi warna HTML untuk A4 */
-function htmlTag(d, reka, W) { const WK = Object.fromEntries(katInfo().map(k => [k.nama, k.warna])), hg = x => h`<span class="tgh"><small>RM</small>${tagRM(x.h)}<em>/${x.u}</em></span>`;
+/* A4 guna enjin canvas yang sama dengan thermal, supaya hasil sentiasa serupa (dakwat navy) */
+function htmlTag(d, reka, W) { const Z = 12, k = document.createElement('canvas'); k.width = W * Z; k.height = 30 * Z; const c = k.getContext('2d'); c.scale(Z, Z); TAG_INK = '#1d1b4b'; try { lukisTag(c, d, reka, W); } finally { TAG_INK = '#000'; }
+  return h`<div class="tgc tgc-img ${W > 60 ? 'tgc-l' : ''}"><img src="${k.toDataURL('image/png')}" alt="${d.nama}"></div>`; }
+function htmlTagLama(d, reka, W) { const WK = Object.fromEntries(katInfo().map(k => [k.nama, k.warna])), hg = x => h`<span class="tgh"><small>RM</small>${tagRM(x.h)}<em>/${x.u}</em></span>`;
   const lok = [d.lok, W > 60 && d.kedua ? `RM${tagRM(d.kedua.h)}/${d.kedua.u}` : '', d.tkh].filter(Boolean).join(' · '), kaki = t => h`<div class="tgk"><span>${t}</span><span class="tgkod">${d.kod}</span></div>`;
   const isi = reka === 'A' || (reka === 'C' && !d.pek) ? h`<div class="tgn">${d.nama}</div><div class="tgs">${d.sub}</div>${hg(d)}${kaki(lok)}`
     : reka === 'B' ? h`<div class="tgb-top"><div class="tgn">${d.nama}</div><div class="tgs">${d.sub}</div></div><div class="tgb-bd">${hg(d)}${d.kedua ? h`<span class="tgb-u">atau<b>RM${tagRM(d.kedua.h)}/${d.kedua.u}</b></span>` : ''}</div>${kaki([d.lok, d.tkh].filter(Boolean).join(' · '))}`
