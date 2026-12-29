@@ -1891,6 +1891,11 @@ function tagHargaBesar(c, d, x, y, max, z, al = 'left') { const rm = 'RM', n = t
   c.textAlign = 'left'; c.font = `800 ${k * .42}px ${TAG_F}`; c.fillText(rm, px, y); px += a + .4; c.font = `900 ${k}px ${TAG_F}`; c.fillText(n, px, y); px += b + 1; c.font = `600 ${k * .3}px ${TAG_F}`; c.fillText(ek, px, y); }
 const lokPendek = l => { l = String(l || '').trim(); return l.length > 7 ? l.slice(0, 7) : l; };
 let TAG_INK = '#000';
+/* Huruf kecil (2-5px) pada kanvas berskala dirender rosak pada Android (jarak huruf pelik). Lukis teks pada saiz 10x lalu kecilkan. */
+function tagKonteks(c) { const K = 10, fT = c.fillText.bind(c), mT = c.measureText.bind(c), d = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'font');
+  Object.defineProperty(c, 'font', { configurable: true, get() { return d.get.call(c); }, set(v) { d.set.call(c, String(v).replace(/([\d.]+)px/, (_, n) => (+n * K) + 'px')); } });
+  c.fillText = (t, x, y) => { c.save(); c.translate(x, y); c.scale(1 / K, 1 / K); fT(t, 0, 0); c.restore(); };
+  c.measureText = t => ({ width: mT(t).width / K }); try { c.textRendering = 'geometricPrecision'; c.fontKerning = 'normal'; } catch { } return c; }
 function lukisTag(c, d, reka, W, H = 30) { const P = 2.4, kaki = (y, kiri) => { tagTeks(c, kiri, P + (reka === 'E' ? 3.2 : 0), y, W * .5, 2.1, 500); if (d.kod) tagTeks(c, d.kod, W - P, y, W * .45, 2.2, 500, 'right', true); };
   c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); c.fillStyle = TAG_INK; c.strokeStyle = TAG_INK; c.textBaseline = 'alphabetic'; const besar = W > 60 ? 1.25 : 1;
   const lokT = [d.lok, W > 60 && d.kedua ? `RM${tagRM(d.kedua.h)}/${d.kedua.u}` : '', d.tkh].filter(Boolean).join(' · ');
@@ -1920,7 +1925,7 @@ function lukisTag(c, d, reka, W, H = 30) { const P = 2.4, kaki = (y, kiri) => { 
   if (reka === 'E') { c.fillRect(0, 0, 3.2, H); const x = 3.2 + P, mx = W - x - P; c.lineWidth = .3; c.font = `800 2px ${TAG_F}`; const fw = c.measureText('FARMASI').width + 1.6; c.beginPath(); c.roundRect(W - P - fw, 1.6, fw, 3.2, .6); c.stroke(); tagTeks(c, 'FARMASI', W - P - fw / 2, 3.9, fw, 2, 800, 'center');
     tagTeks(c, d.nama, x, 5.2, mx - fw - 1, 3.5 * besar, 800); tagTeks(c, d.sub, x, 8.4, mx, 2.3, 400); if (d.aktif) tagTeks(c, 'Bahan aktif: ' + d.aktif, x, 11.2, mx, 2.1, 500);
     tagHargaBesar(c, d, x, 21.8, mx, 7.8 * besar); kaki(27.6, lokT); } }
-function kanvasTag(d, reka, W, garis) { const k = document.createElement('canvas'), Lb = 72; k.width = Lb * 8; k.height = 30 * 8; const c = k.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, k.width, k.height); c.scale(8, 8); lukisTag(c, d, reka, W);
+function kanvasTag(d, reka, W, garis) { const k = document.createElement('canvas'), Lb = 72; k.width = Lb * 8; k.height = 30 * 8; const c = k.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, k.width, k.height); c.scale(8, 8); tagKonteks(c); lukisTag(c, d, reka, W);
   if (garis) { c.setLineDash([1, .8]); c.lineWidth = .2; c.strokeStyle = '#000'; c.beginPath(); c.moveTo(0, 29.8); c.lineTo(Lb, 29.8); c.stroke(); if (W < Lb) { c.beginPath(); c.moveTo(W + .1, 0); c.lineTo(W + .1, 30); c.stroke(); } } return k; }
 function escTag(kv, potong) { const bit = k => { const w = k.width, hh = k.height, px = k.getContext('2d').getImageData(0, 0, w, hh).data, bw = w / 8; let o = '';
     for (let y = 0; y < hh; y++) for (let b = 0; b < bw; b++) { let v = 0; for (let i = 0; i < 8; i++) { const j = (y * w + b * 8 + i) * 4; if (px[j] * .3 + px[j + 1] * .59 + px[j + 2] * .11 < 150) v |= 128 >> i; } o += String.fromCharCode(v); }
@@ -1928,7 +1933,7 @@ function escTag(kv, potong) { const bit = k => { const w = k.width, hh = k.heigh
   return EP.init + '\x1b3\x00' + kv.map((k, n) => bit(k) + (potong === 'setiap' && n < kv.length - 1 ? '\x1dV\x42\x00' : '')).join('') + '\x1b2' + EP.potong; }
 /* Versi warna HTML untuk A4 */
 /* A4 guna enjin canvas yang sama dengan thermal, supaya hasil sentiasa serupa (dakwat navy) */
-function htmlTag(d, reka, W) { const Z = 12, k = document.createElement('canvas'); k.width = W * Z; k.height = 30 * Z; const c = k.getContext('2d'); c.scale(Z, Z); TAG_INK = '#1d1b4b'; try { lukisTag(c, d, reka, W); } finally { TAG_INK = '#000'; }
+function htmlTag(d, reka, W) { const Z = 12, k = document.createElement('canvas'); k.width = W * Z; k.height = 30 * Z; const c = k.getContext('2d'); c.scale(Z, Z); tagKonteks(c); TAG_INK = '#1d1b4b'; try { lukisTag(c, d, reka, W); } finally { TAG_INK = '#000'; }
   return h`<div class="tgc tgc-img ${W > 60 ? 'tgc-l' : ''}"><img src="${k.toDataURL('image/png')}" alt="${d.nama}"></div>`; }
 function htmlTagLama(d, reka, W) { const WK = Object.fromEntries(katInfo().map(k => [k.nama, k.warna])), hg = x => h`<span class="tgh"><small>RM</small>${tagRM(x.h)}<em>/${x.u}</em></span>`;
   const lok = [d.lok, W > 60 && d.kedua ? `RM${tagRM(d.kedua.h)}/${d.kedua.u}` : '', d.tkh].filter(Boolean).join(' · '), kaki = t => h`<div class="tgk"><span>${t}</span><span class="tgkod">${d.kod}</span></div>`;
