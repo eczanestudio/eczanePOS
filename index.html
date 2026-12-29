@@ -1065,6 +1065,7 @@ body.paparan{font-size:min(1.5625vw,2.667vh)}html:has(body.paparan){font-size:mi
 .rc4 table{width:100%;border-collapse:collapse}.rc4 th,.rc4 td{border:1px solid #999;padding:3px 4px;text-align:left;vertical-align:top}.rc4 th{background:#f4f4f4;font-size:9.5px}.rc4 .r{text-align:right}.rc4 tfoot td{font-weight:700;background:#fafafa}.rc4-ttd{display:flex;justify-content:space-between;margin-top:24px}
 .rs-salin{text-align:center;font-weight:800;letter-spacing:2px;border:1.5px solid #000;margin:2px 25%;padding:1px 0}
 .pr-resit{padding:0;background:none;border:0}.pr-resit .resit{margin:0 auto;box-shadow:0 2px 10px #0002}
+.ci-aksi{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;margin-top:.9rem}.ci-aksi .btn{flex-direction:column;gap:.25rem;padding:.7rem .4rem;font-size:.8rem;text-align:center;white-space:normal;height:auto}.ci-aksi .btn.aktif{background:#eeecff;border-color:#6c5ce7;color:#6c5ce7}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -2376,8 +2377,12 @@ function kadItem(p) {
     <div class="ci-lok ${S.lokBaru?.id === p.id ? 'baru' : ''}">${ikon('kotak')}<div class="grow"><span class="sub">${S.lokBaru?.id === p.id ? (S.lokBaru.sama ? 'Sudah berada di rak ini' : `Didaftarkan · sebelum ini: ${S.lokBaru.lama || 'tiada'}`) : 'Lokasi rak'}</span><b>${p.lokasi || 'Belum ditetapkan'}</b></div>${S.lokBaru?.id === p.id && !S.lokBaru.sama ? h`<button class="btn kecil" data-a="lokUndo" data-id="${p.id}">Batal</button>` : ''}</div>
     <div class="ci-ls">${L('Harga jual', rm(p.price))}${boleh('kos') ? L('Harga kos', rm(p.cost || 0)) : ''}${boleh('kos') && p.price ? L('Margin', Math.round((p.price - (p.cost || 0)) / p.price * 100) + '%') : ''}${L('Paras minimum', p.servis ? '' : `${p.min || 0} ${p.unit}`)}${L('Barcode', p.barcode || '—')}${L('SKU', p.sku || '')}${L('Pembekal', sup?.name || '')}${L('Terjual 30 hari', p.servis ? '' : `${jual30} ${p.unit}`)}${L('Jualan terakhir', akhir ? tunjukMasa(akhir) : 'Belum pernah')}</div>
     ${!p.servis ? h`<div class="ci-bt"><h3>Batch (${bt.length})</h3>${bt.length ? bt.map(b => { const hk = hariKe(b.expiry); return h`<div class="ci-b ${hk < 0 ? 'ba' : hk <= tetapan().luputHari ? 'am' : ''}"><div><b>${b.no || 'Tanpa no. batch'}</b><span class="sub">Luput ${tunjukTkh(b.expiry)}${hk < 0 ? ' · sudah luput' : b.expiry !== TANPA_LUPUT ? ` · ${hk} hari lagi` : ''}</span></div><b>${b.qty} ${p.unit}</b></div>`; }) : h`<p class="sub">Tiada batch dengan stok.</p>`}</div>` : ''}
-    ${p.nota ? h`<p class="sub ci-nota">${p.nota}</p>` : ''}</section>`;
+    ${p.nota ? h`<p class="sub ci-nota">${p.nota}</p>` : ''}
+    <div class="ci-aksi"><button class="btn" data-a="ciTag" data-id="${p.id}">${ikon('tag')}Cetak tag</button>${p.servis ? '' : h`<button class="btn ${beliDari(p.id) ? 'aktif' : ''}" data-a="ciBeli" data-id="${p.id}">${ikon('troli')}${beliDari(p.id) ? `Dalam senarai beli (${beliDari(p.id).qty})` : 'Senarai beli'}</button><button class="btn" data-a="ciRosak" data-id="${p.id}">${ikon('amaran')}Rekod rosak</button>`}</div></section>`;
 }
+/* Senarai beli dari Cek: disimpan dalam tetapan supaya sync antara peranti */
+const senaraiBeli = () => tetapan().beli || [], beliDari = pid => senaraiBeli().find(x => x.pid === pid);
+function cadangBeli(p) { const j30 = -jumlah(semua('movements').filter(m => m.productId === p.id && m.jenis === 'Jualan' && m.at > Date.now() - 30 * 864e5), m => m.qty); return Math.max(1, Math.max(p.min * 2, j30) - baki(p.id)); }
 function kadTiada(kod) {
   return h`<section class="panel ci-kad ci-tiada"><span class="lam">${ikon('amaran')}</span><h2 class="ci-nama">Barcode tidak dijumpai</h2><p class="sub"><b style="font-variant-numeric:tabular-nums;color:var(--dakwat)">${kod}</b> belum dikaitkan dengan mana-mana produk.</p>
     ${boleh('produk') ? h`<label class="f">Kaitkan barcode ini kepada produk<input id="ciKait" type="search" autocomplete="off" placeholder="Cari nama produk…"></label><div id="ciKaitH"></div>` : h`<p class="sub">Minta manager atau owner mengaitkan barcode ini kepada produk.</p>`}</section>`;
@@ -2937,6 +2942,8 @@ const PAPAR = {
     return h`${kepala('Purchase Orders / GRN', h`<button class="btn" data-a="pergi" data-id="pembekal">Suppliers</button><button class="btn utama" data-a="poBaru">Pesanan baharu</button>`)}
       <div class="kpi empat-kpi">${kpi('po', '#eeecff', '#6c5ce7', 'Draf', hidup.filter(p => !p.sentAt).length, 'belum dihantar', 'draf')}${kpi('lori', '#dcf6f3', '#137a70', 'Menunggu barang', hidup.filter(menungguPO).length, 'perlu GRN', 'tunggu')}
         ${kpi('tunai', '#fff1dc', '#d9822b', 'Belum dibayar', rm(jumlah(hidup, hutangPO)), `${hidup.filter(p => hutangPO(p) > 0).length} pesanan`, 'hutang')}${kpi('laporan', '#e3f8d2', '#3f8a17', 'Pesanan bulan ini', rm(nb), 'nilai pesanan', 'semua')}</div>
+      ${senaraiBeli().length ? h`<section class="panel"><div class="row"><div class="grow"><h2>Senarai beli dari Cek <span class="tag">${String(senaraiBeli().length)}</span></h2><p class="sub">Item yang ditanda staf semasa di rak. Buat draf PO untuk pembekal dengan item terbanyak; baki kekal dalam senarai.</p></div><button class="btn utama" data-a="beliPO">Buat draf PO</button></div>
+        <table class="tx"><thead><tr><th>Produk</th><th>Pembekal</th><th class="r">Baki</th><th class="r">Kuantiti</th><th>Nota</th><th>Oleh</th><th></th></tr></thead><tbody>${senaraiBeli().map(x => { const p = D.products.get(x.pid); return p ? h`<tr><td><b>${p.name}</b> <span class="sub">${p.strength}</span></td><td>${D.suppliers.get(p.supplierId)?.name || h`<span class="sub">Tiada</span>`}</td><td class="r">${String(baki(p.id))}</td><td class="r"><b>${String(x.qty)}</b> <span class="sub">${p.unit}</span></td><td class="sub">${x.nota || ''}</td><td class="sub">${x.by} · ${tunjukMasa(x.at)}</td><td><button class="btn kecil" data-a="beliBuang" data-id="${p.id}">Buang</button></td></tr>` : ''; })}</tbody></table></section>` : ''}
       <section class="panel" style="padding:0;overflow:hidden"><div class="row" style="padding:1rem 1.2rem;border-bottom:1px solid var(--garis)"><div class="pil" style="margin:0">${pil.map(([k, t]) => h`<button data-a="poTapis" data-id="${k}" aria-pressed="${S.po === k}">${t}</button>`)}</div><span class="grow"></span>${kotakCari('Cari PO, pembekal, invois atau produk')}</div>
       ${a.length ? h`<table class="tx"><thead><tr><th>PO</th><th>Tarikh</th><th>Pembekal</th><th>Status</th><th style="width:14%">Penerimaan</th><th>Bayaran</th><th class="r">Nilai</th><th></th></tr></thead><tbody>${a.map(po => { const [st, k] = statusPO(po), t = terima(po); return h`<tr>
         <td><div class="row" style="flex-wrap:nowrap"><span class="lam kecil">${ikon('po')}</span><b>${po.no}</b></div></td><td class="sub" style="white-space:nowrap">${tunjukTkh(tkh(po.at))}</td>
@@ -3664,17 +3671,17 @@ const teksPO = (po, o = {}) => {
     `Sila nyatakan ${po.no} pada invois / DO beserta no. batch dan tarikh luput. Maklumkan jika ada item tiada stok.`, '', 'Terima kasih.', `${po.by}, ${t.nama}`].join('\n');
 };
 
-async function editorPO(po) {
+async function editorPO(po, pra) {
   wajib('belian');
   const sup = semua('suppliers').filter(s => s.active || s.id === po?.supplierId).sort((a, b) => a.name.localeCompare(b.name));
   if (!sup.length) { toast('Tambah pembekal dahulu sebelum membuat pesanan.', true); return pergi('pembekal'); }
   const ps = semua('products').filter(p => p.active || po?.lines.some(l => l.productId === p.id)).sort((a, b) => a.name.localeCompare(b.name));
-  let rows = po ? po.lines.map(l => ({ productId: l.productId, qty: String(l.qty), cost: (l.cost / 100).toFixed(2), f: String(l.f || 1) })) : [];
+  let rows = po ? po.lines.map(l => ({ productId: l.productId, qty: String(l.qty), cost: (l.cost / 100).toFixed(2), f: String(l.f || 1) })) : (pra?.rows || []);
   const baris = p => ({ productId: p.id, qty: String(Math.max(p.min * 2 - baki(p.id), 1)), cost: (p.cost / 100).toFixed(2) });
   const id = await modal({
     tajuk: po ? `Edit ${po.no}` : 'Pesanan PO baharu', lebar: true, hantar: 'Simpan draf',
     badan: h`<div class="sb-kepala ls-kepala"><div class="grow"><span class="sub">${po ? po.no : 'No. PO ' + noDok('PO', D.purchases)} · draf oleh ${S.user.name}</span><b id="poS"></b></div><div class="sb-angka"><div><span class="sub">Anggaran</span><b id="pj">RM 0.00</b><span class="sub" id="pn"></span></div></div></div>
-      <div class="duo po-duo"><label class="f">Pembekal<select name="supplierId" required>${sup.map(s => h`<option value="${s.id}" ${s.id === po?.supplierId ? SEL : ''}>${s.name}</option>`)}</select></label><label class="f">Nota kepada pembekal<input name="note" value="${po?.note}" placeholder="Contoh: hantar sebelum Jumaat"></label></div>
+      <div class="duo po-duo"><label class="f">Pembekal<select name="supplierId" required>${sup.map(s => h`<option value="${s.id}" ${s.id === (po?.supplierId || pra?.supplierId) ? SEL : ''}>${s.name}</option>`)}</select></label><label class="f">Nota kepada pembekal<input name="note" value="${po?.note}" placeholder="Contoh: hantar sebelum Jumaat"></label></div>
       <div class="po-cari"><span class="ik">${ikon('cari')}</span><input id="poQ" placeholder="Cari produk untuk ditambah…" autocomplete="off" aria-label="Cari produk"><div class="po-hasil" id="poH" hidden></div></div>
       <div id="poR"></div>
       <div id="baris" class="po-senarai"></div>`,
@@ -3725,7 +3732,7 @@ async function editorPO(po) {
       await DB.commit(ops); return rec.id;
     }
   });
-  if (id) { toast('Draf pesanan disimpan.'); lukis(); return A.lihatPO(id); }
+  if (id) { toast('Draf pesanan disimpan.'); lukis(); A.lihatPO(id); } return id;
 }
 function catatGRN(id, invoice, invDate, items) {
       const p0 = salin(D.purchases.get(id)); if (!menungguPO(p0)) throw Error('Pesanan ini tidak lagi menunggu barang.');
@@ -4039,6 +4046,34 @@ const A = {
   ciTutupKamera() { tutupKamera(); $('#ciQ')?.focus(); },
   ciPilih(id) { const p = D.products.get(id); if (p) ciTunjuk(p); },
   ciKosong() { S.ciSej = []; lukisLaman(); },
+  async ciTag(id) { const p = D.products.get(id); tutupKamera(); const o = tagPil.get(); try { await cetakTag([[p, null]], { ...o, sal: 1 }); DB.commit([['products', { ...p, tagHarga: p.price, tagAt: Date.now() }]]).catch(() => {}); toast(`Tag ${p.name} dihantar ke pencetak.`); } catch (x) { toast(x.message, true); } },
+  async ciBeli(id) { const p = D.products.get(id), ada = beliDari(id), cd = cadangBeli(p);
+    const r = await modal({ tajuk: 'Senarai beli', hantar: ada ? 'Kemas kini' : 'Tambah ke senarai',
+      badan: h`<div class="sb-kepala"><div class="grow"><b>${p.name}</b><span class="sub">${p.strength} · baki ${baki(p.id)} ${p.unit} · minimum ${p.min || 0}</span></div></div>
+        <label class="f">Kuantiti dicadang (${p.unit})<input name="qty" inputmode="numeric" value="${String(ada?.qty || cd)}" required></label><p class="sub" style="margin:0">Cadangan: ${cd} ${p.unit}, berdasarkan jualan 30 hari dan paras minimum.</p>
+        <label class="f">Nota <span class="sub">(pilihan)</span><input name="nota" value="${ada?.nota || ''}" placeholder="Contoh: tinggal 1 di rak"></label>${ada ? h`<label class="pe-cek"><input type="checkbox" name="buang"><span><b>Buang daripada senarai</b></span></label>` : ''}`,
+      buat: f => ({ qty: bulat(f.qty, 'Kuantiti', 1), nota: (f.nota || '').trim(), buang: !!f.buang }) });
+    if (!r) return; const L = senaraiBeli().filter(x => x.pid !== id); if (!r.buang) L.push({ pid: id, qty: r.qty, nota: r.nota, by: S.user.name, at: Date.now() });
+    await DB.commit([['settings', { ...tetapan(), beli: L }]]); toast(r.buang ? 'Dibuang daripada senarai beli.' : `${p.name} ditambah ke senarai beli (${L.length} item).`); lukis(); },
+  async ciRosak(id) { const p = D.products.get(id), bs = semua('batches').filter(b => b.productId === id && b.qty > 0).sort((a, b) => String(a.expiry).localeCompare(String(b.expiry)));
+    if (!bs.length) return toast('Tiada batch dengan stok untuk direkod.', true);
+    const SB = ['Rosak / pecah', 'Luput', 'Tercemar', 'Hilang', 'Pulang ke pembekal'];
+    const r = await modal({ tajuk: 'Rekod rosak / luput', hantar: 'Rekod', bahaya: true,
+      badan: h`<div class="sb-kepala"><div class="grow"><b>${p.name}</b><span class="sub">${p.strength} · baki ${baki(p.id)} ${p.unit}</span></div></div>
+        <label class="f">Batch<select name="batch">${bs.map(b => h`<option value="${b.id}">${b.no || 'Tanpa no. batch'} · luput ${tunjukTkh(b.expiry)} · ${b.qty} ${p.unit}</option>`)}</select></label>
+        <div class="duo"><label class="f">Kuantiti (${p.unit})<input name="qty" inputmode="numeric" value="1" required></label><label class="f">Sebab<select name="sebab">${SB.map(x => h`<option>${x}</option>`)}</select></label></div>
+        <label class="f">Nota <span class="sub">(pilihan)</span><input name="nota" placeholder="Contoh: botol pecah semasa susun rak"></label>
+        ${boleh('urusstok') ? '' : h`<p class="sub" style="margin:0">Memerlukan kelulusan pengurus.</p>`}`,
+      buat: f => { const b = D.batches.get(f.batch), q = bulat(f.qty, 'Kuantiti', 1); if (q > b.qty) throw Error(`Batch ini hanya ada ${b.qty} ${p.unit}.`); return { b, q, sebab: f.sebab, nota: (f.nota || '').trim() }; } });
+    if (!r) return; let pl = null; if (!boleh('urusstok')) { pl = await kelulusan('urusstok', 'Kelulusan rekod rosak', `${p.name}: ${r.q} ${p.unit} (${r.sebab})`); if (!pl) return; }
+    const b = { ...salin(r.b), qty: r.b.qty - r.q }, ket = [r.sebab, r.nota, pl && `lulus ${pl.name}`].filter(Boolean).join(' · ');
+    await DB.commit([['batches', b], gerak(b, -r.q, 'Pelupusan', ket), audit('Rekod rosak (Cek)', `${p.name} ${p.strength}, batch ${b.no}: -${r.q} ${p.unit}. ${ket}`)]); toast(`${r.q} ${p.unit} direkod sebagai ${r.sebab.toLowerCase()}.`); lukis(); },
+  async beliPO() { wajib('belian'); const L = senaraiBeli().filter(x => D.products.get(x.pid)); if (!L.length) return toast('Senarai beli kosong.');
+    const kum = {}; for (const x of L) (kum[D.products.get(x.pid).supplierId || ''] ||= []).push(x);
+    const [sid, xs] = Object.entries(kum).sort((a, b) => b[1].length - a[1].length)[0];
+    const id = await editorPO(null, { supplierId: sid, rows: xs.map(x => { const p = D.products.get(x.pid); return { productId: p.id, qty: String(x.qty), cost: ((p.cost || 0) / 100).toFixed(2) }; }) });
+    if (id) { const pakai = new Set(D.purchases.get(id)?.lines.map(l => l.productId) || xs.map(x => x.pid)); await DB.commit([['settings', { ...tetapan(), beli: senaraiBeli().filter(x => !pakai.has(x.pid)) }]]); lukis(); } },
+  async beliBuang(id) { await DB.commit([['settings', { ...tetapan(), beli: senaraiBeli().filter(x => x.pid !== id) }]]); lukis(); },
   ciEdit(id) { tutupKamera(); A.borangProduk ? A.borangProduk(id) : (S.q = D.products.get(id)?.name || '', pergi('produk')); },
   async ciKaitkan(id) { const p = D.products.get(id), kod = S.ciTiada; if (!p || !kod) return;
     if (p.barcode && !await sahkan('Ganti barcode?', `${p.name} sudah ada barcode ${p.barcode}. Ganti dengan ${kod}?`, 'Ganti barcode')) return;
