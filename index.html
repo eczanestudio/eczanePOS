@@ -1113,6 +1113,7 @@ body.paparan{font-size:min(1.5625vw,2.667vh)}html:has(body.paparan){font-size:mi
 .troli.gaya-d .bayar{margin-top:.55rem;min-height:58px}
 .troli.gaya-d .d-item{padding:.6rem 0}
 @media(max-width:520px){.troli.gaya-d .d-dkp{display:none}}
+.d-akt .d-dkon{background:#6c5ce7!important;color:#fff!important}.d-tot s{display:block;font-size:.74rem;font-weight:500;text-align:right}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -1983,12 +1984,14 @@ function agih(pid, qty, pakai = {}) {
 }
 const gerak = (b, qty, jenis, ref) => ['movements', { id: uid(), at: Date.now(), productId: b.productId, batchId: b.id, batchNo: b.no, qty, jenis, ref, user: S.user.name }];
 const syifBuka = () => semua('shifts').find(s => !s.closedAt);
+/* Diskaun item: i.dk = { jenis: '%'|'RM', nilai, sebab } atas jumlah baris */
+const dkI = i => { const g = hargaI(i) * i.qty, d = i.dk; return !d ? 0 : Math.min(g, d.jenis === '%' ? Math.round(g * d.nilai / 100) : d.nilai); };
 function kira(t = S.troli) {
-  const subtotal = jumlah(t.items, i => hargaI(i) * i.qty);
+  const subtotal = jumlah(t.items, i => hargaI(i) * i.qty), di = jumlah(t.items, dkI), lepasI = subtotal - di;
   const d = t.diskaun;
-  const dm = !d ? 0 : Math.min(subtotal, d.jenis === '%' ? Math.round(subtotal * d.nilai / 100) : d.nilai);
+  const db = !d ? 0 : Math.min(lepasI, d.jenis === '%' ? Math.round(lepasI * d.nilai / 100) : d.nilai), dm = db + di;
   const tm = t.tebus ? Math.min(t.tebus, hadTebus(t, subtotal - dm)) : 0, tebusRM = tm ? mataRM(tm) : 0, diskaun = dm + tebusRM;
-  return { subtotal, diskaun, diskaunManual: dm, tebus: tm, tebusRM, total: subtotal - diskaun, peratus: subtotal ? dm / subtotal * 100 : 0 };
+  return { subtotal, diskaun, diskaunManual: dm, diskaunBil: db, diskaunItem: di, tebus: tm, tebusRM, total: subtotal - diskaun, peratus: subtotal ? dm / subtotal * 100 : 0 };
 }
 /* Padanan alahan: ikut bahan aktif atau kumpulan alahan yang direkod pada produk */
 function konflikAlahan(p, c) {
@@ -1999,7 +2002,8 @@ function konflikAlahan(p, c) {
 /* Pecahkan diskaun bil kepada setiap baris tanpa hilang sen */
 function bersihBaris(items, subtotal, total) {
   let kum = 0, sudah = 0;
-  return items.map(i => { kum += i.price * i.qty; const n = Math.round(total * kum / (subtotal || 1)) - sudah; sudah += n; return n; });
+  const B = items.map(i => i.price * i.qty - (i.disc || 0)), S0 = jumlah(B, x => x) || subtotal || 1;
+  return items.map((i, x) => { kum += B[x]; const n = Math.round(total * kum / S0) - sudah; sudah += n; return n; });
 }
 const sudahRefund = (sale, idx) => jumlah(sale.refunds, r => jumlah(r.lines.filter(l => l.idx === idx), l => l.qty));
 const habisRefund = s => s.items.every((i, n) => sudahRefund(s, n) >= i.qty);
@@ -3323,15 +3327,15 @@ function lukisTroli() {
     <div class="plg">${c ? h`<div class="plg-kad"><span class="avatar" style="width:38px;height:38px;font-size:.8rem">${inisial(c.name)}</span><div class="grow"><b>${c.name}</b><div class="sub">${c.phone || 'Tiada telefon'}</div></div><button class="btn kecil" data-a="pilihPelanggan">Tukar<kbd>F4</kbd></button></div>${jalurMata(c, k)}
         ${c.allergies.length ? h`<div class="row" style="gap:.3rem;margin-top:.5rem"><span class="sub">Alahan:</span>${c.allergies.map(x => h`<span class="tag ba">${x}</span>`)}</div>` : h`<div class="sub" style="margin-top:.4rem">Tiada alahan direkod</div>`}`
       : h`<button class="plg-kosong" data-a="pilihPelanggan">${ikon('orang')}<span class="grow"><b>Tambah pelanggan</b><span class="sub">Untuk semakan alahan dan rekod ubat</span></span><kbd>F4</kbd></button>`}</div>
-    <div class="senarai">${ada ? t.items.map(i => { const p = D.products.get(i.productId), x = konflikAlahan(p, c), K = kunciT(i), pk = pekOf(p), sj = jumlah(t.items.filter(y => y.productId === p.id), qB); return h`<div class="item d-item"><label class="d-qb" title="Kuantiti"><input data-qty="${K}" inputmode="numeric" value="${i.qty}" aria-label="Kuantiti ${p.name}"><i>×</i></label><div class="d-isi"><b>${p.name}</b> <span class="sub">${p.strength}</span><span class="sub d-hs">${rm(hargaI(i))} se${i.u || p.unit}</span>${!p.servis && sj > baki(p.id) ? h` <span class="tag am neg-tag" title="Unit melebihi stok sistem dicatat sebagai stok negatif">Tiada stok sistem: ${sj - baki(p.id)} ${p.unit}</span>` : ''}${pk.length ? h`<div class="uom-pil" role="group" aria-label="Unit jualan">${[{ u: '', f: 1, n: p.unit }, ...pk.map(k => ({ ...k, n: k.u }))].map(k => h`<button data-a="tukarUnit" data-id="${K}" data-u="${k.u}" aria-pressed="${(i.u || '') === k.u}">${k.n}${k.f > 1 ? h` <span class="sub">×${k.f}</span>` : ''}</button>`)}</div>` : ''}<div>${p.lokasi ? h`<span class="lok">${ikon('kotak')}${p.lokasi}</span>` : ''} ${tagKelas(p)} ${x.length ? h`<span class="tag ba">Konflik alahan: ${x.join(', ')}</span>` : ''}</div></div><b class="num d-tot">${rm(hargaI(i) * i.qty)}</b><div class="d-akt qty"><button data-a="qty" data-id="${K}" data-n="-1" aria-label="Kurangkan ${p.name}">−</button><button data-a="qty" data-id="${K}" data-n="1" aria-label="Tambah ${p.name}">+</button>${p.hargaBuka && !i.u ? h`<button class="d-c" data-a="ubahHargaBuka" data-id="${p.id}">Ubah harga</button>` : ''}<button class="d-c d-buang" data-a="buang" data-id="${K}" aria-label="Buang ${p.name}">Buang</button></div></div>`; })
+    <div class="senarai">${ada ? t.items.map(i => { const p = D.products.get(i.productId), x = konflikAlahan(p, c), K = kunciT(i), pk = pekOf(p), sj = jumlah(t.items.filter(y => y.productId === p.id), qB); return h`<div class="item d-item"><label class="d-qb" title="Kuantiti"><input data-qty="${K}" inputmode="numeric" value="${i.qty}" aria-label="Kuantiti ${p.name}"><i>×</i></label><div class="d-isi"><b>${p.name}</b> <span class="sub">${p.strength}</span><span class="sub d-hs">${rm(hargaI(i))} se${i.u || p.unit}</span>${!p.servis && sj > baki(p.id) ? h` <span class="tag am neg-tag" title="Unit melebihi stok sistem dicatat sebagai stok negatif">Tiada stok sistem: ${sj - baki(p.id)} ${p.unit}</span>` : ''}${pk.length ? h`<div class="uom-pil" role="group" aria-label="Unit jualan">${[{ u: '', f: 1, n: p.unit }, ...pk.map(k => ({ ...k, n: k.u }))].map(k => h`<button data-a="tukarUnit" data-id="${K}" data-u="${k.u}" aria-pressed="${(i.u || '') === k.u}">${k.n}${k.f > 1 ? h` <span class="sub">×${k.f}</span>` : ''}</button>`)}</div>` : ''}<div>${p.lokasi ? h`<span class="lok">${ikon('kotak')}${p.lokasi}</span>` : ''} ${tagKelas(p)} ${x.length ? h`<span class="tag ba">Konflik alahan: ${x.join(', ')}</span>` : ''}</div></div><b class="num d-tot">${i.dk ? h`<s class="sub">${rm(hargaI(i) * i.qty)}</s>` : ''}${rm(hargaI(i) * i.qty - dkI(i))}</b><div class="d-akt qty"><button data-a="qty" data-id="${K}" data-n="-1" aria-label="Kurangkan ${p.name}">−</button><button data-a="qty" data-id="${K}" data-n="1" aria-label="Tambah ${p.name}">+</button>${p.hargaBuka && !i.u ? h`<button class="d-c" data-a="ubahHargaBuka" data-id="${p.id}">Ubah harga</button>` : ''}<button class="d-c ${i.dk ? 'd-dkon' : ''}" data-a="dkItem" data-id="${K}">${i.dk ? `Diskaun ${i.dk.jenis === '%' ? i.dk.nilai + '%' : rm(i.dk.nilai)}` : 'Diskaun'}</button><button class="d-c d-buang" data-a="buang" data-id="${K}" aria-label="Buang ${p.name}">Buang</button></div></div>`; })
       : h`<div class="troli-kosong"><span class="lam">${ikon('troli')}</span><h3>Troli kosong</h3><ul><li><kbd>Imbas</kbd> barcode produk</li><li><kbd>F2</kbd> cari nama ubat atau bahan aktif</li><li><kbd>Ketuk</kbd> kad produk di sebelah</li></ul>
 </div>`}</div>
     <div class="jumlah">${!sy && h`<div class="nota row" style="margin-bottom:.7rem"><span class="grow">Syif belum dibuka.</span><button class="btn kecil" data-a="bukaSyif">Buka syif</button></div>`}
       ${ada ? h`<div class="row sub"><span>${ada} item · ${unit} unit</span><span class="num">Subtotal ${rm(k.subtotal)}</span></div>` : ''}
-      ${k.diskaunManual ? h`<div class="row sub"><span>Diskaun ${k.peratus.toFixed(1)}%</span><span class="num">-${rm(k.diskaunManual)}</span></div>` : ''}${k.tebus ? h`<div class="row sub mt-tb"><span>Tebus ${k.tebus.toLocaleString('ms-MY')} mata</span><span class="num">-${rm(k.tebusRM)}</span></div>` : ''}
+      ${k.diskaunItem ? h`<div class="row sub"><span>Diskaun item</span><span class="num">-${rm(k.diskaunItem)}</span></div>` : ''}${k.diskaunBil ? h`<div class="row sub"><span>Diskaun bil${t.diskaun?.jenis === '%' ? ` ${t.diskaun.nilai}%` : ''}</span><span class="num">-${rm(k.diskaunBil)}</span></div>` : ''}${k.tebus ? h`<div class="row sub mt-tb"><span>Tebus ${k.tebus.toLocaleString('ms-MY')} mata</span><span class="num">-${rm(k.tebusRM)}</span></div>` : ''}
       <div class="row"><b>Jumlah</b><span class="besar">${rm(k.total)}</span></div>
       ${ada && bundar5(k.total) !== k.total ? h`<div class="row sub bundar"><span>Dibundarkan ke 5 sen terhampir</span><span class="num">${rm(bundar5(k.total))}</span></div>` : ''}
-      <button class="d-diskaun ${t.diskaun ? 'aktif' : ''}" data-a="diskaun" ${ada ? '' : new Raw('disabled')}><span class="d-dik">%</span><span class="grow"><b>${t.diskaun ? `Diskaun ${t.diskaun.jenis === '%' ? `${t.diskaun.nilai}%` : rm(t.diskaun.nilai)} digunakan` : 'Diskaun keseluruhan bil'}</b><span class="sub">${t.diskaun ? `−${rm(k.diskaunManual)}${t.diskaun.sebab ? ` · ${t.diskaun.sebab}` : ''} · tekan untuk ubah` : 'Peratus atau RM daripada jumlah harga'}</span></span>${ada && !t.diskaun ? h`<span class="d-dkp">5% · 10% · RM</span>` : ''}</button>
+      <button class="d-diskaun ${t.diskaun ? 'aktif' : ''}" data-a="diskaun" ${ada ? '' : new Raw('disabled')}><span class="d-dik">%</span><span class="grow"><b>${t.diskaun ? `Diskaun ${t.diskaun.jenis === '%' ? `${t.diskaun.nilai}%` : rm(t.diskaun.nilai)} digunakan` : 'Diskaun keseluruhan bil'}</b><span class="sub">${t.diskaun ? `−${rm(k.diskaunBil)}${t.diskaun.sebab ? ` · ${t.diskaun.sebab}` : ''} · tekan untuk ubah` : 'Peratus atau RM daripada jumlah harga'}</span></span>${ada && !t.diskaun ? h`<span class="d-dkp">5% · 10% · RM</span>` : ''}</button>
       <button class="btn utama bayar d-bayar" data-a="bayar" ${ada ? '' : new Raw('disabled')}>${ada ? h`<span class="d-bk"><small>Bayar · ${ada} item</small><kbd>F9</kbd></span><b>${rm(bundar5(k.total))}</b>` : 'Tambah item untuk bayar'}</button></div></div>`;
   $('.senarai', el).scrollTop = skrol;
 }
@@ -3425,7 +3429,7 @@ async function bayar() {
         if (terima < total) throw Error(`Tunai diterima kurang ${rm(total - terima)}.`);
         const syif = syifBuka(); if (!syif) throw Error('Syif sudah ditutup. Buka syif semula.');
         const t = S.troli, c = D.customers.get(t.customerId), ops = [], no = noResitBaru();
-        const pakai = {}, bmJ = {}; const items = t.items.map(i => { const p = D.products.get(i.productId); return { productId: p.id, name: p.name, strength: p.strength, price: hargaI(i), qty: i.qty, ...(i.u && { u: i.u, f: fB(i) }), allocs: agih(p.id, qB(i), pakai), ...(p.servis && { servis: true }) }; });
+        const pakai = {}, bmJ = {}; const items = t.items.map(i => { const p = D.products.get(i.productId); return { productId: p.id, name: p.name, strength: p.strength, price: hargaI(i), qty: i.qty, ...(i.dk && { disc: dkI(i), discNote: `${i.dk.jenis === '%' ? i.dk.nilai + '%' : rm(i.dk.nilai)}${i.dk.sebab ? ' · ' + i.dk.sebab : ''}` }), ...(i.u && { u: i.u, f: fB(i) }), allocs: agih(p.id, qB(i), pakai), ...(p.servis && { servis: true }) }; });
         bersihBaris(items, k.subtotal, k.total).forEach((n, x) => items[x].net = n);
         for (const i of items) for (const a of i.allocs) { const b = bmJ[a.batchId] ??= salin(D.batches.get(a.batchId) || a.baru); delete a.baru; b.qty -= a.qty; ops.push(gerak(b, -a.qty, 'Jualan', no)); }
         ops.push(...Object.values(bmJ).map(b => ['batches', b]));
@@ -4474,7 +4478,7 @@ const A = {
   buang: id => ubahQty(id, 0), tukarUnit: (id, el) => tukarUnit(id, el.dataset.u), bayar, pilihPelanggan,
   async diskaun() {
     if (!S.troli.items.length) return toast('Tambah item dahulu.', true);
-    const d = S.troli.diskaun, sub = kira().subtotal, had = tetapan().hadDiskaun;
+    const d = S.troli.diskaun, k0 = kira(), sub = k0.subtotal - k0.diskaunItem, had = tetapan().hadDiskaun;
     const PANTAS = { '%': [5, 10, 15, 20], RM: [100, 500, 1000, 2000] };
     await modal({
       tajuk: 'Diskaun bil', hantar: 'Guna diskaun', batal: d ? 'Buang diskaun' : 'Batal',
@@ -4512,6 +4516,21 @@ const A = {
       }
     }); lukisTroli();
   },
+  async dkItem(k) { const i = S.troli.items.find(x => kunciT(x) === k); if (!i) return; const p = D.products.get(i.productId), g = hargaI(i) * i.qty, d = i.dk, had = tetapan().hadDiskaun;
+    const r = await modal({ tajuk: 'Diskaun item', hantar: 'Guna diskaun', batal: d ? 'Buang diskaun' : 'Batal',
+      badan: h`<div class="sb-kepala"><div class="grow"><b>${p.name}</b><span class="sub">${p.strength} · ${String(i.qty)} × ${rm(hargaI(i))} = ${rm(g)}</span></div></div>
+        <div class="dk-tog" role="radiogroup"><label><input type="radio" name="jenis" value="%" ${d?.jenis !== 'RM' ? new Raw('checked') : ''}>Peratus (%)</label><label><input type="radio" name="jenis" value="RM" ${d?.jenis === 'RM' ? new Raw('checked') : ''}>Amaun (RM)</label></div>
+        <label class="f">Nilai diskaun<input name="nilai" inputmode="decimal" autocomplete="off" value="${d ? (d.jenis === '%' ? String(d.nilai) : (d.nilai / 100).toFixed(2)) : ''}" placeholder="0"></label>
+        <div class="pantas dk-pantas">${[5, 10, 15, 20].map(x => h`<button type="button" class="btn" data-pv="${String(x)}">${String(x)}%</button>`)}</div>
+        <label class="f">Sebab <span class="sub">(pilihan)</span><input name="sebab" value="${d?.sebab || ''}" placeholder="cth. hampir luput, kotak kemik"></label>
+        <div class="bayar-jumlah dk-ring"><div class="row"><span>Harga baris</span><span class="num">${rm(g)}</span></div><div class="row dk-baru"><span>Selepas diskaun</span><span class="num" id="dkiB">${rm(g)}</span></div></div>
+        <p class="sub" style="margin:0">Jumlah diskaun melebihi had staf ${String(had)}% memerlukan kelulusan semasa bayar.</p>`,
+      sedia(f, dlg) { const kemas = () => { let v; try { v = sen(f.nilai.value || '0'); } catch { v = 0; } const n = f.jenis.value === '%' ? Math.round(g * Math.min(v, 10000) / 10000) : Math.min(v, g); $('#dkiB', dlg).textContent = rm(g - n); };
+        f.addEventListener('input', kemas); f.addEventListener('change', kemas); dlg.querySelectorAll('[data-pv]').forEach(b => b.onclick = () => { f.querySelector('[name=jenis][value="%"]').checked = true; f.nilai.value = b.dataset.pv; kemas(); }); kemas();
+        if (d) { const bt = $('footer [data-tutup]', dlg); bt.removeAttribute('data-tutup'); bt.onclick = () => { delete i.dk; dlg.close(); lukisTroli(); }; } },
+      buat: f => { const v = sen(f.nilai || '0'); if (!(v > 0)) throw Error('Masukkan nilai diskaun.'); if (f.jenis === '%' && v > 10000) throw Error('Peratus maksimum 100%.'); if (f.jenis === 'RM' && v > g) throw Error(`Melebihi harga baris ${rm(g)}.`);
+        return { jenis: f.jenis, nilai: f.jenis === '%' ? v / 100 : v, sebab: (f.sebab || '').trim() }; } });
+    if (r) { i.dk = r; lukisTroli(); } },
   bilBaru() { if (!S.troli.items.length) return toast('Bil ini masih kosong. Tambah item dahulu sebelum buka bil baharu.'); if ((S.bilLain || []).length + 1 >= BIL_MAKS) return toast(`Maksimum ${BIL_MAKS} bil serentak.`, true);
     S.bilLain = [...(S.bilLain || []), S.troli]; S.troli = trolibaru(); lukisTroli(); lukisGrid?.(); toast(`Bil ${S.troli.no} dibuka. Bil lain disimpan di tab.`); $('#cari')?.focus(); },
   bilTukar(no) { const i = (S.bilLain || []).findIndex(b => String(b.no) === String(no)); if (i < 0) return; const ke = S.bilLain[i], lain = S.bilLain.filter((_, k) => k !== i);
