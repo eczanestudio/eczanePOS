@@ -1891,7 +1891,7 @@ function tagHargaBesar(c, d, x, y, max, z, al = 'left') { const rm = 'RM', n = t
   c.textAlign = 'left'; c.font = `800 ${k * .42}px ${TAG_F}`; c.fillText(rm, px, y); px += a + .4; c.font = `900 ${k}px ${TAG_F}`; c.fillText(n, px, y); px += b + 1; c.font = `600 ${k * .3}px ${TAG_F}`; c.fillText(ek, px, y); }
 const lokPendek = l => { l = String(l || '').trim(); return l.length > 7 ? l.slice(0, 7) : l; };
 let TAG_INK = '#000';
-function lukisTag(c, d, reka, W, H = 30) { if (reka === 'C' && !d.pek) reka = 'A'; const P = 2.4, kaki = (y, kiri) => { tagTeks(c, kiri, P + (reka === 'E' ? 3.2 : 0), y, W * .5, 2.1, 500); if (d.kod) tagTeks(c, d.kod, W - P, y, W * .45, 2.2, 500, 'right', true); };
+function lukisTag(c, d, reka, W, H = 30) { const P = 2.4, kaki = (y, kiri) => { tagTeks(c, kiri, P + (reka === 'E' ? 3.2 : 0), y, W * .5, 2.1, 500); if (d.kod) tagTeks(c, d.kod, W - P, y, W * .45, 2.2, 500, 'right', true); };
   c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); c.fillStyle = TAG_INK; c.strokeStyle = TAG_INK; c.textBaseline = 'alphabetic'; const besar = W > 60 ? 1.25 : 1;
   const lokT = [d.lok, W > 60 && d.kedua ? `RM${tagRM(d.kedua.h)}/${d.kedua.u}` : '', d.tkh].filter(Boolean).join(' · ');
   if (reka === 'A') { tagTeks(c, d.nama, P, 5.6, W - 2 * P, 4 * besar, 800); tagTeks(c, d.sub, P, 8.8, W - 2 * P, 2.5, 400); tagHargaBesar(c, d, P, 21.5, W - 2 * P, 9.5 * besar); kaki(27.6, lokT); }
@@ -1902,13 +1902,13 @@ function lukisTag(c, d, reka, W, H = 30) { if (reka === 'C' && !d.pek) reka = 'A
   if (reka === 'C') { const se = u => ('se' + u).toUpperCase(), rmC = (x, bulat) => bulat && x % 100 === 0 ? String(x / 100) : tagRM(x);
     c.lineWidth = .5; c.beginPath(); c.roundRect(.3, .3, W - .6, H - .6, 1.6); c.stroke();
     let cw = 0; const lk = lokPendek(d.lok); if (lk) { c.font = `700 2px ${TAG_F}`; cw = c.measureText(lk).width + 2; c.beginPath(); c.roundRect(W - P - cw, 2.4, cw, 3.2, 1.6); c.fill(); c.fillStyle = '#fff'; tagTeks(c, lk, W - P - cw / 2, 4.75, cw, 2, 700, 'center'); c.fillStyle = TAG_INK; }
-    c.font = `800 ${4.6 * besar}px ${TAG_F}`; const st = d.sub.split(' · ')[0] || '', nw = tagTeks(c, d.nama, P, 6.4, W - 2 * P - cw - 1.5 - (st ? Math.min(9, W * .14) : 0), 4.6 * besar, 800); if (st) tagTeks(c, st, P + nw + 1, 6.4, W - 2 * P - cw - nw - 2.5, 2.5, 500);
+    c.font = `800 ${4.6 * besar}px ${TAG_F}`; const st = d.sub.split(' · ')[0] || '', nw = tagTeks(c, d.nama, P, 6.4, W - 2 * P - cw - 1.5 - (st ? Math.min(12, W * .2) : 0), 4.6 * besar, 800); if (st) tagTeks(c, st, P + nw + 1, 6.4, W - 2 * P - cw - nw - 2.5, 2.5, 500);
     c.lineWidth = .3; c.beginPath(); c.moveTo(P, 8.6); c.lineTo(W - P, 8.6); c.stroke();
-    const mx = W * .54; c.setLineDash([.8, .6]); c.beginPath(); c.moveTo(mx, 10); c.lineTo(mx, H - 2); c.stroke(); c.setLineDash([]);
+    const mx = d.pek ? W * .54 : W; if (d.pek) { c.setLineDash([.8, .6]); c.beginPath(); c.moveTo(mx, 10); c.lineTo(mx, H - 2); c.stroke(); c.setLineDash([]); }
     const kol = (x, w, lbl, harga, bawah, bulat, z) => { tagTeks(c, lbl, x, 13, w, 2.1, 600); c.font = `800 ${z * .4}px ${TAG_F}`; const a = c.measureText('RM').width; let k = z; const n = rmC(harga, bulat); c.font = `900 ${k}px ${TAG_F}`; while (c.measureText(n).width + a + .5 > w && k > 4) c.font = `900 ${k -= .2}px ${TAG_F}`;
       c.font = `800 ${k * .4}px ${TAG_F}`; c.textAlign = 'left'; c.fillText('RM', x, 21.6); const a2 = c.measureText('RM').width; c.font = `900 ${k}px ${TAG_F}`; c.fillText(n, x + a2 + .4, 21.6); if (bawah) tagTeks(c, bawah, x, 25.6, w, 2.1, 500); };
-    kol(P, mx - P - 1.6, `${se(d.pek.u)} · ${d.pek.f} ${d.asas.u.toUpperCase()}`, d.pek.h, d.pek.jimat ? `jimat RM${rmC(d.pek.jimat, true)}` : '', true, 8.4 * besar);
-    kol(mx + 1.6, W - mx - 1.6 - P, se(d.asas.u), d.asas.h, 'jual loose', false, 7 * besar);
+    if (!d.pek) kol(P, W - 2 * P - (d.kod && W > 60 ? W * .3 : 0), se(d.asas.u), d.asas.h, d.sub.split(' · ').slice(1).join(' · '), false, 9 * besar); else { kol(P, mx - P - 1.6, `${se(d.pek.u)} · ${d.pek.f} ${d.asas.u.toUpperCase()}`, d.pek.h, d.pek.jimat ? `jimat RM${rmC(d.pek.jimat, true)}` : '', true, 8.4 * besar);
+    kol(mx + 1.6, W - mx - 1.6 - P, se(d.asas.u), d.asas.h, 'jual loose', false, 7 * besar); }
     if (d.kod && W > 60) tagTeks(c, d.kod, W - P, 28.4, W * .3, 1.9, 500, 'right', true); }
   if (reka === 'D') { c.lineWidth = .7; c.strokeRect(.35, .35, W - .7, H - .7); c.beginPath(); c.moveTo(W - 11, 0); c.lineTo(W, 0); c.lineTo(W, 11); c.closePath(); c.fill();
     c.save(); c.translate(W - 4.1, 4.1); c.rotate(Math.PI / 4); c.fillStyle = '#fff'; tagTeks(c, 'PROMO', 0, .8, 9, 2.2, 800, 'center'); c.restore();
