@@ -1904,7 +1904,7 @@ function lukisTag(c, d, reka, W, H = 30) { const P = 2.4, kaki = (y, kiri) => { 
     const kn = d.kedua ? Math.min(W * .4, 18) : 0; tagHargaBesar(c, d, P, 21, W - 2 * P - kn - 1, 8 * besar);
     if (d.kedua) { const t = `RM${tagRM(d.kedua.h)}/${d.kedua.u}`, x = W - P; c.lineWidth = .35; tagTeks(c, 'atau', x, 15.4, kn, 2.2, 500, 'right'); c.font = `800 2.7px ${TAG_F}`; const w = Math.min(kn, c.measureText(t).width + 2); c.strokeRect(x - w, 16.6, w, 4.2); tagTeks(c, t, x - w / 2, 19.7, w - 1, 2.7, 800, 'center'); }
     kaki(27.8, [d.lok, d.tkh].filter(Boolean).join(' · ')); }
-  if (reka === 'C') { const se = u => ('se' + u).toUpperCase(), rmC = (x, bulat) => bulat && x % 100 === 0 ? String(x / 100) : tagRM(x);
+  if (reka === 'C') { const se = u => ('se' + u).toUpperCase(), rmC = x => tagRM(x);
     c.lineWidth = .5; c.beginPath(); c.roundRect(.3, .3, W - .6, H - .6, 1.6); c.stroke();
     let cw = 0; const lk = lokPendek(d.lok); if (lk) { c.font = `700 2px ${TAG_F}`; cw = c.measureText(lk).width + 2; c.beginPath(); c.roundRect(W - P - cw, 2.4, cw, 3.2, 1.6); c.fill(); c.fillStyle = '#fff'; tagTeks(c, lk, W - P - cw / 2, 4.75, cw, 2, 700, 'center'); c.fillStyle = TAG_INK; }
     c.font = `800 ${4.6 * besar}px ${TAG_F}`; const st = d.sub.split(' · ')[0] || '', nw = tagTeks(c, d.nama, P, 6.4, W - 2 * P - cw - 1.5 - (st ? Math.min(12, W * .2) : 0), 4.6 * besar, 800); if (st) tagTeks(c, st, P + nw + 1, 6.4, W - 2 * P - cw - nw - 2.5, 2.5, 500);
@@ -1918,7 +1918,7 @@ function lukisTag(c, d, reka, W, H = 30) { const P = 2.4, kaki = (y, kiri) => { 
   if (reka === 'D') { c.lineWidth = .7; c.strokeRect(.35, .35, W - .7, H - .7); c.beginPath(); c.moveTo(W - 11, 0); c.lineTo(W, 0); c.lineTo(W, 11); c.closePath(); c.fill();
     c.save(); c.translate(W - 4.1, 4.1); c.rotate(Math.PI / 4); c.fillStyle = '#fff'; tagTeks(c, 'PROMO', 0, .8, 9, 2.2, 800, 'center'); c.restore();
     tagTeks(c, d.nama, P, 5.4, W - 2 * P - 8, 3.6 * besar, 800); tagTeks(c, d.sub, P, 8.6, W - 2 * P - 6, 2.4, 400);
-    if (d.asal) { const t = `JIMAT RM${tagRM(d.asal - d.h).replace(/\.00$/, '')}`; c.font = `800 2.5px ${TAG_F}`; const w = c.measureText(t).width + 2.4; c.beginPath(); c.roundRect(P, 10.2, w, 4, .8); c.fill(); c.fillStyle = '#fff'; tagTeks(c, t, P + 1.2, 13, w, 2.5, 800); c.fillStyle = TAG_INK;
+    if (d.asal) { const t = `JIMAT RM${tagRM(d.asal - d.h)}`; c.font = `800 2.5px ${TAG_F}`; const w = c.measureText(t).width + 2.4; c.beginPath(); c.roundRect(P, 10.2, w, 4, .8); c.fill(); c.fillStyle = '#fff'; tagTeks(c, t, P + 1.2, 13, w, 2.5, 800); c.fillStyle = TAG_INK;
       const lama = `RM${tagRM(d.asal)}`, wl = tagTeks(c, lama, P, 22.4, 16, 3, 500); c.lineWidth = .3; c.beginPath(); c.moveTo(P, 21.4); c.lineTo(P + wl, 21.4); c.stroke(); tagHargaBesar(c, d, P + wl + 1.6, 22.4, W - 2 * P - wl - 1.6, 7.6 * besar); }
     else tagHargaBesar(c, d, P, 22.4, W - 2 * P, 8.5 * besar);
     kaki(27.5, lokT); }
