@@ -2039,7 +2039,7 @@ function kadCadangan() { const t = tetapan().cadPO || { hari: 30, hantar: 7, lip
 /* ============================================================
    PERAKAUNAN: lejar automatik (catatan bergu dijana daripada transaksi sedia ada) + jurnal manual
    ============================================================ */
-const COA0 = [['1010', 'Tunai utama', 'A'], ['1020', 'Bank', 'A'], ['1090', 'Wang dalam transit', 'A'], ['1095', 'Terimaan kad & QR belum diselesaikan', 'A'], ['1150', 'Tunai laci & terimaan belum disetor', 'A'], ['1200', 'Penghutang (invois pelanggan)', 'A'], ['1250', 'Kredit pembekal', 'A'], ['1260', 'Pulangan pembekal belum dikredit', 'A'], ['1300', 'Inventori', 'A'], ['1500', 'Aset tetap', 'A'],
+const COA0 = [['1010', 'Tunai utama', 'A'], ['1020', 'Bank', 'A'], ['1090', 'Wang dalam transit', 'A'], ['1095', 'Terimaan kad belum diselesaikan', 'A'], ['1150', 'Tunai laci & terimaan belum disetor', 'A'], ['1200', 'Penghutang (invois pelanggan)', 'A'], ['1250', 'Kredit pembekal', 'A'], ['1260', 'Pulangan pembekal belum dikredit', 'A'], ['1300', 'Inventori', 'A'], ['1500', 'Aset tetap', 'A'],
   ['2000', 'Pemiutang pembekal', 'L'], ['2100', 'Pinjaman', 'L'], ['2900', 'Penerimaan stok tanpa PO', 'L'], ['3000', 'Modal pemilik', 'E'], ['3200', 'Ambilan pemilik', 'E'], ['3900', 'Suspens / belum dikelaskan', 'E'],
   ['4000', 'Jualan', 'H'], ['4100', 'Pulangan jualan', 'H'], ['4900', 'Pendapatan lain', 'H'], ['5000', 'Kos jualan', 'B'], ['5100', 'Kerugian & pelarasan stok', 'B'],
   ['6010', 'Sewa', 'B'], ['6020', 'Utiliti', 'B'], ['6030', 'Gaji & elaun', 'B'], ['6040', 'Penyelenggaraan', 'B'], ['6050', 'Pemasaran', 'B'], ['6060', 'Alat tulis & pejabat', 'B'], ['6090', 'Belanja lain', 'B'], ['6800', 'Susut nilai', 'B'], ['6900', 'Caj bank', 'B'], ['6910', 'Caj kad (MDR)', 'B'], ['6950', 'Lebihan / kurangan tunai', 'B']];
@@ -2082,7 +2082,7 @@ const normal = j => j === 'A' || j === 'B' ? 1 : -1;
 function csvDl(nama, rows) { const t = rows.map(r => r.map(v => { v = String(v ?? ''); return /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; }).join(',')).join('\r\n'), b = new Blob(['\ufeff' + t], { type: 'text/csv' }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = nama; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
 document.addEventListener('change', e => { const k = e.target.dataset?.ak; if (!k) return; if (k === 'dari') S.akDari = e.target.value; if (k === 'hingga') S.akHingga = e.target.value; if (k === 'akaun') S.akAkaun = e.target.value; lukisLaman(); });
 /* Settlement kad / QR: jualan kad & DuitNow masuk ke "belum diselesaikan" semasa tutup syif; bank dikreditkan apabila settlement direkod (bersih selepas MDR) */
-const KAEDAH_SETTLE = ['kad', 'duitnow'];
+const KAEDAH_SETTLE = ['kad']; /* DuitNow QR masuk terus ke bank semasa bayaran; hanya kad ada kelewatan settlement */
 const settleCfg = () => ({ kad: { mdr: 1.5, hari: 2 }, duitnow: { mdr: 0.5, hari: 1 }, ...(tetapan().settle || {}) });
 const kadTunggu = kd => semua('nota').filter(n => n.jenis === 'kad' && !n.setId && !n.batal && (!kd || n.kaedah === kd)).sort((a, b) => a.at - b.at);
 function kadSyif(s, kaedah) { const ops = [], tf = jumlah(Object.entries(kaedah).filter(([x]) => x !== 'tunai' && !KAEDAH_SETTLE.includes(x)), ([, v]) => v);
@@ -2090,7 +2090,7 @@ function kadSyif(s, kaedah) { const ops = [], tf = jumlah(Object.entries(kaedah)
   for (const kd of KAEDAH_SETTLE) if (kaedah[kd] > 0) ops.push(['nota', { id: uid(), no: noDok('KD', D.nota), jenis: 'kad', kaedah: kd, at: Date.now(), date: tkh(), shiftId: s.id, by: S.user.name, amount: kaedah[kd], note: `Syif ${s.openedBy}, ${tunjukTkh(tkh(s.openedAt))}` }]);
   return ops; }
 function panelSettle() { const T = kadTunggu(); if (!T.length && !semua('nota').some(n => n.jenis === 'settle')) return ''; const C = settleCfg(), lewat = T.filter(n => (Date.now() - n.at) / 864e5 > (C[n.kaedah]?.hari || 2) + 1);
-  return h`<section class="kad st-p"><div class="row"><div class="grow"><h3>Kad & QR belum diselesaikan</h3><p class="sub">${T.length ? `${String(T.length)} syif · ${rm(jumlah(T, n => n.amount))} menunggu masuk ke bank` : 'Semua jualan kad & QR sudah diselesaikan.'}${lewat.length ? ` · ${lewat.length} lewat` : ''}</p></div>${T.length ? h`<button class="btn utama" data-a="settleKad">${ikon('semak')}Terima settlement</button>` : ''}</div>
+  return h`<section class="kad st-p"><div class="row"><div class="grow"><h3>Kad belum diselesaikan</h3><p class="sub">${T.length ? `${String(T.length)} syif · ${rm(jumlah(T, n => n.amount))} menunggu masuk ke bank` : 'Semua jualan kad sudah diselesaikan.'}${lewat.length ? ` · ${lewat.length} lewat` : ''}</p></div>${T.length ? h`<button class="btn utama" data-a="settleKad">${ikon('semak')}Terima settlement</button>` : ''}</div>
     ${T.length ? h`<div class="st-l">${T.slice(0, 8).map(n => { const hr = Math.floor((Date.now() - n.at) / 864e5), lw = hr > (C[n.kaedah]?.hari || 2) + 1; return h`<div class="st-r"><span class="tag ${lw ? 'ba' : ''}">${KAEDAH[n.kaedah]}</span><span class="grow">${tunjukTkh(n.date)} <span class="sub">· ${n.note}</span></span><span class="sub">${hr ? hr + ' hari' : 'hari ini'}</span><b>${rm(n.amount)}</b></div>`; })}</div>` : ''}</section>`; }
 const stokRendah = () => semua('products').filter(p => p.active && !p.servis && p.min > 0 && baki(p.id) <= p.min);
 const batchLuput = hari => semua('batches').filter(b => b.qty > 0 && hariKe(b.expiry) <= hari).sort((a, b) => a.expiry.localeCompare(b.expiry));
@@ -5196,7 +5196,7 @@ const A = {
     if (laras) await larasStok(laras, false);
     if (elup && await editLuput(elup)) A.batch(id);
   },
-  async settleKad(kd0) { wajib('lulus'); const C = settleCfg(), ada = KAEDAH_SETTLE.filter(k => kadTunggu(k).length); if (!ada.length) throw Error('Tiada jualan kad atau QR yang menunggu settlement.'); const kd = kd0 && ada.includes(kd0) ? kd0 : ada[0], T = kadTunggu(kd);
+  async settleKad(kd0) { wajib('lulus'); const C = settleCfg(), ada = KAEDAH_SETTLE.filter(k => kadTunggu(k).length); if (!ada.length) throw Error('Tiada jualan kad yang menunggu settlement.'); const kd = kd0 && ada.includes(kd0) ? kd0 : ada[0], T = kadTunggu(kd);
     const ok = await modal({ tajuk: `Terima settlement · ${KAEDAH[kd]}`, hantar: 'Rekod settlement',
       badan: h`${ada.length > 1 ? h`<div class="dk-tog">${ada.map(k => h`<label><input type="radio" name="kd" value="${k}" ${k === kd ? new Raw('checked') : ''} data-kd><span>${KAEDAH[k]} (${rm(jumlah(kadTunggu(k), n => n.amount))})</span></label>`)}</div>` : ''}
         <p class="sub">Tanda jualan syif yang termasuk dalam wang yang masuk ke bank, kemudian masukkan amaun bersih seperti dalam penyata bank.</p>
