@@ -1135,6 +1135,7 @@ body.paparan{font-size:min(1.5625vw,2.667vh)}html:has(body.paparan){font-size:mi
 .troli.gaya-d .d-hs{white-space:nowrap}@media(max-width:520px){.troli.gaya-d .d-tbx{display:none}}
 .ci-troli{display:flex;gap:.6rem;align-items:flex-start;padding:.6rem .75rem;border-radius:12px;background:#e8f4ff;color:#14558f;margin:.5rem 0}.ci-troli svg{width:20px;height:20px;flex:none;margin-top:.1rem}.ci-troli>div{display:grid}.ci-troli .sub{color:inherit;opacity:.85;font-size:.8rem}
 .kr-tr{display:block;font-size:.7rem;color:#14558f;font-weight:700}.kr-jl{display:flex;align-items:center;gap:.3rem;font-size:.75rem;color:#9a5a12;background:#fff1dc;border-radius:7px;padding:.1rem .45rem;margin-top:.25rem;width:fit-content}.kr-jl svg{width:13px;height:13px}
+.cp-set{gap:.6rem;align-items:flex-end;flex-wrap:wrap;margin:.4rem 0}.cp-set .f{width:9rem}.cp-wrap{max-height:52vh;overflow:auto;border:1px solid var(--garis,#e6e4f2);border-radius:12px}.cp td{vertical-align:middle}.cp .cp-d{display:block;font-size:.75rem}.cp .cp-q{width:4.5rem;text-align:center}.cp select{max-width:11rem}.cp .cp-merah{color:#c92a2a;font-weight:800}.cp-jum{font-weight:700;margin-top:.5rem}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -2009,6 +2010,15 @@ function pecahPek(p, n) { const k = pekOf(p).sort((a, b) => b.f - a.f)[0]; if (!
 const stokTahap = p => { if (p.servis) return ''; const n = baki(p.id); return !n && bakiNeg(p.id) ? 'neg' : !n ? 'habis' : n <= (p.min || 0) ? 'rendah' : ''; };
 const stokTeks = p => p.servis ? 'Servis' : pecahPek(p, baki(p.id));
 function pekDariKod(q) { for (const p of semua('products')) { const k = pekOf(p).find(k => k.barcode && k.barcode === q); if (k) return { p, u: k.u }; } return null; }
+/* Cadangan pesanan automatik: purata jualan × (tempoh hantar + hari liputan) − baki − dalam pesanan */
+function dlmPesanan() { const m = new Map(); for (const po of semua('purchases').filter(menungguPO)) po.lines.forEach((l, i) => { const t = jumlah(po.receipts.flatMap(r => (r.lines || []).filter(x => x.idx === i)), x => x.qty || 0), q = Math.max(0, l.qty - t) * (l.f || 1); if (q) m.set(l.productId, (m.get(l.productId) || 0) + q); }); return m; }
+function pembekalAkhir() { const m = new Map(); for (const po of semua('purchases').filter(p => !p.cancelledAt).sort((a, b) => a.at - b.at)) for (const l of po.lines) m.set(l.productId, { sid: po.supplierId, cost: l.cost / (l.f || 1) }); return m; }
+function cadanganPesanan(o) { const hari = Math.max(7, o.hari || 30), dari = Date.now() - hari * 864e5, jual = new Map(), dp = dlmPesanan(), pa = pembekalAkhir(), sasar = (o.hantar || 0) + (o.liputan || 0);
+  for (const m of semua('movements')) if (m.at >= dari && (m.jenis === 'Jualan' || m.jenis === 'Refund' || m.jenis === 'Batal jualan')) jual.set(m.productId, (jual.get(m.productId) || 0) - m.qty);
+  return semua('products').filter(p => p.active && !p.servis).map(p => { const j = Math.max(0, jual.get(p.id) || 0), pur = j / hari, bk = Math.max(0, baki(p.id)), on = dp.get(p.id) || 0, perlu = Math.max(Math.ceil(pur * sasar), p.min > 0 ? p.min * 2 : 0);
+    const kurang = perlu - bk - on; if (kurang <= 0 || (!j && !(p.min > 0 && bk <= p.min))) return null; const pk = pekOf(p).slice().sort((a, z) => z.f - a.f)[0], x = pa.get(p.id);
+    const unit = pk && kurang >= pk.f * .5 ? pk : null, qty = unit ? Math.ceil(kurang / unit.f) : kurang, kos = x?.cost ?? p.cost ?? 0;
+    return { p, j, pur, bk, on, perlu, kurang, unit, qty, kos, sid: x?.sid || p.supplierId || '', hariHabis: pur ? Math.floor(bk / pur) : null }; }).filter(Boolean).sort((a, b) => (a.hariHabis ?? 999) - (b.hariHabis ?? 999)); }
 const stokRendah = () => semua('products').filter(p => p.active && !p.servis && p.min > 0 && baki(p.id) <= p.min);
 const batchLuput = hari => semua('batches').filter(b => b.qty > 0 && hariKe(b.expiry) <= hari).sort((a, b) => a.expiry.localeCompare(b.expiry));
 /* FEFO: batch paling awal luput keluar dahulu */
@@ -3165,7 +3175,7 @@ const PAPAR = {
     const bulan = tkh().slice(0, 7), nb = jumlah(hidup.filter(p => tkh(p.at).startsWith(bulan)), nilaiPO);
     const kpi = (ik, bg, wr, t, v, bw, id) => h`<button class="kpibtn" data-a="poTapis" data-id="${id}"><span class="lam" style="background:${bg};color:${wr}">${ikon(ik)}</span><div><span class="sub">${t}</span><b>${v}</b><span class="sub">${bw}</span></div></button>`;
     const terima = po => { const p = jumlah(po.lines, l => l.qty), r = jumlah(po.receipts.flatMap(x => x.lines || []), l => l.qty || 0); return p ? Math.min(100, r / p * 100) : 0; };
-    return h`${kepala('Purchase Orders / GRN', h`<button class="btn" data-a="pergi" data-id="pembekal">Suppliers</button><button class="btn utama" data-a="poBaru">Pesanan baharu</button>`)}
+    return h`${kepala('Purchase Orders / GRN', h`<button class="btn" data-a="pergi" data-id="pembekal">Suppliers</button><button class="btn" data-a="cadanganPO">${ikon('laporan')}Cadangan pesanan</button><button class="btn utama" data-a="poBaru">Pesanan baharu</button>`)}
       <div class="kpi empat-kpi">${kpi('po', '#eeecff', '#6c5ce7', 'Draf', hidup.filter(p => !p.sentAt).length, 'belum dihantar', 'draf')}${kpi('lori', '#dcf6f3', '#137a70', 'Menunggu barang', hidup.filter(menungguPO).length, 'perlu GRN', 'tunggu')}
         ${kpi('tunai', '#fff1dc', '#d9822b', 'Belum dibayar', rm(jumlah(hidup, hutangPO)), `${hidup.filter(p => hutangPO(p) > 0).length} pesanan`, 'hutang')}${kpi('laporan', '#e3f8d2', '#3f8a17', 'Pesanan bulan ini', rm(nb), 'nilai pesanan', 'semua')}</div>
       ${senaraiBeli().length ? h`<section class="panel"><div class="row"><div class="grow"><h2>Senarai beli dari Cek <span class="tag">${String(senaraiBeli().length)}</span></h2><p class="sub">Item yang ditanda staf semasa di rak. Buat draf PO untuk pembekal dengan item terbanyak; baki kekal dalam senarai.</p></div><button class="btn utama" data-a="beliPO">Buat draf PO</button></div>
@@ -5044,6 +5054,26 @@ const A = {
     if (elup && await editLuput(elup)) A.batch(id);
   },
   poBaru: () => editorPO(),
+  async cadanganPO() { wajib('belian'); const t0 = tetapan().cadPO || { hari: 30, hantar: 7, liputan: 14 }, SP = semua('suppliers').sort((a, b) => a.name.localeCompare(b.name));
+    let C = cadanganPesanan(t0); const opsi = sid => h`<option value="">— Pilih pembekal —</option>${SP.map(x => h`<option value="${x.id}" ${x.id === sid ? SEL : ''}>${x.name}</option>`)}`;
+    const baris = (c, i) => h`<tr data-i="${String(i)}"><td><input type="checkbox" name="k${i}" checked></td><td><b>${c.p.name}</b> <span class="sub">${c.p.strength || ''}</span><span class="sub cp-d">Jual ${String(c.j)} ${c.p.unit}/${String(t0.hari)} hari · baki ${String(c.bk)}${c.on ? ` · dalam pesanan ${c.on}` : ''}${c.hariHabis !== null ? ` · habis ~${c.hariHabis} hari` : ' · bawah paras minimum'}</span></td>
+      <td class="${c.hariHabis !== null && c.hariHabis <= t0.hantar ? 'cp-merah' : ''}">${c.hariHabis === null ? '—' : String(c.hariHabis) + ' hari'}</td><td><input name="q${i}" inputmode="numeric" value="${String(c.qty)}" class="cp-q"> <span class="sub">${c.unit ? c.unit.u + ' (' + c.unit.f + ')' : c.p.unit}</span></td><td><select name="s${i}">${opsi(c.sid)}</select></td><td class="r">${rm(c.kos * c.qty * (c.unit?.f || 1))}</td></tr>`;
+    const ok = await modal({ tajuk: 'Cadangan pesanan automatik', hantar: 'Cipta draf PO', lebar: true,
+      badan: h`<p class="sub">Kuantiti = purata jualan harian × (tempoh hantar + hari liputan), tolak baki dan barang dalam pesanan. Produk dengan paras minimum sentiasa disasarkan sekurang-kurangnya 2× minimum.</p>
+        <div class="row cp-set"><label class="f">Data jualan (hari)<input name="hari" inputmode="numeric" value="${String(t0.hari)}"></label><label class="f">Tempoh hantar (hari)<input name="hantar" inputmode="numeric" value="${String(t0.hantar)}"></label><label class="f">Hari liputan stok<input name="liputan" inputmode="numeric" value="${String(t0.liputan)}"></label><button type="button" class="btn" data-cp="kira">Kira semula</button></div>
+        <div class="cp-wrap">${C.length ? h`<table class="jadual cp"><thead><tr><th></th><th>Produk</th><th>Habis</th><th>Pesan</th><th>Pembekal</th><th class="r">Anggaran</th></tr></thead><tbody>${C.map(baris)}</tbody></table>` : h`<p class="kosong">Tiada produk perlu dipesan. Stok mencukupi untuk tempoh yang ditetapkan.</p>`}</div>
+        <p class="sub cp-jum"></p>`,
+      sedia(f, d) { const jum = () => { let n = 0, v = 0; const ps = new Set(); C.forEach((c, i) => { if (!f['k' + i]?.checked) return; const q = Number(f['q' + i].value) || 0; if (!q) return; n++; v += q * c.kos * (c.unit?.f || 1); ps.add(f['s' + i].value || '?'); }); $('.cp-jum', d).textContent = `${n} produk · ${ps.size} pembekal · anggaran ${rm(v)}`; };
+        d.addEventListener('input', jum); d.addEventListener('change', jum);
+        d.addEventListener('click', e => { if (!e.target.closest('[data-cp=kira]')) return; const o = { hari: Number(f.hari.value) || 30, hantar: Number(f.hantar.value) || 0, liputan: Number(f.liputan.value) || 0 }; Object.assign(t0, o); C = cadanganPesanan(o);
+          $('.cp-wrap', d).innerHTML = C.length ? String(h`<table class="jadual cp"><thead><tr><th></th><th>Produk</th><th>Habis</th><th>Pesan</th><th>Pembekal</th><th class="r">Anggaran</th></tr></thead><tbody>${C.map(baris)}</tbody></table>`) : '<p class="kosong">Tiada produk perlu dipesan.</p>'; jum(); });
+        jum(); },
+      async buat(f) { const g = new Map(); C.forEach((c, i) => { if (f['k' + i] !== 'on') return; const q = Math.round(Number(f['q' + i]) || 0); if (q <= 0) return; const sid = f['s' + i]; if (!sid) throw Error(`Pilih pembekal untuk ${c.p.name}.`);
+          (g.get(sid) || g.set(sid, []).get(sid)).push({ productId: c.p.id, name: c.p.name, strength: c.p.strength, unit: c.unit ? c.unit.u : c.p.unit, ...(c.unit && { f: c.unit.f, unitAsas: c.p.unit }), qty: q, cost: Math.round(c.kos * (c.unit?.f || 1)) }); });
+        if (!g.size) throw Error('Pilih sekurang-kurangnya satu produk.'); const ops = [], tmp = new Map(D.purchases);
+        for (const [sid, lines] of g) { const sp = D.suppliers.get(sid), rec = { id: uid(), no: noDok('PO', tmp), at: Date.now(), by: S.user.name, supplierId: sid, supplier: sp.name, note: 'Dijana daripada cadangan pesanan', lines, sentAt: null, closedAt: null, cancelledAt: null, receipts: [], payments: [] }; tmp.set(rec.id, rec); ops.push(['purchases', rec], audit('Cipta pesanan', `${rec.no}, ${sp.name}, ${rm(nilaiPO(rec))} (cadangan automatik)`)); }
+        ops.push(['settings', { ...tetapan(), po: (tetapan().po || 1) + g.size, cadPO: { hari: Number(f.hari) || 30, hantar: Number(f.hantar) || 0, liputan: Number(f.liputan) || 0 } }]); await DB.commit(ops); return g.size; } });
+    if (ok) { toast(`${ok} draf pesanan dicipta. Semak dan hantar kepada pembekal.`); S.po = 'draf'; lukis(); } },
   poTapis(id) { S.po = id; lukisLaman(); },
   pesananPembekal(id) { pergi('belian'); S.po = 'semua'; S.q = D.suppliers.get(id).name; lukisLaman(); },
   async lihatPO(id) {
