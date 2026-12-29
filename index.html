@@ -1145,6 +1145,7 @@ body.paparan{font-size:min(1.5625vw,2.667vh)}html:has(body.paparan){font-size:mi
 @media(max-width:700px){.sp-kpi{grid-template-columns:1fr 1fr!important}}
 .abc-set{gap:.6rem;align-items:center;flex-wrap:wrap;margin-bottom:1rem}.abc-k{font-weight:900;font-size:1.1rem}.abc-t{display:inline-grid;place-items:center;width:1.7rem;height:1.7rem;border-radius:8px;font-weight:900}.abc-wrap{max-height:62vh;overflow:auto;margin-top:.6rem}.abc-lok{display:block;font-size:.75rem}.abc-dua{grid-template-columns:1fr}.abc-dua>.panel{min-width:0}
 @media(max-width:1100px){.abc-dua{grid-template-columns:1fr}}
+.ak-bar{gap:.6rem;align-items:flex-end;flex-wrap:wrap;margin-bottom:1rem}.ak-d{width:10rem}.ak-t td,.ak-t th{padding:.45rem .6rem}.ak-jum td{font-weight:800;border-top:2px solid var(--botol,#1d1b4b)}.ak-besar td{font-size:1.1rem}.ak-h td{font-weight:800;color:#6c5ce7;padding-top:1rem}.ak-pl{max-width:760px}.ak-ref{display:block;font-size:.75rem}.ak-batal{opacity:.5;text-decoration:line-through}.ak-eks{display:flex;gap:.6rem;flex-wrap:wrap;margin:.8rem 0}.ak-jm select{width:100%}.ak-n{width:7rem;text-align:right}.pautan{background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;text-align:left}.pautan:hover{color:#6c5ce7;text-decoration:underline}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -1252,14 +1253,14 @@ const KAT_IKON = ['kotak', 'perisai', 'orang', 'gear', 'tag', 'troli', 'kalendar
    Untuk tukar kepada backend, ganti objek DB sahaja. commit() mesti
    kekal atomik: semua operasi berjaya, atau tiada satu pun.
    ============================================================ */
-const JADUAL = ['products', 'batches', 'sales', 'customers', 'users', 'shifts', 'movements', 'audit', 'held', 'settings', 'suppliers', 'purchases', 'expenses', 'docs', 'vault', 'mata', 'kiraan', 'gambar', 'nota'];
+const JADUAL = ['products', 'batches', 'sales', 'customers', 'users', 'shifts', 'movements', 'audit', 'held', 'settings', 'suppliers', 'purchases', 'expenses', 'docs', 'vault', 'mata', 'kiraan', 'gambar', 'nota', 'jurnal'];
 const D = Object.fromEntries(JADUAL.map(t => [t, new Map()]));
 const DB = {
   db: null,
   siaran: new BroadcastChannel('eczanepos'), ver: 0,
   open() {
     return new Promise((ok, no) => {
-      const r = indexedDB.open('eczanepos', 9);
+      const r = indexedDB.open('eczanepos', 10);
       r.onupgradeneeded = () => JADUAL.forEach(t => r.result.objectStoreNames.contains(t) || r.result.createObjectStore(t, { keyPath: 'id' }));
       r.onsuccess = () => { this.db = r.result; this.db.onversionchange = () => { this.db.close(); document.body.innerHTML = '<div style="font:16px system-ui;padding:2rem;text-align:center">Versi baharu eczanePOS dibuka di tab lain. <a href="">Muat semula</a> tab ini.</div>'; }; ok(); };
       r.onblocked = () => { const el = document.querySelector('.splash-isi') || document.body; if (document.getElementById('dbSekat')) return; el.insertAdjacentHTML('beforeend', '<p id="dbSekat" style="font:15px system-ui;max-width:420px;margin:1rem auto;padding:1rem;border-radius:12px;background:#fff4d6;color:#8a5a00;text-align:center">Sistem sedang dikemas kini. <strong style="font:inherit;font-weight:700">Tutup tab atau tetingkap eczanePOS yang lain</strong> (termasuk aplikasi yang dipasang), kemudian tunggu. Halaman ini akan dibuka secara automatik.</p>'); };
@@ -2033,6 +2034,49 @@ function kadCadangan() { const t = tetapan().cadPO || { hari: 30, hantar: 7, lip
   return h`<section class="panel kd-cp"><div class="row"><span class="lam" style="background:#eeecff;color:#6c5ce7">${ikon('troli')}</span><div class="grow"><h2>Perlu dipesan</h2><p class="sub">${String(C.length)} produk · anggaran ${rm(nilai)} · liputan ${String(t.hantar + t.liputan)} hari</p></div><button class="btn utama kecil" data-a="cadanganPO">Lihat cadangan</button></div>
     ${desak.length ? h`<div class="kd-cp-desak">${String(desak.length)} produk akan habis sebelum barang sampai (tempoh hantar ${String(t.hantar)} hari)</div>` : ''}
     <ul class="kd-cp-l">${atas.map(c => h`<li><b class="grow">${c.p.name} <span class="sub">${c.p.strength || ''}</span></b><span class="sub">baki ${String(c.bk)} ${c.p.unit}</span><span class="${c.hariHabis !== null && c.hariHabis <= t.hantar ? 'kd-merah' : 'sub'}">${c.hariHabis === null ? 'bawah minimum' : `habis ~${c.hariHabis} hari`}</span><span class="kd-q">pesan ${String(c.qty)} ${c.unit ? c.unit.u : c.p.unit}</span></li>`)}</ul></section>`; }
+
+/* ============================================================
+   PERAKAUNAN: lejar automatik (catatan bergu dijana daripada transaksi sedia ada) + jurnal manual
+   ============================================================ */
+const COA0 = [['1010', 'Tunai utama', 'A'], ['1020', 'Bank', 'A'], ['1090', 'Wang dalam transit', 'A'], ['1150', 'Tunai laci & terimaan belum disetor', 'A'], ['1200', 'Penghutang (invois pelanggan)', 'A'], ['1250', 'Kredit pembekal', 'A'], ['1260', 'Pulangan pembekal belum dikredit', 'A'], ['1300', 'Inventori', 'A'], ['1500', 'Aset tetap', 'A'],
+  ['2000', 'Pemiutang pembekal', 'L'], ['2100', 'Pinjaman', 'L'], ['2900', 'Penerimaan stok tanpa PO', 'L'], ['3000', 'Modal pemilik', 'E'], ['3200', 'Ambilan pemilik', 'E'], ['3900', 'Suspens / belum dikelaskan', 'E'],
+  ['4000', 'Jualan', 'H'], ['4100', 'Pulangan jualan', 'H'], ['4900', 'Pendapatan lain', 'H'], ['5000', 'Kos jualan', 'B'], ['5100', 'Kerugian & pelarasan stok', 'B'],
+  ['6010', 'Sewa', 'B'], ['6020', 'Utiliti', 'B'], ['6030', 'Gaji & elaun', 'B'], ['6040', 'Penyelenggaraan', 'B'], ['6050', 'Pemasaran', 'B'], ['6060', 'Alat tulis & pejabat', 'B'], ['6090', 'Belanja lain', 'B'], ['6800', 'Susut nilai', 'B'], ['6900', 'Caj bank', 'B'], ['6950', 'Lebihan / kurangan tunai', 'B']];
+const JENIS_AK = { A: 'Aset', L: 'Liabiliti', E: 'Ekuiti', H: 'Hasil', B: 'Belanja' };
+const coa = () => { const m = new Map(COA0.map(([k, n, j]) => [k, { k, n, j }])); for (const x of tetapan().coa || []) m.set(x.k, x); return m; };
+const AK_BELANJA = { sewa: '6010', utiliti: '6020', gaji: '6030', selenggara: '6040', pemasaran: '6050', pejabat: '6060', lain: '6090' };
+function jurnalAuto() { const J = [], tk = t => tkh(t), add = (at, ref, ket, L, src) => { L = L.filter(l => l[1] || l[2]); if (L.length) J.push({ at, date: tk(at), ref, ket, src, lines: L.map(([a, dr, cr]) => ({ a, dr: Math.max(0, dr), cr: Math.max(0, cr) })) }); };
+  const dc = (a, b, n) => n >= 0 ? [[a, n, 0], [b, 0, n]] : [[b, -n, 0], [a, 0, -n]];
+  const kosB = m => Math.round(Math.abs(m.qty) * (D.batches.get(m.batchId)?.cost ?? D.products.get(m.productId)?.cost ?? 0));
+  for (const sv of semua('sales')) { add(sv.at, sv.no, `Jualan ${sv.no}`, dc('1150', '4000', sv.total), 'jualan'); const k = jumlah(sv.items, i => jumlah(i.allocs || [], a => a.qty * a.cost)); add(sv.at, sv.no, `Kos jualan ${sv.no}`, dc('5000', '1300', k), 'jualan');
+    for (const f of sv.refunds || []) { add(f.at, sv.no, `Refund ${sv.no}`, dc('4100', '1150', f.amount), 'refund'); add(f.at, sv.no, `Stok dipulangkan ${sv.no}`, dc('1300', '5000', f.cost || 0), 'refund'); } }
+  const PO = semua('purchases').filter(p => !p.cancelledAt), noPO = new Set(PO.map(p => p.no));
+  for (const po of PO) { for (const rc of po.receipts) add(rc.at, po.no, `Terima stok ${po.no}${rc.invoice ? ' · inv ' + rc.invoice : ''} · ${namaP(po)}`, dc('1300', '2000', jumlah(rc.lines, l => l.qty * l.cost)), 'belian');
+    for (const p of po.payments) if (p.method === 'kredit') add(p.at, po.no, `Kredit pembekal digunakan ${po.no}`, dc('2000', '1250', p.amount), 'kredit'); }
+  for (const n of semua('nota').filter(n => !n.batal)) {
+    if (n.jenis === 'pulang') add(n.at, n.no, `Pulang barang ${n.no} · ${n.supplier}`, dc('1260', '1300', n.nilai), 'nota');
+    if (n.jenis === 'cn') { const L = jumlah((n.pulang || []).map(id => D.nota.get(id)).filter(Boolean), x => x.nilai), ln = [['1250', n.amount, 0], ['1260', 0, L]]; if (n.amount > L) ln.push(['5000', 0, n.amount - L]); if (L > n.amount) ln.push(['5100', L - n.amount, 0]); add(n.at, n.ref, `Nota kredit ${n.ref} · ${n.supplier}`, ln, 'nota'); }
+    if (n.jenis === 'dn') add(n.at, n.ref, `Nota debit ${n.ref} · ${n.supplier}`, dc('5000', '1250', n.amount), 'nota'); }
+  for (const m of semua('movements')) { const v = kosB(m) * Math.sign(m.qty); if (!v) continue;
+    if (['Pelarasan', 'Pelupusan', 'Imbang negatif', 'Edit tarikh luput'].includes(m.jenis)) add(m.at, m.ref || '', `${m.jenis} stok`, dc('1300', '5100', v), 'stok');
+    else if (m.jenis === 'Stok pembukaan') add(m.at, m.ref || '', 'Stok pembukaan', dc('1300', '3000', v), 'stok');
+    else if (m.jenis === 'Invois' || m.jenis === 'Batal invois') add(m.at, m.ref || '', `Kos ${m.jenis.toLowerCase()}`, dc('1300', '5000', v), 'stok');
+    else if (m.jenis === 'Terima stok' && !noPO.has(String(m.ref || '').split(',')[0])) add(m.at, m.ref || '', 'Terima stok tanpa PO', dc('1300', '2900', v), 'stok'); }
+  for (const d of semua('docs').filter(d => d.jenis === 'inv' && d.status !== 'batal' && d.status !== 'draf')) { add(d.at, d.no, `Invois ${d.no}`, dc('1200', '4000', d.total || 0), 'invois'); for (const p of d.payments || []) add(p.at, d.no, `Bayaran invois ${d.no}`, dc(p.shiftId ? '1150' : '1090', '1200', p.amount), 'invois'); }
+  for (const v of semua('vault')) { const ak = v.akaun === 'bank' ? '1020' : '1010', t = v.type, a = v.amount; let c = '3900';
+    if (t === 'syif' || t === 'jualan' || t === 'float') c = '1150'; else if (t === 'pembekal') c = a > 0 ? '1250' : '2000'; else if (t === 'belanja') c = AK_BELANJA[D.expenses.get(v.expenseId)?.category] || '6090';
+    else if (t === 'bank' || t === 'deposit' || t === 'tarik') c = '1090'; else if (t === 'modal' || t === 'buka') c = '3000'; else if (t === 'ambil') c = '3200'; else if (t === 'kira') c = '6950'; else if (t === 'caj') c = a < 0 ? '6900' : '4900';
+    add(v.at, v.ref || '', v.note || `Tunai/bank · ${t}`, dc(ak, c, a), 'tunai'); }
+  for (const j of semua('jurnal').filter(j => !j.batal)) J.push({ at: j.at, date: j.date, ref: j.no, ket: j.note, src: 'manual', id: j.id, lines: j.lines.map(l => ({ a: l.a, dr: l.dr || 0, cr: l.cr || 0, memo: l.memo })) });
+  J.sort((a, b) => a.date.localeCompare(b.date) || a.at - b.at);
+  /* Stok yang diimport tanpa rekod pembukaan: laraskan akaun Inventori kepada nilai batch sebenar, ke ekuiti, pada tarikh terawal */
+  const inv = jumlah(J.flatMap(e => e.lines.filter(l => l.a === '1300')), l => l.dr - l.cr), sebenar = jumlah(semua('batches').filter(b => b.qty > 0), b => Math.round(b.qty * (b.cost || 0))), bz = sebenar - inv;
+  if (bz && J.length) J.unshift({ at: J[0].at - 1, date: J[0].date, ref: 'AUTO', ket: 'Pelarasan pembukaan inventori (stok tanpa rekod pembukaan)', src: 'auto', lines: bz > 0 ? [{ a: '1300', dr: bz, cr: 0 }, { a: '3000', dr: 0, cr: bz }] : [{ a: '3000', dr: -bz, cr: 0 }, { a: '1300', dr: 0, cr: -bz }] });
+  return J; }
+function bakiAkaun(J, hingga, dari) { const m = new Map(); for (const e of J) { if (e.date > hingga || (dari && e.date < dari)) continue; for (const l of e.lines) { const x = m.get(l.a) || { dr: 0, cr: 0 }; x.dr += l.dr; x.cr += l.cr; m.set(l.a, x); } } return m; }
+const normal = j => j === 'A' || j === 'B' ? 1 : -1;
+function csvDl(nama, rows) { const t = rows.map(r => r.map(v => { v = String(v ?? ''); return /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; }).join(',')).join('\r\n'), b = new Blob(['\ufeff' + t], { type: 'text/csv' }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = nama; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+document.addEventListener('change', e => { const k = e.target.dataset?.ak; if (!k) return; if (k === 'dari') S.akDari = e.target.value; if (k === 'hingga') S.akHingga = e.target.value; if (k === 'akaun') S.akAkaun = e.target.value; lukisLaman(); });
 const stokRendah = () => semua('products').filter(p => p.active && !p.servis && p.min > 0 && baki(p.id) <= p.min);
 const batchLuput = hari => semua('batches').filter(b => b.qty > 0 && hariKe(b.expiry) <= hari).sort((a, b) => a.expiry.localeCompare(b.expiry));
 /* FEFO: batch paling awal luput keluar dahulu */
@@ -2395,7 +2439,7 @@ const ikon = n => new Raw(`<svg viewBox="0 0 24 24" fill="none" stroke="currentC
 /* Sidebar bertingkat: menu utama sentiasa kelihatan, selebihnya dalam kumpulan yang boleh dibuka/tutup */
 const MENU = [['utama', '', '', ['dashboard', 'jualan']], ['tunai', 'Cash Management', 'tunai', ['syif', 'akaun', 'harian', 'lapsyif', 'belanja']], ['jual', 'Jualan', 'resit', ['transaksi', 'pelanggan', 'dokumen']],
   ['inv', 'Inventori', 'kotak', ['produk', 'kategori', 'luput', 'racun', 'inventori', 'stok', 'cekitem', 'sejkira']], ['beli', 'Pembelian', 'lori', ['belian', 'pembekal']],
-  ['lapor', 'Reports', 'laporan', ['laporan', 'rUntung', 'rProduk', 'rAbc', 'rBayaran']], ['admin', 'Pentadbiran', 'perisai', ['pengguna', 'tugasan', 'audit']], ['tetap', 'Settings', 'gear', ['tetapan', 'tPeranti', 'tMata', 'tNotif', 'tData']]];
+  ['lapor', 'Reports', 'laporan', ['laporan', 'rUntung', 'rProduk', 'rAbc', 'rAkaun', 'rBayaran']], ['admin', 'Pentadbiran', 'perisai', ['pengguna', 'tugasan', 'audit']], ['tetap', 'Settings', 'gear', ['tetapan', 'tPeranti', 'tMata', 'tNotif', 'tData']]];
 const kumpLaman = l => MENU.find(m => m[3].includes(l));
 const MENU_KEY = 'ecz-menu', menuBuka = () => { try { return new Set(JSON.parse(localStorage.getItem(MENU_KEY))); } catch { return new Set(['inv']); } };
 function navMenu(lencana) { const B = menuBuka(), sekarang = kumpLaman(S.laman)?.[0];
@@ -2411,7 +2455,7 @@ const LAMAN = {
   produk: ['inventori', 'Products', 'produk', 'kotak'], kategori: ['inventori', 'Categories', 'produk', 'tag'], luput: ['inventori', 'Batch & Expiry', 'luput', 'kalendar'], racun: ['inventori', 'Daftar Racun', 'luput', 'perisai'], sejkira: ['inventori', 'Sejarah Kiraan', 'urusstok', 'laporan'],
   inventori: ['inventori', 'Stock Movement', 'urusstok', 'gerak'], cekitem: ['inventori', 'Item Check', 'stok', 'cari'], stok: ['inventori', 'Stock Check', 'stok', 'stok'],
   pembekal: ['belian', 'Suppliers', 'belian', 'lori'], belian: ['belian', 'Purchase Orders / GRN', 'belian', 'po'],
-  pelanggan: ['kewangan', 'Customers', 'pelanggan', 'orang'], dokumen: ['kewangan', 'Quotations & Invoices', 'pelanggan', 'po'], belanja: ['kewangan', 'Expenses', 'belanja', 'belanja'], syif: ['kewangan', 'Syif semasa', 'syif', 'tunai'], akaun: ['kewangan', 'Akaun & aliran wang', 'lulus', 'gerak'], harian: ['kewangan', 'Rekod harian', 'lulus', 'kalendar'], lapsyif: ['kewangan', 'Laporan syif', 'lulus', 'laporan'], laporan: ['kewangan', 'Ringkasan jualan', 'laporan', 'laporan'], rUntung: ['kewangan', 'Untung & rugi', 'kos', 'tunai'], rProduk: ['kewangan', 'Produk terlaris', 'laporan', 'kotak'], rAbc: ['kewangan', 'Analisis ABC & stok mati', 'kos', 'kotak'], rBayaran: ['kewangan', 'Bayaran & staf', 'laporan', 'orang'],
+  pelanggan: ['kewangan', 'Customers', 'pelanggan', 'orang'], dokumen: ['kewangan', 'Quotations & Invoices', 'pelanggan', 'po'], belanja: ['kewangan', 'Expenses', 'belanja', 'belanja'], syif: ['kewangan', 'Syif semasa', 'syif', 'tunai'], akaun: ['kewangan', 'Akaun & aliran wang', 'lulus', 'gerak'], harian: ['kewangan', 'Rekod harian', 'lulus', 'kalendar'], lapsyif: ['kewangan', 'Laporan syif', 'lulus', 'laporan'], laporan: ['kewangan', 'Ringkasan jualan', 'laporan', 'laporan'], rUntung: ['kewangan', 'Untung & rugi', 'kos', 'tunai'], rProduk: ['kewangan', 'Produk terlaris', 'laporan', 'kotak'], rAbc: ['kewangan', 'Analisis ABC & stok mati', 'kos', 'kotak'], rAkaun: ['kewangan', 'Perakaunan', 'kos', 'tunai'], rBayaran: ['kewangan', 'Bayaran & staf', 'laporan', 'orang'],
   pengguna: ['admin', 'Staff & Permissions', 'pengguna', 'perisai'], tugasan: ['admin', 'Tugasan Staf', 'lulus', 'laporan'], audit: ['admin', 'Audit Log', 'audit', 'audit'], tetapan: ['admin', 'Kedai & resit', 'tetapan', 'resit'], tPeranti: ['admin', 'Peranti & cetakan', 'tetapan', 'pos'], tMata: ['admin', 'Mata ganjaran', 'tetapan', 'tag'], tNotif: ['admin', 'Ringkasan telefon', 'tetapan', 'loceng'], tData: ['admin', 'Data, sync & backup', 'tetapan', 'kotak']
 };
 const inisial = n => n.split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
@@ -3281,6 +3325,46 @@ const PAPAR = {
       <section class="panel"><div class="row"><div class="grow"><h2>Stok mati</h2><p class="sub">Produk ada stok tetapi tiada jualan sekurang-kurangnya</p></div><div class="seg lr-tog">${[60, 90, 180].map(d => pil('mati', d, d + ' hari', mati))}</div></div>
         ${SM.length ? h`<div class="abc-wrap"><table class="jadual"><thead><tr><th>Produk</th><th class="r">Stok</th><th class="r">Modal terikat</th><th>Jualan terakhir</th><th>Luput terdekat</th><th></th></tr></thead><tbody>${SM.slice(0, 200).map(x => h`<tr><td><b>${x.p.name}</b> <span class="sub">${x.p.strength || ''}</span>${x.p.lokasi ? h`<span class="sub abc-lok">${x.p.lokasi}</span>` : ''}</td><td class="r">${String(x.qty)} <span class="sub">${x.p.unit}</span></td><td class="r"><b>${rm(x.modal)}</b></td><td class="sub">${x.akhir ? `${tunjukTkh(tkh(x.akhir))} (${Math.floor((Date.now() - x.akhir) / 864e5)} hari)` : 'Tiada rekod jualan'}</td><td class="${x.luput && x.luput <= tkh(Date.now() + 90 * 864e5) ? 'dk-merah' : 'sub'}">${x.luput ? tunjukTkh(x.luput) : '—'}</td><td class="akt"><button class="btn kecil" data-a="pulangBarang" data-id="${pembekalAkhir().get(x.p.id)?.sid || ''}">Pulang</button></td></tr>`)}</tbody></table></div>
           <p class="sub">Cadangan tindakan: pulangkan kepada pembekal jika dibenarkan, buat promosi atau letak di rak hadapan, dan elakkan pesan semula.</p>` : h`<p class="kosong">Tiada stok mati. Semua produk yang ada stok terjual dalam ${String(mati)} hari terakhir.</p>`}</section></div>`; },
+  rAkaun() { const tab = S.akTab || 'tb', th = new Date().getFullYear(), dari = S.akDari || `${th}-01-01`, hingga = S.akHingga || tkh(), C = coa(), J = jurnalAuto(), kunci = tetapan().kunciAkaun || '';
+    const nm = k => C.get(k)?.n || k, jn = k => C.get(k)?.j || 'E', T = (k, t) => h`<button class="${tab === k ? 'on' : ''}" data-a="akSet" data-id="tab|${k}">${t}</button>`;
+    const kepalaAk = h`${kepala('Perakaunan', h`<button class="btn" data-a="akJurnal">${ikon('tambah')}Jurnal manual</button>`)}
+      <div class="row ak-bar"><div class="seg lr-tog">${T('tb', 'Imbangan duga')}${T('pl', 'Untung rugi')}${T('bs', 'Kunci kira-kira')}${T('lejar', 'Lejar')}${T('jurnal', 'Jurnal')}${T('eksport', 'Eksport')}</div><span class="grow"></span>
+        ${tab !== 'tb' && tab !== 'bs' ? h`<label class="f ak-d">Dari<input type="date" data-ak="dari" value="${dari}"></label>` : ''}<label class="f ak-d">${tab === 'tb' || tab === 'bs' ? 'Setakat' : 'Hingga'}<input type="date" data-ak="hingga" value="${hingga}"></label>
+        <span class="tag ${kunci ? 'am' : ''}" title="Jurnal manual bertarikh pada atau sebelum tarikh ini tidak boleh diubah">${kunci ? `Dikunci hingga ${tunjukTkh(kunci)}` : 'Tempoh tidak dikunci'}</span><button class="btn kecil" data-a="akKunci">Kunci tempoh</button></div>`;
+    const tbl = (rows, cols) => h`<table class="jadual ak-t"><thead><tr>${cols.map(c => h`<th class="${c[1] || ''}">${c[0]}</th>`)}</tr></thead><tbody>${rows}</tbody></table>`;
+    if (tab === 'tb') { const B = bakiAkaun(J, hingga), ks = [...B.keys()].sort(); let td = 0, tc = 0;
+      const rows = ks.map(k => { const x = B.get(k), n = x.dr - x.cr; if (!n) return ''; n > 0 ? td += n : tc -= n; return h`<tr><td class="sub">${k}</td><td><button class="pautan" data-a="akLejar" data-id="${k}">${nm(k)}</button></td><td class="sub">${JENIS_AK[jn(k)]}</td><td class="r">${n > 0 ? rm(n) : ''}</td><td class="r">${n < 0 ? rm(-n) : ''}</td></tr>`; });
+      return h`${kepalaAk}<section class="panel"><h2>Imbangan duga setakat ${tunjukTkh(hingga)}</h2><p class="sub">Dijana secara automatik daripada jualan, belian, pembekal, stok, tunai/bank, invois dan jurnal manual.</p>
+        ${tbl(h`${rows}<tr class="ak-jum"><td></td><td>Jumlah</td><td></td><td class="r">${rm(td)}</td><td class="r">${rm(tc)}</td></tr>`, [['Kod'], ['Akaun'], ['Jenis'], ['Debit', 'r'], ['Kredit', 'r']])}
+        <p class="${td === tc ? 'nota ok' : 'nota ba'}">${td === tc ? 'Seimbang: jumlah debit sama dengan jumlah kredit.' : `Tidak seimbang: beza ${rm(td - tc)}.`}</p></section>`; }
+    if (tab === 'pl') { const B = bakiAkaun(J, hingga, dari), g = j => [...B.keys()].filter(k => jn(k) === j).sort().map(k => [k, (B.get(k).dr - B.get(k).cr) * normal(j)]).filter(x => x[1]);
+      const H = g('H').map(([k, n]) => [k, -n * -1]), hasil = jumlah(g('H'), x => -x[1]) * -1, kos = jumlah(g('B').filter(x => x[0] < '6000'), x => x[1]), op = g('B').filter(x => x[0] >= '6000'), bel = jumlah(op, x => x[1]);
+      const baris = (k, n, cl = '') => h`<tr class="${cl}"><td><button class="pautan" data-a="akLejar" data-id="${k}">${nm(k)}</button></td><td class="r">${rm(n)}</td></tr>`, j = (t, n, cl = 'ak-jum') => h`<tr class="${cl}"><td>${t}</td><td class="r">${rm(n)}</td></tr>`; void H;
+      return h`${kepalaAk}<section class="panel ak-pl"><h2>Penyata untung rugi</h2><p class="sub">${tunjukTkh(dari)} hingga ${tunjukTkh(hingga)}</p>
+        <table class="jadual ak-t"><tbody><tr class="ak-h"><td colspan="2">Hasil</td></tr>${g('H').map(([k, n]) => baris(k, -n * -1 * (k === '4100' ? 1 : 1)))}${j('Jumlah hasil bersih', hasil)}
+        <tr class="ak-h"><td colspan="2">Kos jualan</td></tr>${g('B').filter(x => x[0] < '6000').map(([k, n]) => baris(k, n))}${j('Untung kasar', hasil - kos)}
+        <tr class="ak-h"><td colspan="2">Belanja operasi</td></tr>${op.map(([k, n]) => baris(k, n))}${j('Jumlah belanja operasi', bel)}${j('Untung (rugi) bersih', hasil - kos - bel, 'ak-jum ak-besar')}</tbody></table>
+        <p class="sub">Margin kasar ${hasil ? ((hasil - kos) / hasil * 100).toFixed(1) : '0'}% · margin bersih ${hasil ? ((hasil - kos - bel) / hasil * 100).toFixed(1) : '0'}%</p></section>`; }
+    if (tab === 'bs') { const B = bakiAkaun(J, hingga), g = j => [...B.keys()].filter(k => jn(k) === j).sort().map(k => [k, (B.get(k).dr - B.get(k).cr) * normal(j)]).filter(x => x[1]);
+      const untung = -jumlah(g('H'), x => x[1]) * -1 - jumlah(g('B'), x => x[1]), A = g('A'), L = g('L'), E = g('E'), tA = jumlah(A, x => x[1]), tL = jumlah(L, x => x[1]), tE = jumlah(E, x => x[1]) + untung, stok = jumlah(semua('batches').filter(b => b.qty > 0), b => b.qty * (b.cost || 0));
+      const baris = ([k, n]) => h`<tr><td><button class="pautan" data-a="akLejar" data-id="${k}">${nm(k)}</button></td><td class="r ${n < 0 ? 'dk-merah' : ''}">${rm(n)}</td></tr>`;
+      return h`${kepalaAk}<section class="panel ak-pl"><h2>Kunci kira-kira setakat ${tunjukTkh(hingga)}</h2>
+        <table class="jadual ak-t"><tbody><tr class="ak-h"><td colspan="2">Aset</td></tr>${A.map(baris)}<tr class="ak-jum"><td>Jumlah aset</td><td class="r">${rm(tA)}</td></tr>
+        <tr class="ak-h"><td colspan="2">Liabiliti</td></tr>${L.map(baris)}<tr class="ak-jum"><td>Jumlah liabiliti</td><td class="r">${rm(tL)}</td></tr>
+        <tr class="ak-h"><td colspan="2">Ekuiti</td></tr>${E.map(baris)}<tr><td>Untung terkumpul (semasa)</td><td class="r">${rm(untung)}</td></tr><tr class="ak-jum"><td>Jumlah ekuiti</td><td class="r">${rm(tE)}</td></tr>
+        <tr class="ak-jum ak-besar"><td>Liabiliti + ekuiti</td><td class="r">${rm(tL + tE)}</td></tr></tbody></table>
+        <p class="${tA === tL + tE ? 'nota ok' : 'nota ba'}">${tA === tL + tE ? 'Seimbang: aset = liabiliti + ekuiti.' : `Tidak seimbang: beza ${rm(tA - tL - tE)}.`}</p>
+        ${hingga === tkh() ? h`<p class="sub">Semakan: nilai stok sebenar mengikut batch ${rm(stok)}${B.get('1300') ? `, akaun Inventori ${rm(B.get('1300').dr - B.get('1300').cr)}` : ''}. Beza berlaku jika stok pembukaan atau kos batch diubah tanpa rekod. Laraskan dengan jurnal manual.</p>` : ''}</section>`; }
+    if (tab === 'lejar') { const k = S.akAkaun || '1010', ent = J.filter(e => e.lines.some(l => l.a === k)); let jalan = 0; const sb = bakiAkaun(J, tkh(new Date(dari).getTime() - 864e5)).get(k); jalan = sb ? (sb.dr - sb.cr) * normal(jn(k)) : 0; const bk0 = jalan;
+      const rows = ent.filter(e => e.date >= dari && e.date <= hingga).map(e => { const l = e.lines.filter(x => x.a === k), dr = jumlah(l, x => x.dr), cr = jumlah(l, x => x.cr); jalan += (dr - cr) * normal(jn(k)); return h`<tr><td class="sub" style="white-space:nowrap">${tunjukTkh(e.date)}</td><td>${e.ket}<span class="sub ak-ref">${e.ref}${e.src === 'manual' ? ' · jurnal manual' : ''}</span></td><td class="r">${dr ? rm(dr) : ''}</td><td class="r">${cr ? rm(cr) : ''}</td><td class="r"><b>${rm(jalan)}</b></td></tr>`; });
+      return h`${kepalaAk}<section class="panel"><div class="row"><h2 class="grow">Lejar · ${k} ${nm(k)}</h2><select data-ak="akaun">${[...C.values()].sort((a, b) => a.k.localeCompare(b.k)).map(x => h`<option value="${x.k}" ${x.k === k ? SEL : ''}>${x.k} ${x.n}</option>`)}</select></div>
+        ${tbl(h`<tr class="sub"><td></td><td>Baki dibawa ke hadapan</td><td></td><td></td><td class="r">${rm(bk0)}</td></tr>${rows.length > 500 ? rows.slice(-500) : rows}`, [['Tarikh'], ['Butiran'], ['Debit', 'r'], ['Kredit', 'r'], ['Baki', 'r']])}${rows.length > 500 ? h`<p class="sub">Memaparkan 500 catatan terakhir. Gunakan Eksport untuk semua.</p>` : ''}</section>`; }
+    if (tab === 'jurnal') { const M = semua('jurnal').sort((a, b) => b.date.localeCompare(a.date) || b.at - a.at);
+      return h`${kepalaAk}<section class="panel"><h2>Jurnal manual</h2><p class="sub">Untuk transaksi di luar sistem: modal, pinjaman, aset tetap, susut nilai, ambilan pemilik, pelarasan akhir tahun.</p>
+        ${M.length ? tbl(M.map(j => h`<tr class="${j.batal ? 'ak-batal' : ''}"><td class="sub">${tunjukTkh(j.date)}</td><td><b>${j.no}</b> ${j.note}<div class="sub">${j.lines.map(l => `${l.a} ${nm(l.a)} ${l.dr ? 'Dr ' + rm(l.dr) : 'Cr ' + rm(l.cr)}`).join(' · ')}</div></td><td class="r">${rm(jumlah(j.lines, l => l.dr))}</td><td>${j.batal ? h`<span class="tag">Dibatalkan</span>` : j.date <= kunci ? h`<span class="tag am">Dikunci</span>` : h`<button class="btn kecil" data-a="akBatal" data-id="${j.id}">Batal</button>`}</td></tr>`), [['Tarikh'], ['Jurnal'], ['Amaun', 'r'], ['']]) : h`<p class="kosong">Belum ada jurnal manual.</p>`}</section>`; }
+    return h`${kepalaAk}<section class="panel"><h2>Eksport untuk akauntan</h2><p class="sub">Fail CSV (UTF-8) bagi tempoh ${tunjukTkh(dari)} hingga ${tunjukTkh(hingga)}. Format jurnal am ini boleh dipetakan semasa import ke SQL Account, AutoCount, Xero atau Excel.</p>
+      <div class="ak-eks"><button class="btn utama" data-a="akEksport" data-id="jurnal">Jurnal am (semua catatan)</button><button class="btn" data-a="akEksport" data-id="tb">Imbangan duga</button><button class="btn" data-a="akEksport" data-id="coa">Carta akaun</button></div>
+      <p class="sub">Lajur jurnal am: Tarikh, No. rujukan, Kod akaun, Nama akaun, Keterangan, Debit, Kredit. Setiap transaksi seimbang (debit = kredit).</p></section>`; },
   rUntung() { return PAPAR.laporan(); }, rProduk() { return PAPAR.laporan(); }, rBayaran() { return PAPAR.laporan(); },
   laporan() {
     const B = ['rUntung', 'rProduk', 'rBayaran'].includes(S.laman) ? S.laman : 'laporan';
@@ -3906,7 +3990,7 @@ function muatTurun(nama, isi, jenis) {
 function semakBackup(j) {
   if (j?.app !== 'eczanePOS' || ![1, 2].includes(j.versi) || !j.data || typeof j.data !== 'object') throw Error('Fail ini bukan backup eczanePOS.');
   for (const t of ['suppliers', 'purchases', 'expenses', 'docs', 'vault', 'mata']) j.data[t] ??= [];
-  for (const t of ['gambar', 'kiraan', 'mata', 'nota']) j.data && (j.data[t] ??= []);
+  for (const t of ['gambar', 'kiraan', 'mata', 'nota', 'jurnal']) j.data && (j.data[t] ??= []);
   if (!JADUAL.every(t => Array.isArray(j.data?.[t]) && j.data[t].every(x => x && typeof x.id === 'string'))) throw Error('Fail backup rosak atau tidak lengkap.');
   if (!j.data.users.some(u => u.role === 'owner' && u.active && u.hash) || !j.data.settings.some(s => s.id === 'kedai')) throw Error('Backup tiada akaun owner atau tetapan kedai.');
 }
@@ -5097,6 +5181,30 @@ const A = {
     if (laras) await larasStok(laras, false);
     if (elup && await editLuput(elup)) A.batch(id);
   },
+  akSet(id) { const [k, v] = id.split('|'); if (k === 'tab') S.akTab = v; lukisLaman(); },
+  akLejar(k) { S.akAkaun = k; S.akTab = 'lejar'; lukisLaman(); },
+  async akKunci() { wajib('kos'); const t = tetapan(); const ok = await modal({ tajuk: 'Kunci tempoh perakaunan', hantar: 'Simpan',
+      badan: h`<p class="sub">Jurnal manual bertarikh pada atau sebelum tarikh ini tidak boleh ditambah atau dibatalkan. Gunakan selepas akauntan menutup akaun bulanan/tahunan.</p><label class="f">Kunci hingga<input type="date" name="d" value="${t.kunciAkaun || ''}" max="${tkh()}"></label><p class="sub">Kosongkan untuk buka kunci.</p>`, buat: f => f.d });
+    if (ok === undefined || ok === false) return; await DB.commit([['settings', { ...tetapan(), kunciAkaun: ok || '' }], audit('Kunci tempoh akaun', ok ? `Hingga ${ok}` : 'Dibuka')]); toast(ok ? `Tempoh dikunci hingga ${tunjukTkh(ok)}.` : 'Kunci dibuka.'); lukisLaman(); },
+  async akBatal(id) { wajib('kos'); const j = D.jurnal.get(id); if (j.date <= (tetapan().kunciAkaun || '')) throw Error('Tempoh ini sudah dikunci.'); if (!await sahkan('Batal jurnal', `Batalkan ${j.no}?`, 'Batal jurnal', true)) return; await DB.commit([['jurnal', { ...j, batal: true, batalOleh: S.user.name, batalAt: Date.now() }], audit('Batal jurnal manual', j.no)]); lukisLaman(); },
+  async akJurnal() { wajib('kos'); const C = [...coa().values()].sort((a, b) => a.k.localeCompare(b.k)), opsi = h`<option value="">— Akaun —</option>${C.map(x => h`<option value="${x.k}">${x.k} ${x.n}</option>`)}`, kunci = tetapan().kunciAkaun || '';
+    const baris = i => h`<tr><td><select name="a${i}">${opsi}</select></td><td><input name="m${i}" placeholder="Memo"></td><td><input name="d${i}" inputmode="decimal" class="ak-n"></td><td><input name="c${i}" inputmode="decimal" class="ak-n"></td></tr>`;
+    const ok = await modal({ tajuk: 'Jurnal manual', hantar: 'Simpan jurnal', lebar: true,
+      badan: h`<div class="row" style="gap:.6rem"><label class="f">Tarikh<input type="date" name="date" value="${tkh()}" ${kunci ? new Raw(`min="${tkh(new Date(kunci).getTime() + 864e5)}"`) : ''}></label><label class="f grow">Keterangan<input name="note" required placeholder="cth. Modal tambahan pemilik, susut nilai Disember"></label></div>
+        <table class="jadual ak-jm"><thead><tr><th>Akaun</th><th>Memo</th><th>Debit (RM)</th><th>Kredit (RM)</th></tr></thead><tbody>${[0, 1, 2, 3, 4, 5].map(baris)}</tbody></table><p class="ak-imb sub"></p>
+        <details><summary class="sub">Tambah akaun baharu ke carta akaun</summary><div class="row" style="gap:.5rem;margin-top:.4rem"><input name="nk" placeholder="Kod, cth. 1510" style="width:7rem"><input name="nn" placeholder="Nama akaun" class="grow"><select name="nj">${Object.entries(JENIS_AK).map(([k, t]) => h`<option value="${k}">${t}</option>`)}</select></div><p class="sub">Akaun baharu disimpan apabila jurnal disimpan, dan boleh dipilih selepas itu.</p></details>`,
+      sedia(f, d) { const imb = () => { let a = 0, b = 0; for (let i = 0; i < 6; i++) { a += Math.round(Number(f['d' + i].value) * 100) || 0; b += Math.round(Number(f['c' + i].value) * 100) || 0; } $('.ak-imb', d).textContent = `Debit ${rm(a)} · Kredit ${rm(b)} · ${a === b && a ? 'Seimbang' : 'Beza ' + rm(a - b)}`; $('.ak-imb', d).className = 'ak-imb ' + (a === b && a ? 'sp-kredit' : 'dk-merah'); }; d.addEventListener('input', imb); imb(); },
+      async buat(f) { if (f.date <= kunci) throw Error(`Tempoh hingga ${tunjukTkh(kunci)} sudah dikunci.`); const lines = []; for (let i = 0; i < 6; i++) { const dr = Math.round(Number(f['d' + i]) * 100) || 0, cr = Math.round(Number(f['c' + i]) * 100) || 0; if (!dr && !cr) continue; if (!f['a' + i]) throw Error(`Pilih akaun bagi baris ${i + 1}.`); if (dr && cr) throw Error(`Baris ${i + 1}: isi debit atau kredit sahaja.`); lines.push({ a: f['a' + i], dr, cr, memo: f['m' + i].trim() }); }
+        if (lines.length < 2) throw Error('Jurnal perlu sekurang-kurangnya dua baris.'); const td = jumlah(lines, l => l.dr), tc = jumlah(lines, l => l.cr); if (td !== tc) throw Error(`Jurnal tidak seimbang: debit ${rm(td)}, kredit ${rm(tc)}.`); if (!f.note.trim()) throw Error('Masukkan keterangan.');
+        const ops = [], nk = f.nk.trim(); if (nk) { if (!/^\d{3,6}$/.test(nk) || coa().has(nk)) throw Error('Kod akaun baharu mesti 3–6 digit dan belum digunakan.'); if (!f.nn.trim()) throw Error('Masukkan nama akaun baharu.'); ops.push(['settings', { ...tetapan(), coa: [...(tetapan().coa || []), { k: nk, n: f.nn.trim(), j: f.nj }] }]); }
+        const rec = { id: uid(), no: noDok('JV', D.jurnal), date: f.date, at: Date.now(), by: S.user.name, note: f.note.trim(), lines }; ops.push(['jurnal', rec], audit('Jurnal manual', `${rec.no}, ${rec.note}, ${rm(td)}`)); await DB.commit(ops); return rec; } });
+    if (ok) { toast(`${ok.no} disimpan.`); S.akTab = 'jurnal'; lukisLaman(); } },
+  akEksport(jenis) { wajib('kos'); const th = new Date().getFullYear(), dari = S.akDari || `${th}-01-01`, hingga = S.akHingga || tkh(), C = coa(), nm = k => C.get(k)?.n || k, J = jurnalAuto(), d2 = x => (x / 100).toFixed(2);
+    if (jenis === 'coa') return csvDl('carta-akaun.csv', [['Kod', 'Nama akaun', 'Jenis'], ...[...C.values()].sort((a, b) => a.k.localeCompare(b.k)).map(x => [x.k, x.n, JENIS_AK[x.j]])]);
+    if (jenis === 'tb') { const B = bakiAkaun(J, hingga); return csvDl(`imbangan-duga-${hingga}.csv`, [['Kod', 'Akaun', 'Debit', 'Kredit'], ...[...B.keys()].sort().map(k => { const n = B.get(k).dr - B.get(k).cr; return [k, nm(k), n > 0 ? d2(n) : '', n < 0 ? d2(-n) : '']; }).filter(r => r[2] || r[3])]); }
+    const rows = [['Tarikh', 'No. rujukan', 'No. jurnal', 'Kod akaun', 'Nama akaun', 'Keterangan', 'Debit', 'Kredit']]; let n = 0;
+    for (const e of J.filter(e => e.date >= dari && e.date <= hingga)) { n++; for (const l of e.lines) rows.push([e.date, e.ref, `J${String(n).padStart(6, '0')}`, l.a, nm(l.a), l.memo || e.ket, l.dr ? d2(l.dr) : '', l.cr ? d2(l.cr) : '']); }
+    csvDl(`jurnal-am-${dari}-${hingga}.csv`, rows); toast(`${n} transaksi dieksport.`); },
   abcSet(id) { const [k, v] = id.split('|'); S['abc' + k[0].toUpperCase() + k.slice(1)] = isNaN(v) ? v : Number(v); lukisLaman(); },
   larisIkut(id) { PERANTI.set({ larisIkut: id }); lukisLaman(); },
   poBaru: () => editorPO(),
