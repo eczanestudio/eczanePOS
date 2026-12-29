@@ -2234,6 +2234,7 @@ const sahkan = (tajuk, teks, hantar, bahaya) => modal({ tajuk, badan: h`<p>${tek
    ============================================================ */
 const LOGO = new Raw('<svg class="fa-desktop" viewBox="0 0 576 512" fill="currentColor" aria-hidden="true"><path d="M64 0C28.7 0 0 28.7 0 64L0 352c0 35.3 28.7 64 64 64l176 0-10.7 32L160 448c-17.7 0-32 14.3-32 32s14.3 32 32 32l256 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-69.3 0L336 416l176 0c35.3 0 64-28.7 64-64l0-288c0-35.3-28.7-64-64-64L64 0zM512 64l0 224L64 288 64 64l448 0z"/></svg>');
 const IKON = {
+  imbasQr: '<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="4" height="4" rx=".5"/><rect x="13" y="13" width="4" height="4" rx=".5"/><path d="M13 7h4v2M7 15v2h2"/>',
   bTunai: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 10v4M18 10v4"/>',
   bKad: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/>',
   bQr: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/>',
@@ -4255,7 +4256,7 @@ const A = {
     const r = await modal({ tajuk: 'Tetapkan lokasi', hantar: 'Simpan',
       badan: h`<div class="sb-kepala"><div class="grow"><b>${p.name}</b><span class="sub">${p.strength || ''} · sekarang: ${lama || 'tiada lokasi'}</span></div></div>
         ${baru.length ? h`<div><span class="lok-h">Terakhir digunakan</span><div class="lok-chip">${baru.map(x => h`<button type="button" class="lok-c terkini" data-rak="${x}">${x}</button>`)}</div></div>` : ''}
-        <div class="duo" style="grid-template-columns:1fr auto;align-items:end"><label class="f">Cari / rak baharu<input name="rak" list="lokDL" autocomplete="off" placeholder="cth. Rak B3"></label><button type="button" class="btn" data-x="qr">📷 Imbas QR</button></div>
+        <div class="duo" style="grid-template-columns:1fr auto;align-items:end"><label class="f">Cari / rak baharu<input name="rak" list="lokDL" autocomplete="off" placeholder="cth. Rak B3"></label><button type="button" class="btn" data-x="qr" style="display:inline-flex;align-items:center;gap:.45rem;white-space:nowrap">${ikon('imbasQr')}Imbas QR</button></div>
         <datalist id="lokDL">${sem.map(([k]) => h`<option value="${k}">`)}</datalist>
         ${sem.length ? h`<div><span class="lok-h">Semua rak (${String(sem.length)})</span><div class="lok-chip lok-grid">${sem.map(([k, n]) => h`<button type="button" class="lok-c ${k === lama ? 'kini' : ''}" data-rak="${k}">${k}<small>${String(n)}</small></button>`)}</div></div>` : ''}`,
       sedia(f, d) { const isi = v => { f.rak.value = v; d.querySelectorAll('.lok-c').forEach(b => b.classList.toggle('pilih', b.dataset.rak === v)); };
