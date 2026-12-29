@@ -3513,7 +3513,7 @@ const PAPAR = {
         <label class="f">Maklumat bank (untuk invois)<textarea name="bank" rows="2" placeholder="Contoh: Maybank 5123 4567 8901 · Farmasi Contoh Sdn Bhd">${t.bank}</textarea></label>
         <div class="duo"><label class="f">Terma sebut harga<textarea name="termaQ" rows="2" placeholder="Harga sah dalam tempoh yang dinyatakan.">${t.termaQ}</textarea></label><label class="f">Terma invois<textarea name="termaInv" rows="2" placeholder="Bayaran dalam tempoh yang dinyatakan.">${t.termaInv}</textarea></label></div>
         <hr style="border:0;border-top:1px solid var(--garis);margin:.3rem 0">${tajuk('perisai', '#fff1dc', '#d9822b', 'Kawalan', 'Had yang memerlukan kelulusan dan amaran.')}
-        <div class="duo"><label class="f">Had diskaun staf (%)<input name="hadDiskaun" inputmode="numeric" value="${t.hadDiskaun}"></label><label class="f">Peringatan pilih pelanggan<select name="ingatPlg">${[['semua', 'Setiap jualan'], ['ubat', 'Hanya bila ada ubat berjadual'], ['mati', 'Tidak perlu']].map(([v, t]) => h`<option value="${v}" ${(tetapan().ingatPlg || 'semua') === v ? new Raw('selected') : ''}>${t}</option>`)}</select></label><label class="f">Amaran luput (hari)<input name="luputHari" inputmode="numeric" value="${t.luputHari}"></label></div>
+        <div class="duo"><label class="f">Had diskaun staf (%)<input name="hadDiskaun" inputmode="numeric" value="${t.hadDiskaun}"></label><label class="f">Input RM automatik<select name="rmAuto">${[['1', 'Taip 500 = RM 5.00'], ['0', 'Taip titik perpuluhan sendiri']].map(([v, t]) => h`<option value="${v}" ${(rmAuto() ? '1' : '0') === v ? new Raw('selected') : ''}>${t}</option>`)}</select></label><label class="f">Peringatan pilih pelanggan<select name="ingatPlg">${[['semua', 'Setiap jualan'], ['ubat', 'Hanya bila ada ubat berjadual'], ['mati', 'Tidak perlu']].map(([v, t]) => h`<option value="${v}" ${(tetapan().ingatPlg || 'semua') === v ? new Raw('selected') : ''}>${t}</option>`)}</select></label><label class="f">Amaran luput (hari)<input name="luputHari" inputmode="numeric" value="${t.luputHari}"></label></div>
         <label class="rf-togol"><input type="checkbox" name="negOn" ${negCfg().on ? new Raw('checked') : ''}><span><b>Benarkan jualan walaupun stok sistem 0</b><span class="sub">Unit dicatat sebagai stok negatif dan dibalance automatik apabila stok diterima atau dikira. Ubat terkawal tidak termasuk.</span></span></label>
         <div class="duo"><label class="f">Margin minimum (%)<input name="marginMin" inputmode="numeric" value="${t.marginMin ?? 20}"><span class="sub">Amaran dalam kalkulator produk.</span></label><label class="f">Margin sasaran lalai (%)<input name="marginSasar" inputmode="numeric" value="${t.marginSasar ?? 30}"></label></div>
         <label class="f">Had stok negatif setiap produk (unit)<input name="negHad" inputmode="numeric" value="${negCfg().had}"><span class="sub">Melebihi had ini perlu kelulusan manager.</span></label>
@@ -3631,7 +3631,7 @@ async function bayar() {
         <div class="bayar-kanan"><div class="kaedah">${Object.entries(KAEDAH).map(([v, t], i) => h`<label><input type="radio" name="kaedah" value="${v}" ${i ? '' : new Raw('checked')}>${ikon(IKB[v])}<span>${t}</span><kbd>${i + 1}</kbd></label>`)}</div>
           <div id="ptunai" class="bayar-tunai"><label class="f">Tunai diterima<span class="terima-kotak"><i>RM</i><input name="terima" inputmode="${sentuhAktif() ? 'none' : 'decimal'}" autocomplete="off" value="${(tunai / 100).toFixed(2)}"></span></label>
             <div class="pantas">${pilihan.map((n, x) => h`<button type="button" class="btn" data-n="${n}">${x ? rm(n) : 'TEPAT'}</button>`)}</div>
-            <div class="numpad kecil">${['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'x'].map(n => h`<button type="button" data-k="${n}" ${n === 'x' ? new Raw('aria-label="Padam satu digit"') : ''}>${n === 'x' ? '⌫' : n}</button>`)}</div>
+            <div class="numpad kecil">${['1', '2', '3', '4', '5', '6', '7', '8', '9', rmAuto() ? '00' : '.', '0', 'x'].map(n => h`<button type="button" data-k="${n}" ${n === 'x' ? new Raw('aria-label="Padam satu digit"') : ''}>${n === 'x' ? '⌫' : n}</button>`)}</div>
             <div class="baki" id="pbakiK"><div><span>Baki untuk pelanggan</span><small id="pbakiR"></small></div><b id="pbaki"></b></div></div>
           <div id="plain" class="bayar-lain"><p class="sub">Pastikan bayaran sudah diluluskan pada terminal atau aplikasi sebelum menyelesaikan jualan.</p>
             <label class="f">No. rujukan transaksi (pilihan)<input name="ref" maxlength="40" autocomplete="off" placeholder="Contoh: 4821 atau ID DuitNow"></label></div></div></div>`,
@@ -3656,7 +3656,8 @@ async function bayar() {
         f.addEventListener('click', e => {
           const n = e.target.closest('[data-n]')?.dataset.n, q = e.target.closest('[data-k]')?.dataset.k;
           if (n) { f.terima.value = (n / 100).toFixed(2); mulaTaip = true; kemas(); }
-          if (q) { let v = mulaTaip ? '' : f.terima.value; mulaTaip = false; v = q === 'x' ? v.slice(0, -1) : (q === '.' && v.includes('.')) || /\.\d\d$/.test(v) ? v : v + q; f.terima.value = v; kemas(); }
+          if (q && rmAuto()) { let g = mulaTaip ? '' : f.terima.value.replace(/\D/g, '').replace(/^0+/, ''); mulaTaip = false; g = q === 'x' ? g.slice(0, -1) : (g + q).replace(/^0+/, '').slice(0, 9); f.terima.value = g ? (Number(g) / 100).toFixed(2) : ''; kemas(); }
+          else if (q) { let v = mulaTaip ? '' : f.terima.value; mulaTaip = false; v = q === 'x' ? v.slice(0, -1) : (q === '.' && v.includes('.')) || /\.\d\d$/.test(v) ? v : v + q; f.terima.value = v; kemas(); }
         });
         d.addEventListener('keydown', e => { if (/^[1-4]$/.test(e.key) && !['INPUT'].includes(document.activeElement.tagName)) { const r = f.querySelectorAll('[name=kaedah]')[e.key - 1]; r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); e.preventDefault(); } });
         kemas(); f.terima.select();
@@ -3915,6 +3916,21 @@ async function batalJualan(s) {
   if (r != null) { toast(`${s.no} dibatalkan.`); lukisLaman(); const s2 = D.sales.get(s.id); if (await sahkan('Cetak resit pembatalan?', `${s2.no} telah dibatalkan. Cetak resit sebagai rekod.`, 'Cetak')) cetakRefund(s2, s2.refunds.at(-1)); }
 }
 /* Peringatan pilih pelanggan sebelum bayar: 'ubat' = hanya bila troli ada ubat berjadual/psikotropik, 'semua' = setiap jualan, 'mati' = tiada */
+/* Input RM automatik 2 perpuluhan: digit masuk dari kanan (taip 500 = 5.00), seperti terminal kad. Medan RM dikesan daripada label/awalan "RM". */
+const rmAuto = () => tetapan().rmAuto !== false;
+function medanRM(el) { if (!(el instanceof HTMLInputElement) || el.readOnly || el.disabled || !/decimal|none/.test(el.inputMode || '') || el.type !== 'text' && el.type !== '') return false;
+  if (el.dataset.rm) return el.dataset.rm === '1'; if (el.name === 'terima') return true;
+  const kt = el.closest('.terima-kotak, .rb2-rm'); if (kt) { const t = (kt.querySelector('i')?.textContent || kt.firstChild?.textContent || '').trim(); return /RM/.test(t); }
+  const lb = el.closest('label')?.textContent || el.getAttribute('aria-label') || ''; if (/%|mm\)|Gandaan|setiap RM1|Mata/i.test(lb)) return false;
+  if (/\(RM\)|RM \/|Harga|Kos seunit|Amaun/.test(lb)) return true; return /^(c\d+|d\d+|price|disc|cost|sasar|harga)$/.test(el.name) || el.dataset.f === 'price' || el.dataset.f === 'disc' || el.dataset.k === 'cost'; }
+const rmTulis = (el, g) => { g = g.replace(/^0+/, '').slice(0, 9); el.value = g ? (Number(g) / 100).toFixed(2) : ''; const p = el.value.length; try { el.setSelectionRange(p, p); } catch { } el.dispatchEvent(new Event('input', { bubbles: true })); };
+document.addEventListener('beforeinput', e => { const el = e.target; if (!rmAuto() || !medanRM(el)) return; const baru = el.dataset.rmBaru === '1'; delete el.dataset.rmBaru; const semua = el.selectionStart === 0 && el.selectionEnd === el.value.length && el.value.length > 0 || baru && !e.inputType.startsWith('delete'), g0 = semua ? '' : el.value.replace(/\D/g, '');
+  if (e.inputType === 'insertText' || e.inputType === 'insertReplacementText') { e.preventDefault(); const d = (e.data || '').replace(/\D/g, ''); if (d || semua) rmTulis(el, g0 + d); }
+  else if (e.inputType === 'insertFromPaste' || e.inputType === 'insertFromDrop') { e.preventDefault(); const t = (e.dataTransfer?.getData('text') || e.data || '').replace(/[^\d.]/g, ''); if (t) rmTulis(el, t.includes('.') ? String(Math.round(Number(t) * 100)) : t + '00'); }
+  else if (e.inputType.startsWith('delete')) { e.preventDefault(); rmTulis(el, semua ? '' : g0.slice(0, -1)); } }, true);
+document.addEventListener('paste', e => { const el = e.target; if (!rmAuto() || !medanRM(el)) return; e.preventDefault(); const t = (e.clipboardData?.getData('text') || '').replace(/[^\d.]/g, ''); if (t) rmTulis(el, t.includes('.') ? String(Math.round(Number(t) * 100)) : t + '00'); }, true);
+document.addEventListener('focusin', e => { const el = e.target; if (rmAuto() && medanRM(el)) el.dataset.rmBaru = '1'; if (rmAuto() && medanRM(el) && el.value) setTimeout(() => { if (document.activeElement === el) el.select(); }); });
+document.addEventListener('focusout', e => { const el = e.target; if (rmAuto() && medanRM(el) && el.value && !isNaN(Number(el.value))) { const v = Number(el.value).toFixed(2); if (v !== el.value) { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); } } });
 async function ingatPelanggan() { const md = tetapan().ingatPlg || 'semua'; if (md === 'mati' || S.troli.customerId || S.troli.walkin) return true;
   const ub = S.troli.items.map(i => D.products.get(i.productId)).filter(p => p && p.racun); if (md === 'ubat' && !ub.length) return true;
   const r = await modal({ tajuk: 'Pelanggan belum dipilih', hantar: '', batal: 'Kembali ke troli',
@@ -5994,7 +6010,7 @@ $('#root').addEventListener('submit', async e => {
   if (e.target.id !== 'ftetapan') return; e.preventDefault();
   try {
     wajib('tetapan'); const f = Object.fromEntries(new FormData(e.target)); if (!f.nama.trim()) throw Error('Masukkan nama farmasi.');
-    f.einv = !!f.einv; f.marginMin = bulat(f.marginMin, 'Margin minimum'); f.marginSasar = bulat(f.marginSasar, 'Margin sasaran'); f.negOn = !!f.negOn; f.negHad = bulat(f.negHad, 'Had stok negatif'); f.hadDiskaun = bulat(f.hadDiskaun, 'Had diskaun'); f.luputHari = bulat(f.luputHari, 'Amaran luput', 1); if (f.hadDiskaun > 100) throw Error('Had diskaun tidak boleh melebihi 100%.');
+    f.einv = !!f.einv; f.marginMin = bulat(f.marginMin, 'Margin minimum'); f.marginSasar = bulat(f.marginSasar, 'Margin sasaran'); f.negOn = !!f.negOn; if (f.rmAuto !== undefined) f.rmAuto = f.rmAuto === '1'; f.negHad = bulat(f.negHad, 'Had stok negatif'); f.hadDiskaun = bulat(f.hadDiskaun, 'Had diskaun'); f.luputHari = bulat(f.luputHari, 'Amaran luput', 1); if (f.hadDiskaun > 100) throw Error('Had diskaun tidak boleh melebihi 100%.');
     await DB.commit([['settings', { ...tetapan(), ...f }], audit('Tukar tetapan', `Had diskaun ${f.hadDiskaun}%, amaran luput ${f.luputHari} hari`)]); toast('Tetapan disimpan.'); lukis();
   } catch (x) { toast(x.message, true); }
 });
