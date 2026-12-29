@@ -1081,6 +1081,11 @@ body.paparan{font-size:min(1.5625vw,2.667vh)}html:has(body.paparan){font-size:mi
 .kam-torch{border:0;background:#fff3;color:#fff;border-radius:10px;width:38px;height:38px;display:grid;place-items:center;font-size:1.05rem;cursor:pointer}.kam-torch svg{width:18px;height:18px}
 .cek-tgb{position:relative;border:0;background:#eeecff;color:#6c5ce7;border-radius:10px;width:36px;height:36px;display:grid;place-items:center;margin-left:.3rem;cursor:pointer}.cek-tgb svg{width:18px;height:18px}.cek-tgb i{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#6c5ce7;color:#fff;font:700 .7rem/18px inherit;font-style:normal}.cek-tgb.seg{background:#fde7e4;color:#b3261e;animation:tgdenyut 1.6s infinite}.cek-tgb.seg i{background:#e5484d}
 @keyframes tgdenyut{50%{box-shadow:0 0 0 6px #e5484d22}}
+.ci-lok[data-a]{cursor:pointer;transition:background .15s}.ci-lok[data-a]:active{background:#eeecff}.ci-lok.kosong{border-color:#f0a35a;background:#fff7ee}.ci-lok.kosong>svg{color:#c4721d}.ci-lok .sub+b+.sub{font-size:.75rem}.ci-lok>.grow{text-align:left;min-width:0}.lok-sah+p a{color:#6c5ce7;font-weight:700}.ci-lok-go{color:#6c5ce7;font-weight:700;font-size:.85rem;white-space:nowrap;align-self:center}
+.lok-h{display:block;font-size:.78rem;font-weight:700;color:var(--redup);text-transform:uppercase;letter-spacing:.04em;margin-bottom:.4rem}
+.lok-chip{display:flex;flex-wrap:wrap;gap:.4rem}.lok-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));max-height:38vh;overflow:auto}
+.lok-c{text-align:left;border:1px solid var(--garis);background:#fff;border-radius:10px;padding:.55rem .7rem;font:inherit;font-weight:700;cursor:pointer;display:flex;justify-content:space-between;gap:.3rem;align-items:center}.lok-c small{color:var(--redup);font-weight:500}.lok-c.terkini{background:#eeecff;border-color:#c9c2ff;color:#4b3fc4}.lok-c.kini{border-style:dashed;opacity:.6}.lok-c.pilih{background:#6c5ce7;border-color:#6c5ce7;color:#fff}.lok-c.pilih small{color:#fffc}
+.lok-sah{display:grid;gap:.15rem;text-align:center}.lok-arah{display:flex;gap:.6rem;align-items:center;justify-content:center;margin-top:.7rem}.lok-arah span{padding:.5rem .9rem;border-radius:10px;background:#f4f3fa;font-weight:800}.lok-arah span.kosong{color:var(--redup);font-weight:500}.lok-arah span.baru{background:#d4f53c;color:#1d1b4b}.lok-arah i{font-style:normal;color:var(--redup)}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -2391,7 +2396,7 @@ function kadItem(p) {
   const am = S.ci === p.id ? (S.ciAmaran || []) : [];
   return h`<section class="panel ci-kad">${am.length ? h`<div class="ci-amaran ${am.some(x => /Habis|luput|Harga tag/.test(x)) ? 'ba' : 'am'}">${ikon('amaran')}<span>${am.join(' · ')}</span></div>` : ''}<div class="row" style="flex-wrap:nowrap;align-items:flex-start;gap:.8rem"><div class="grow" style="min-width:0"><span class="tag" style="margin-bottom:.35rem">${p.category || 'Tiada kategori'}</span><h2 class="ci-nama">${p.name}</h2><div class="sub">${p.strength || ''}</div></div>${boleh('produk') ? h`<button class="btn kecil" data-a="ciEdit" data-id="${p.id}">Edit</button>` : ''}<button class="btn kecil" data-a="ciTutupKad" aria-label="Tutup kad" style="margin-left:.35rem">✕</button></div>
     <div class="ci-stok ${st[0]}"><div><span class="sub">Baki boleh dijual</span><b>${p.servis ? '—' : n.toLocaleString('ms-MY')}</b><span class="sub">${p.servis ? '' : p.unit}</span></div><span class="tag ${st[0] === 'ok' ? 'ok' : st[0]}">${st[1]}</span></div>
-    ${!p.servis && p.stor ? h`<div class="ci-stor"><div><span class="sub">Di rak</span><b>${String(Math.max(0, n - p.stor))}</b></div><div><span class="sub">Di stor</span><b>${String(Math.min(p.stor, Math.max(n, 0)))}</b></div><span class="sub">${p.unit}</span></div>` : ''}<div class="ci-lok ${S.lokBaru?.id === p.id ? 'baru' : ''}">${ikon('kotak')}<div class="grow"><span class="sub">${S.lokBaru?.id === p.id ? (S.lokBaru.sama ? 'Sudah berada di rak ini' : `Didaftarkan · sebelum ini: ${S.lokBaru.lama || 'tiada'}`) : 'Lokasi rak'}</span><b>${p.lokasi || 'Belum ditetapkan'}</b></div>${S.lokBaru?.id === p.id && !S.lokBaru.sama ? h`<button class="btn kecil" data-a="lokUndo" data-id="${p.id}">Batal</button>` : ''}</div>
+    ${!p.servis && p.stor ? h`<div class="ci-stor"><div><span class="sub">Di rak</span><b>${String(Math.max(0, n - p.stor))}</b></div><div><span class="sub">Di stor</span><b>${String(Math.min(p.stor, Math.max(n, 0)))}</b></div><span class="sub">${p.unit}</span></div>` : ''}<div class="ci-lok ${S.lokBaru?.id === p.id ? 'baru' : ''} ${p.lokasi ? '' : 'kosong'}" data-a="lokPilih" data-id="${p.id}" role="button" tabindex="0">${ikon('kotak')}<div class="grow"><span class="sub">${S.lokBaru?.id === p.id ? (S.lokBaru.sama ? 'Sudah berada di rak ini' : `Didaftarkan · sebelum ini: ${S.lokBaru.lama || 'tiada'}`) : 'Lokasi rak'}</span><b>${p.lokasi || 'Belum ditetapkan'}</b>${S.lokBaru?.id === p.id ? '' : h`<span class="sub">${p.lokasi ? 'Tekan untuk tukar · atau imbas QR rak' : 'Tekan untuk tetapkan · atau imbas QR rak'}</span>`}</div>${S.lokBaru?.id === p.id && !S.lokBaru.sama ? h`<button class="btn kecil" data-a="lokUndo" data-id="${p.id}">Batal</button>` : h`<span class="ci-lok-go">${p.lokasi ? 'Tukar' : 'Tetapkan'} ›</span>`}</div>
     <div class="ci-ls">${L('Harga jual', rm(p.price))}${boleh('kos') ? L('Harga kos', rm(p.cost || 0)) : ''}${boleh('kos') && p.price ? L('Margin', Math.round((p.price - (p.cost || 0)) / p.price * 100) + '%') : ''}${L('Paras minimum', p.servis ? '' : `${p.min || 0} ${p.unit}`)}${L('Barcode', p.barcode || '—')}${L('SKU', p.sku || '')}${L('Pembekal', sup?.name || '')}${L('Terjual 30 hari', p.servis ? '' : `${jual30} ${p.unit}`)}${L('Jualan terakhir', akhir ? tunjukMasa(akhir) : 'Belum pernah')}</div>
     ${!p.servis ? h`<div class="ci-bt"><h3>Batch (${bt.length})</h3>${bt.length ? bt.map(b => { const hk = hariKe(b.expiry); return h`<div class="ci-b ${hk < 0 ? 'ba' : hk <= tetapan().luputHari ? 'am' : ''}"><div><b>${b.no || 'Tanpa no. batch'}</b><span class="sub">Luput ${tunjukTkh(b.expiry)}${hk < 0 ? ' · sudah luput' : b.expiry !== TANPA_LUPUT ? ` · ${hk} hari lagi` : ''}</span></div><b>${b.qty} ${p.unit}</b></div>`; }) : h`<p class="sub">Tiada batch dengan stok.</p>`}</div>` : ''}
     ${p.nota ? h`<p class="sub ci-nota">${p.nota}</p>` : ''}
@@ -2437,8 +2442,23 @@ function lokasiDari(kod) { const t = String(kod || '').trim(); if (!t) return nu
   const awal = t.match(/^(?:lokasi|lok|rak|loc|location)\s*[:=]\s*(.+)$/i); if (awal) return awal[1].trim();
   try { const u = new URL(t); const l = u.searchParams.get('lokasi') || u.searchParams.get('rak'); if (l) return l.trim(); } catch { }
   return lokasiDikenali().get(t.toLowerCase()) || null; }
+async function lokSahQR(p, rak) { const lama = (p.lokasi || '').trim(); if (lama === rak) { toast(`${p.name} sudah di ${rak}.`); return; }
+  if (KAM.sahLok) return; KAM.sahLok = true; try { navigator.vibrate?.(60); } catch { }
+  const r = await modal({ tajuk: lama ? 'Tukar lokasi?' : 'Tetapkan lokasi?', hantar: lama ? 'Tukar' : 'Tetapkan',
+    badan: h`<div class="lok-sah"><b>${p.name}</b><span class="sub">${p.strength || ''}</span><div class="lok-arah"><span class="${lama ? '' : 'kosong'}">${lama || 'Tiada'}</span><i>→</i><span class="baru">${rak}</span></div></div>
+      <p class="sub" style="margin:0">Mahu mula mod Lokasi untuk ${rak} (banyak item)? <a href="#" data-a="lokModDari" data-rak="${rak}">Mula mod Lokasi</a></p>`,
+    buat: () => true }).finally(() => { KAM.sahLok = false; });
+  if (r) tetapLokasi(D.products.get(p.id), rak, 'imbas QR di kad'); }
 function mulaLokasi(rak) { S.lok = { rak, n: 0 }; S.lokBaru = null; try { navigator.vibrate?.([30, 40, 30, 40, 30]); } catch { } toast(`Lokasi aktif: ${rak}. Imbas produk untuk didaftarkan ke rak ini.`); ciSegar(); cekLabel(); }
-async function daftarLokasi(p) { const rak = S.lok.rak, lama = p.lokasi || '';
+/* Tetapkan lokasi satu item terus dari kad */
+const rakTerkini = () => JSON.parse(localStorage.getItem('ecz-rakTerkini') || '[]');
+function ingatRak(rak) { localStorage.setItem('ecz-rakTerkini', JSON.stringify([rak, ...rakTerkini().filter(x => x !== rak)].slice(0, 5))); }
+async function tetapLokasi(p, rak, cara) { rak = String(rak || '').trim(); if (!rak) return; const lama = (p.lokasi || '').trim();
+  if (lama === rak) { S.lokBaru = { id: p.id, sama: true }; toast(`${p.name} sudah di ${rak}.`); return ciSegar(); }
+  await DB.commit([['products', { ...p, lokasi: rak }], audit('Tetapkan lokasi', `${p.name}: ${lama || '(tiada)'} → ${rak} (${cara})`)]);
+  ingatRak(rak); S.lokBaru = { id: p.id, lama, rak }; try { navigator.vibrate?.([30, 40, 30]); } catch { } if (PERANTI.get().bunyi !== false) bip('ok');
+  toast(lama ? `${p.name}: ${lama} → ${rak}` : `${p.name} ditetapkan ke ${rak}`); ciSegar(); }
+async function daftarLokasi(p) { ingatRak(S.lok.rak); const rak = S.lok.rak, lama = p.lokasi || '';
   if (lama.trim() === rak) { S.lokBaru = { id: p.id, sama: true }; return ciTunjuk(p, true); }
   await DB.commit([['products', { ...p, lokasi: rak }], audit('Tetapkan lokasi', `${p.name}: ${lama || '(tiada)'} → ${rak} (imbas QR)`)]);
   S.lok.n++; S.lokBaru = { id: p.id, lama, rak }; ciTunjuk(D.products.get(p.id), true); }
@@ -2614,7 +2634,9 @@ function ciCari(q, dariImbas) { q = (q || '').trim(); if (!q) return; if (!S.tr 
     if (!dariImbas) { const c = cariProduk(q); if (c.length === 1) return kiraTambah(c[0]); }
     try { navigator.vibrate?.([80, 60, 80]); } catch { } return toast(`Barcode ${q} tidak dikenali. Gunakan Item Check biasa untuk kaitkan.`, true); }
   if (S.lok && !S.lok.rak) { const rak = lokasiDari(q) || (semua('products').some(p => p.barcode === q || p.sku === q) ? null : q); if (!rak) return toast('Ini barcode produk. Imbas QR rak dahulu.', true); return mulaLokasi(rak); }
-  { const rak = lokasiDari(q); if (rak && !semua('products').some(p => p.barcode === q || p.sku === q)) { if (S.lok?.rak === rak) return toast(`Sudah dalam ${rak}.`); return mulaLokasi(rak); } }
+  if (S.lokTunggu && !S.lok) { const pt = D.products.get(S.lokTunggu), prd = semua('products').some(p => p.barcode === q || p.sku === q); if (pt && !prd) { S.lokTunggu = null; const rak = lokasiDari(q) || q; return tetapLokasi(pt, rak, 'imbas QR'); } S.lokTunggu = null; }
+  { const rak = lokasiDari(q); if (rak && !semua('products').some(p => p.barcode === q || p.sku === q)) { if (S.lok?.rak === rak) return toast(`Sudah dalam ${rak}.`);
+    const pc = !S.lok && S.ci && D.products.get(S.ci); if (pc && !pc.servis) return lokSahQR(pc, rak); return mulaLokasi(rak); } }
   if (S.lok?.rak) { const pr = semua('products').find(p => p.barcode === q || p.sku === q); if (pr) return daftarLokasi(pr); }
   const tepat = semua('products').find(p => p.barcode === q || p.sku === q);
   if (tepat) return ciTunjuk(tepat, dariImbas);
@@ -4229,6 +4251,20 @@ const A = {
     const id = await editorPO(null, { supplierId: sid, rows: xs.map(x => { const p = D.products.get(x.pid); return { productId: p.id, qty: String(x.qty), cost: ((p.cost || 0) / 100).toFixed(2) }; }) });
     if (id) { const pakai = new Set(D.purchases.get(id)?.lines.map(l => l.productId) || xs.map(x => x.pid)); await DB.commit([['settings', { ...tetapan(), beli: senaraiBeli().filter(x => !pakai.has(x.pid)) }]]); lukis(); } },
   async beliBuang(id) { await DB.commit([['settings', { ...tetapan(), beli: senaraiBeli().filter(x => x.pid !== id) }]]); lukis(); },
+  async lokPilih(id) { const p = D.products.get(id); if (!p) return; const lama = (p.lokasi || '').trim(), sem = senaraiRak(), baru = rakTerkini().filter(x => x !== lama).slice(0, 5);
+    const r = await modal({ tajuk: 'Tetapkan lokasi', hantar: 'Simpan',
+      badan: h`<div class="sb-kepala"><div class="grow"><b>${p.name}</b><span class="sub">${p.strength || ''} · sekarang: ${lama || 'tiada lokasi'}</span></div></div>
+        ${baru.length ? h`<div><span class="lok-h">Terakhir digunakan</span><div class="lok-chip">${baru.map(x => h`<button type="button" class="lok-c terkini" data-rak="${x}">${x}</button>`)}</div></div>` : ''}
+        <div class="duo" style="grid-template-columns:1fr auto;align-items:end"><label class="f">Cari / rak baharu<input name="rak" list="lokDL" autocomplete="off" placeholder="cth. Rak B3"></label><button type="button" class="btn" data-x="qr">📷 Imbas QR</button></div>
+        <datalist id="lokDL">${sem.map(([k]) => h`<option value="${k}">`)}</datalist>
+        ${sem.length ? h`<div><span class="lok-h">Semua rak (${String(sem.length)})</span><div class="lok-chip lok-grid">${sem.map(([k, n]) => h`<button type="button" class="lok-c ${k === lama ? 'kini' : ''}" data-rak="${k}">${k}<small>${String(n)}</small></button>`)}</div></div>` : ''}`,
+      sedia(f, d) { const isi = v => { f.rak.value = v; d.querySelectorAll('.lok-c').forEach(b => b.classList.toggle('pilih', b.dataset.rak === v)); };
+        d.querySelectorAll('.lok-c').forEach(b => b.addEventListener('click', () => { isi(b.dataset.rak); if (b.dataset.rak !== lama) d.querySelector('footer .btn.utama').click(); }));
+        f.rak.addEventListener('input', () => isi(f.rak.value.trim()));
+        d.querySelector('[data-x=qr]').addEventListener('click', () => { d.close(); S.lokTunggu = id; toast('Imbas QR rak untuk ' + p.name); if (!KAM.strim) bukaKamera(); }); },
+      buat: f => { const v = (f.rak || '').trim(); if (!v) throw Error('Pilih atau taip rak.'); const ada = sem.find(([k]) => k.toLowerCase() === v.toLowerCase()); return ada ? ada[0] : v; } });
+    if (r) tetapLokasi(D.products.get(id), r, 'pilih di kad'); },
+  lokModDari(_, el) { document.querySelector('dialog[open]')?.close(); mulaLokasi(el.dataset.rak); },
   kiraKembali() { S.kiraP = null; ciSegar(); },
   kiraBuka(id) { const p = D.products.get(id); if (!p || !S.kira) return; S.kiraP = id; ciSegar(); },
   ciTutupKad() { S.ci = null; S.lokBaru = null; lukis(); scrollTo(0, 0); },
