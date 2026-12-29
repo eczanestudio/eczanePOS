@@ -1086,6 +1086,12 @@ body.paparan{font-size:min(1.5625vw,2.667vh)}html:has(body.paparan){font-size:mi
 .lok-chip{display:flex;flex-wrap:wrap;gap:.4rem}.lok-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));max-height:38vh;overflow:auto}
 .lok-c{text-align:left;border:1px solid var(--garis);background:#fff;border-radius:10px;padding:.55rem .7rem;font:inherit;font-weight:700;cursor:pointer;display:flex;justify-content:space-between;gap:.3rem;align-items:center}.lok-c small{color:var(--redup);font-weight:500}.lok-c.terkini{background:#eeecff;border-color:#c9c2ff;color:#4b3fc4}.lok-c.kini{border-style:dashed;opacity:.6}.lok-c.pilih{background:#6c5ce7;border-color:#6c5ce7;color:#fff}.lok-c.pilih small{color:#fffc}
 .lok-sah{display:grid;gap:.15rem;text-align:center}.lok-arah{display:flex;gap:.6rem;align-items:center;justify-content:center;margin-top:.7rem}.lok-arah span{padding:.5rem .9rem;border-radius:10px;background:#f4f3fa;font-weight:800}.lok-arah span.kosong{color:var(--redup);font-weight:500}.lok-arah span.baru{background:#d4f53c;color:#1d1b4b}.lok-arah i{font-style:normal;color:var(--redup)}
+.gs1-k{display:flex;gap:.6rem;align-items:flex-start;padding:.6rem .75rem;border-radius:12px;margin:.2rem 0 .5rem;font-size:.88rem}.gs1-k>svg{width:20px;height:20px;flex:none;margin-top:.1rem}.gs1-k>div{display:grid;gap:.1rem}.gs1-k.ok{background:#e9f8df;color:#2f6e12}.gs1-k.am{background:#fff1dc;color:#9a5a12}.gs1-k.ba{background:#fde7e4;color:#b3261e}.gs1-k .sub{color:inherit;opacity:.85}
+.ci-b.gs1{outline:2px solid #6c5ce7;outline-offset:-2px}
+.gb-bukti{display:grid;gap:.5rem}.gb-bukti>.btn{display:inline-flex;align-items:center;justify-content:center;gap:.45rem}.gb-bukti svg,.gb-pautan svg{width:18px;height:18px}.gb-l{display:flex;gap:.5rem;flex-wrap:wrap}.gb-l:empty{display:none}.gb-t{position:relative}.gb-t img{width:84px;height:84px;object-fit:cover;border-radius:10px;display:block}.gb-t button{position:absolute;top:-6px;right:-6px;width:24px;height:24px;border-radius:50%;border:0;background:#1d1b4b;color:#fff;font-size:.7rem;cursor:pointer}
+.gb-kam{padding:0;border:0;background:#000;width:100vw;height:100vh;max-width:none;max-height:none;margin:0}.gb-kam::backdrop{background:#000}.gb-kam video{width:100%;height:calc(100% - 110px);object-fit:cover;display:block}.gb-kb{height:110px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 1rem}.gb-kb .btn{justify-self:start;background:#fff2;color:#fff;border:0}.gb-snap{width:72px;height:72px;border-radius:50%;border:5px solid #fff;background:#d4f53c;cursor:pointer}.gb-snap:active{transform:scale(.94)}
+.gb-pautan{display:inline-flex;align-items:center;gap:.2rem;border:0;background:#eeecff;color:#4b3fc4;border-radius:8px;padding:.1rem .4rem;font:inherit;font-size:.78rem;font-weight:700;cursor:pointer;vertical-align:middle}
+.gb-lihat{display:grid;gap:.7rem}.gb-lihat img{width:100%;border-radius:12px;display:block}.gb-lihat figure{margin:0}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -1193,14 +1199,14 @@ const KAT_IKON = ['kotak', 'perisai', 'orang', 'gear', 'tag', 'troli', 'kalendar
    Untuk tukar kepada backend, ganti objek DB sahaja. commit() mesti
    kekal atomik: semua operasi berjaya, atau tiada satu pun.
    ============================================================ */
-const JADUAL = ['products', 'batches', 'sales', 'customers', 'users', 'shifts', 'movements', 'audit', 'held', 'settings', 'suppliers', 'purchases', 'expenses', 'docs', 'vault', 'mata', 'kiraan'];
+const JADUAL = ['products', 'batches', 'sales', 'customers', 'users', 'shifts', 'movements', 'audit', 'held', 'settings', 'suppliers', 'purchases', 'expenses', 'docs', 'vault', 'mata', 'kiraan', 'gambar'];
 const D = Object.fromEntries(JADUAL.map(t => [t, new Map()]));
 const DB = {
   db: null,
   siaran: new BroadcastChannel('eczanepos'), ver: 0,
   open() {
     return new Promise((ok, no) => {
-      const r = indexedDB.open('eczanepos', 7);
+      const r = indexedDB.open('eczanepos', 8);
       r.onupgradeneeded = () => JADUAL.forEach(t => r.result.objectStoreNames.contains(t) || r.result.createObjectStore(t, { keyPath: 'id' }));
       r.onsuccess = () => { this.db = r.result; this.db.onversionchange = () => { this.db.close(); document.body.innerHTML = '<div style="font:16px system-ui;padding:2rem;text-align:center">Versi baharu eczanePOS dibuka di tab lain. <a href="">Muat semula</a> tab ini.</div>'; }; ok(); };
       r.onblocked = () => { const el = document.querySelector('.splash-isi') || document.body; if (document.getElementById('dbSekat')) return; el.insertAdjacentHTML('beforeend', '<p id="dbSekat" style="font:15px system-ui;max-width:420px;margin:1rem auto;padding:1rem;border-radius:12px;background:#fff4d6;color:#8a5a00;text-align:center">Sistem sedang dikemas kini. <strong style="font:inherit;font-weight:700">Tutup tab atau tetingkap eczanePOS yang lain</strong> (termasuk aplikasi yang dipasang), kemudian tunggu. Halaman ini akan dibuka secara automatik.</p>'); };
@@ -2221,7 +2227,7 @@ function modal({ tajuk, badan, hantar = 'Simpan', batal = 'Batal', buat = () => 
       try { nilai = await buat(Object.fromEntries(new FormData(f)), f); d.close(); }
       catch (x) { papar(x.message); } finally { sibuk = false; }
     };
-    d.addEventListener('click', e => { if (e.target.closest('[data-tutup]')) d.close(); });
+    d.addEventListener('click', e => { if (e.target.closest('[data-tutup]')) d.close(); const a = e.target.closest('[data-a]'); if (a && ['lihatGambar', 'lokModDari'].includes(a.dataset.a)) { e.preventDefault(); A[a.dataset.a](a.dataset.id, a); } });
     d.addEventListener('cancel', e => { if (sibuk) e.preventDefault(); });
     d.onclose = () => { d.remove(); ok(nilai); };
     d.showModal(); sedia?.(f, d, papar);
@@ -2234,6 +2240,7 @@ const sahkan = (tajuk, teks, hantar, bahaya) => modal({ tajuk, badan: h`<p>${tek
    ============================================================ */
 const LOGO = new Raw('<svg class="fa-desktop" viewBox="0 0 576 512" fill="currentColor" aria-hidden="true"><path d="M64 0C28.7 0 0 28.7 0 64L0 352c0 35.3 28.7 64 64 64l176 0-10.7 32L160 448c-17.7 0-32 14.3-32 32s14.3 32 32 32l256 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-69.3 0L336 416l176 0c35.3 0 64-28.7 64-64l0-288c0-35.3-28.7-64-64-64L64 0zM512 64l0 224L64 288 64 64l448 0z"/></svg>');
 const IKON = {
+  kamera: '<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/>',
   imbasQr: '<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="4" height="4" rx=".5"/><rect x="13" y="13" width="4" height="4" rx=".5"/><path d="M13 7h4v2M7 15v2h2"/>',
   bTunai: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 10v4M18 10v4"/>',
   bKad: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/>',
@@ -2399,7 +2406,7 @@ function kadItem(p) {
     <div class="ci-stok ${st[0]}"><div><span class="sub">Baki boleh dijual</span><b>${p.servis ? '—' : n.toLocaleString('ms-MY')}</b><span class="sub">${p.servis ? '' : p.unit}</span></div><span class="tag ${st[0] === 'ok' ? 'ok' : st[0]}">${st[1]}</span></div>
     ${!p.servis && p.stor ? h`<div class="ci-stor"><div><span class="sub">Di rak</span><b>${String(Math.max(0, n - p.stor))}</b></div><div><span class="sub">Di stor</span><b>${String(Math.min(p.stor, Math.max(n, 0)))}</b></div><span class="sub">${p.unit}</span></div>` : ''}<div class="ci-lok ${S.lokBaru?.id === p.id ? 'baru' : ''} ${p.lokasi ? '' : 'kosong'}" data-a="lokPilih" data-id="${p.id}" role="button" tabindex="0">${ikon('kotak')}<div class="grow"><span class="sub">${S.lokBaru?.id === p.id ? (S.lokBaru.sama ? 'Sudah berada di rak ini' : `Didaftarkan · sebelum ini: ${S.lokBaru.lama || 'tiada'}`) : 'Lokasi rak'}</span><b>${p.lokasi || 'Belum ditetapkan'}</b>${S.lokBaru?.id === p.id ? '' : h`<span class="sub">${p.lokasi ? 'Tekan untuk tukar · atau imbas QR rak' : 'Tekan untuk tetapkan · atau imbas QR rak'}</span>`}</div>${S.lokBaru?.id === p.id && !S.lokBaru.sama ? h`<button class="btn kecil" data-a="lokUndo" data-id="${p.id}">Batal</button>` : h`<span class="ci-lok-go">${p.lokasi ? 'Tukar' : 'Tetapkan'} ›</span>`}</div>
     <div class="ci-ls">${L('Harga jual', rm(p.price))}${boleh('kos') ? L('Harga kos', rm(p.cost || 0)) : ''}${boleh('kos') && p.price ? L('Margin', Math.round((p.price - (p.cost || 0)) / p.price * 100) + '%') : ''}${L('Paras minimum', p.servis ? '' : `${p.min || 0} ${p.unit}`)}${L('Barcode', p.barcode || '—')}${L('SKU', p.sku || '')}${L('Pembekal', sup?.name || '')}${L('Terjual 30 hari', p.servis ? '' : `${jual30} ${p.unit}`)}${L('Jualan terakhir', akhir ? tunjukMasa(akhir) : 'Belum pernah')}</div>
-    ${!p.servis ? h`<div class="ci-bt"><h3>Batch (${bt.length})</h3>${bt.length ? bt.map(b => { const hk = hariKe(b.expiry); return h`<div class="ci-b ${hk < 0 ? 'ba' : hk <= tetapan().luputHari ? 'am' : ''}"><div><b>${b.no || 'Tanpa no. batch'}</b><span class="sub">Luput ${tunjukTkh(b.expiry)}${hk < 0 ? ' · sudah luput' : b.expiry !== TANPA_LUPUT ? ` · ${hk} hari lagi` : ''}</span></div><b>${b.qty} ${p.unit}</b></div>`; }) : h`<p class="sub">Tiada batch dengan stok.</p>`}</div>` : ''}
+    ${!p.servis ? h`<div class="ci-bt"><h3>Batch (${bt.length})</h3>${gs1Kad(p, bt)}${bt.length ? bt.map(b => { const hk = hariKe(b.expiry); return h`<div class="ci-b ${hk < 0 ? 'ba' : hk <= tetapan().luputHari ? 'am' : ''} ${gs1Sama(p, b) ? 'gs1' : ''}"><div><b>${b.no || 'Tanpa no. batch'}</b><span class="sub">Luput ${tunjukTkh(b.expiry)}${hk < 0 ? ' · sudah luput' : b.expiry !== TANPA_LUPUT ? ` · ${hk} hari lagi` : ''}</span></div><b>${b.qty} ${p.unit}</b></div>`; }) : h`<p class="sub">Tiada batch dengan stok.</p>`}</div>` : ''}
     ${p.nota ? h`<p class="sub ci-nota">${p.nota}</p>` : ''}
     <div class="ci-aksi"><button class="btn" data-a="ciTag" data-id="${p.id}">${ikon('tag')}Cetak tag</button>${p.servis ? '' : h`<button class="btn ${beliDari(p.id) ? 'aktif' : ''}" data-a="ciBeli" data-id="${p.id}">${ikon('troli')}${beliDari(p.id) ? `Dalam senarai beli (${beliDari(p.id).qty})` : 'Senarai beli'}</button><button class="btn" data-a="ciRosak" data-id="${p.id}">${ikon('amaran')}Rekod rosak</button>`}${p.servis ? '' : h`<button class="btn" data-a="ciPindah" data-id="${p.id}">${ikon('gerak')}Pindah stok</button>`}<button class="btn ${tagUbah(p) ? 'bahaya-l' : p.tagSemak ? 'ok-l' : ''}" data-a="ciHarga" data-id="${p.id}">${ikon('cari')}${tagUbah(p) ? `Tag rak ${rm(p.tagHarga)}` : p.tagSemak ? 'Harga rak betul' : 'Semak harga rak'}</button></div></section>`;
 }
@@ -2565,7 +2572,7 @@ function mulaLp(rak) { S.lp.rak = rak; S.lp.lihat = new Set(); S.lpSorot = null;
 function lpTutupRak() { const L = S.lp; if (!L?.rak) return; const B = batchLuputRak(L.rak === 'Tiada lokasi' ? '' : L.rak, L.hari);
   DB.commit([audit('Semak luput', `${L.rak} (${L.hari} hari): ${B.length} batch, ${B.filter(x => x.b.asing).length} diasingkan`)]); }
 /* Terima stok di telefon: pilih PO, imbas barang (GS1 DataMatrix isi batch & luput), staf hantar draf, manager sahkan */
-function gs1(t) { t = String(t || '').replace(/^\][A-Za-z]\d/, ''); const G = '\x1d'; if (!/^(01|02)\d{14}/.test(t)) return null; const o = {}; let i = 0;
+function gs1(t) { t = String(t || '').trim().replace(/^\][A-Za-z]\d/, ''); if (/^\(\d{2,4}\)/.test(t)) t = t.replace(/\((\d{2,4})\)([^(]*)/g, (_, ai, v) => ai + v.trim() + (['10', '21', '30', '37', '240'].includes(ai) ? '\x1d' : '')).replace(/\x1d$/, ''); const G = '\x1d'; if (!/^(01|02)\d{14}/.test(t)) return null; const o = {}; let i = 0;
   const TETAP = { '00': 18, '01': 14, '02': 14, '11': 6, '12': 6, '13': 6, '15': 6, '16': 6, '17': 6, '20': 2 };
   while (i < t.length) { if (t[i] === G) { i++; continue; } const ai = t.slice(i, i + 2); let v;
     if (TETAP[ai]) { v = t.slice(i + 2, i + 2 + TETAP[ai]); i += 2 + TETAP[ai]; }
@@ -2573,6 +2580,12 @@ function gs1(t) { t = String(t || '').replace(/^\][A-Za-z]\d/, ''); const G = '\
     o[ai] = v; }
   const yymmdd = v => { if (!v) return ''; const y = 2000 + +v.slice(0, 2), m = v.slice(2, 4), d = v.slice(4, 6) === '00' ? String(new Date(y, +m, 0).getDate()).padStart(2, '0') : v.slice(4, 6); return `${y}-${m}-${d}`; };
   return { gtin: o['01'] || o['02'], batch: o['10'] || '', expiry: yymmdd(o['17']) }; }
+/* GS1 diimbas di Cek: padankan batch kotak dengan batch sistem */
+const gs1Sama = (p, b) => { const g = S.ciGs1; return g?.pid === p.id && g.batch && (b.no || '').trim().toUpperCase() === g.batch.trim().toUpperCase(); };
+function gs1Kad(p, bt) { const g = S.ciGs1; if (g?.pid !== p.id) return ''; const b = bt.find(x => gs1Sama(p, x)), exBeza = b && g.expiry && b.expiry !== TANPA_LUPUT && b.expiry !== g.expiry;
+  const ket = [g.batch && `batch <b>${esc(g.batch)}</b>`, g.expiry && `luput <b>${tunjukTkh(g.expiry)}</b>`].filter(Boolean).join(' · ');
+  const [k, t] = !g.batch ? ['am', 'Kotak tiada no. batch dalam barcode.'] : !b ? ['ba', 'Batch ini tiada dalam sistem atau sudah habis. Semak penerimaan stok.'] : exBeza ? ['am', `Tarikh luput berbeza dengan sistem (${tunjukTkh(b.expiry)}).`] : ['ok', `Sepadan dengan batch sistem · ${b.qty} ${p.unit}`];
+  return h`<div class="gs1-k ${k}">${ikon('imbasQr')}<div><span>Diimbas dari kotak: ${new Raw(ket)}</span><span class="sub">${t}</span></div></div>`; }
 function produkDariKod(q) { const g = gs1(q), k = g ? [g.gtin, g.gtin.replace(/^0+/, ''), g.gtin.slice(1)] : [q];
   return { p: semua('products').find(p => k.includes(p.barcode) || k.includes(p.sku)) || k.map(x => pekDariKod(x)?.p).find(Boolean), g }; }
 const poTerima = () => semua('purchases').filter(menungguPO).sort((a, b) => (b.grnDraf?.status === 'tunggu') - (a.grnDraf?.status === 'tunggu') || (b.sentAt || 0) - (a.sentAt || 0));
@@ -2614,13 +2627,14 @@ function trImbas(q) { const T = S.tr, { p, g } = produkDariKod(q); if (!p) { try
   const i = po.lines.findIndex((l, k) => l.productId === p.id && diterima(po, k) < l.qty); if (i < 0) return toast(`${p.name} bukan dalam ${po.no}, atau sudah diterima penuh.`, true);
   const x = d.items[i] ??= { q: 0, no: '', ex: '' }; x.q = (+x.q || 0) + 1;
   if (g?.batch && !x.no) x.no = g.batch; if (g?.expiry && !x.ex) x.ex = g.expiry;
+  if (g?.batch && x.no && x.no.toUpperCase() !== g.batch.toUpperCase()) { try { navigator.vibrate?.([80, 60, 80]); } catch { } toast(`Batch berbeza: kotak ${g.batch}, draf ${x.no}. Semak sama ada ${p.name} ada dua batch.`, true); } else if (g?.batch) toast(`${p.name} · batch ${g.batch}${g.expiry ? ` · luput ${tunjukTkh(g.expiry)}` : ''}`);
   T.i = i; trSimpan(); try { navigator.vibrate?.(25); } catch { } ciSegar(); }
 function kiraStat(k) { const B = kiraBeza({ ...k, status: 'x' }), b = B.rows.filter(x => x.beza); return { n: B.rows.length, tepat: B.rows.length - b.length, unit: jumlah(b, x => x.beza), mut: jumlah(b, x => Math.abs(x.beza)), nilai: jumlah(b.filter(x => !(k.kecuali || []).includes(x.p.id)), x => x.beza * (x.p.cost || 0)) }; }
 function kadSenaraiKira() { const L = semua('kiraan').filter(k => k.status !== 'kira').sort((a, b) => (b.status === 'menunggu') - (a.status === 'menunggu') || b.mula - a.mula).slice(0, 40);
   return h`<section class="panel ci-kad ci-kem"><div class="row"><h2 class="ci-nama grow" style="font-size:1.15rem">Stock take</h2><button class="btn kecil" data-a="kiraTutup">Tutup</button></div><div class="ci-raks">${L.map(k => h`<button data-a="kiraLihat" data-id="${k.id}"><b>${k.rak}</b><span class="sub">${k.oleh} · ${new Date(k.mula).toLocaleDateString('ms-MY')}</span><span class="sub">${(t => `${t.tepat}/${t.n} tepat`)(kiraStat(k))}</span><span class="tag ${k.status === 'menunggu' ? 'am' : k.status === 'lulus' ? 'ok' : 'ba'}">${KIRA_ST[k.status]}</span></button>`)}</div>${L.length ? '' : h`<p class="sub">Tiada rekod.</p>`}</section>`; }
 function bannerLok() { const L = S.lok; if (!L) return '';
   return h`<section class="panel ci-lokmod ${L.rak ? '' : 'tunggu'}"><span class="lam">${ikon('kotak')}</span><div class="grow"><span class="sub">${L.rak ? 'Mod tetapkan lokasi' : 'Tetapkan lokasi'}</span><b>${L.rak || 'Imbas QR rak dahulu'}</b><span class="sub">${L.rak ? `${L.n} produk didaftarkan · imbas produk seterusnya` : 'Halakan kamera ke QR yang ditampal pada rak'}</span></div><button class="btn kecil" data-a="lokTamat">Tamat</button></section>`; }
-function ciCari(q, dariImbas) { q = (q || '').trim(); if (!q) return; if (!S.tr && gs1(q)) { const { p } = produkDariKod(q); if (p) q = p.barcode || p.sku || q; }
+function ciCari(q, dariImbas) { q = (q || '').trim(); if (!q) return; S.ciGs1 = null; if (!S.tr && gs1(q)) { const { p, g } = produkDariKod(q); if (p) { q = p.barcode || p.sku || q; if (g.batch || g.expiry) S.ciGs1 = { ...g, pid: p.id }; } }
   if (S.tr) return trImbas(q);
   if (S.lp) { const pr = semua('products').find(p => p.barcode === q || p.sku === q), rak = pr ? null : lokasiDari(q) || (!S.lp.rak ? q : null);
     if (rak) { if (rak === S.lp.rak) return; lpTutupRak(); return mulaLp(rak); }
@@ -2667,6 +2681,16 @@ async function bukaKamera() {
     imbas();
   } catch (e) { tutupKamera(); toast(e.name === 'NotAllowedError' ? 'Akses kamera ditolak. Benarkan kamera untuk laman ini dalam tetapan pelayar.' : e.name === 'NotFoundError' ? 'Tiada kamera pada peranti ini.' : e.message, true); }
 }
+/* Ambil gambar terus dari kamera (WebView APK tiada pemilih fail) → JPEG kecil */
+async function ambilGambar() { if (!navigator.mediaDevices?.getUserMedia) { toast('Kamera tidak disokong pada peranti ini.', true); return null; }
+  const imbasTadi = !!KAM.strim; if (imbasTadi) tutupKamera(); let st;
+  try { st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1600 } }, audio: false }); } catch (e) { toast(e.name === 'NotAllowedError' ? 'Akses kamera ditolak.' : 'Tiada kamera pada peranti ini.', true); return null; }
+  return new Promise(ok => { const d = document.createElement('dialog'); d.className = 'gb-kam'; d.innerHTML = '<video autoplay playsinline muted></video><div class="gb-kb"><button type="button" class="btn" data-k="x">Batal</button><button type="button" class="gb-snap" data-k="s" aria-label="Ambil gambar"></button><span></span></div>';
+    document.body.append(d); const v = d.querySelector('video'); v.srcObject = st; d.showModal();
+    const habis = x => { st.getTracks().forEach(t => t.stop()); d.close(); d.remove(); if (imbasTadi && MOD_CEK) setTimeout(bukaKamera, 200); ok(x); };
+    d.addEventListener('cancel', e => { e.preventDefault(); habis(null); });
+    d.querySelector('[data-k=x]').onclick = () => habis(null);
+    d.querySelector('[data-k=s]').onclick = () => { const W = v.videoWidth, H = v.videoHeight; if (!W) return; const k = Math.min(1, 1024 / Math.max(W, H)), c = document.createElement('canvas'); c.width = Math.round(W * k); c.height = Math.round(H * k); c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); try { navigator.vibrate?.(30); } catch { } habis(c.toDataURL('image/jpeg', .6)); }; }); }
 function tutupKamera() { KAM.gelung++; KAM.strim?.getTracks().forEach(t => t.stop()); KAM.strim = null; const w = $('#ciKam'); if (w) w.hidden = true; cekLabel(); }
 function cekLabel() { const b = document.getElementById('cekBtn'); if (b) b.innerHTML = `${ikon('cari')}${KAM.strim ? 'Tutup' : 'Imbas'}`; document.querySelectorAll('[data-a=lokMula]').forEach(x => x.classList.toggle(MOD_CEK ? 'aktif' : 'aktif-lok', !!S.lok)); document.querySelectorAll('[data-a=kiraMula]').forEach(x => x.classList.toggle(MOD_CEK ? 'aktif' : 'aktif-lok', !!S.kira)); document.querySelectorAll('[data-a=lpMula]').forEach(x => x.classList.toggle(MOD_CEK ? 'aktif' : 'aktif-lok', !!S.lp)); document.querySelectorAll('[data-a=trMula]').forEach(x => x.classList.toggle(MOD_CEK ? 'aktif' : 'aktif-lok', !!S.tr)); }
 document.addEventListener('visibilitychange', () => { if (document.hidden && KAM.strim) { tutupKamera(); KAM.sambungSemula = MOD_CEK; } else if (!document.hidden && KAM.sambungSemula && S.user && S.laman === 'cekitem') { KAM.sambungSemula = false; bukaKamera(); } });
@@ -3733,6 +3757,7 @@ function muatTurun(nama, isi, jenis) {
 function semakBackup(j) {
   if (j?.app !== 'eczanePOS' || ![1, 2].includes(j.versi) || !j.data || typeof j.data !== 'object') throw Error('Fail ini bukan backup eczanePOS.');
   for (const t of ['suppliers', 'purchases', 'expenses', 'docs', 'vault', 'mata']) j.data[t] ??= [];
+  for (const t of ['gambar', 'kiraan', 'mata']) j.data && (j.data[t] ??= []);
   if (!JADUAL.every(t => Array.isArray(j.data?.[t]) && j.data[t].every(x => x && typeof x.id === 'string'))) throw Error('Fail backup rosak atau tidak lengkap.');
   if (!j.data.users.some(u => u.role === 'owner' && u.active && u.hash) || !j.data.settings.some(s => s.id === 'kedai')) throw Error('Backup tiada akaun owner atau tetapan kedai.');
 }
@@ -4167,19 +4192,26 @@ const A = {
       buat: f => ({ qty: bulat(f.qty, 'Kuantiti', 1), nota: (f.nota || '').trim(), buang: !!f.buang }) });
     if (!r) return; const L = senaraiBeli().filter(x => x.pid !== id); if (!r.buang) L.push({ pid: id, qty: r.qty, nota: r.nota, by: S.user.name, at: Date.now() });
     await DB.commit([['settings', { ...tetapan(), beli: L }]]); toast(r.buang ? 'Dibuang daripada senarai beli.' : `${p.name} ditambah ke senarai beli (${L.length} item).`); lukis(); },
-  async ciRosak(id) { const p = D.products.get(id), bs = semua('batches').filter(b => b.productId === id && b.qty > 0).sort((a, b) => String(a.expiry).localeCompare(String(b.expiry)));
+  async ciRosak(id) { const GB = []; const p = D.products.get(id), bs = semua('batches').filter(b => b.productId === id && b.qty > 0).sort((a, b) => String(a.expiry).localeCompare(String(b.expiry)));
     if (!bs.length) return toast('Tiada batch dengan stok untuk direkod.', true);
     const SB = ['Rosak / pecah', 'Luput', 'Tercemar', 'Hilang', 'Pulang ke pembekal'];
     const r = await modal({ tajuk: 'Rekod rosak / luput', hantar: 'Rekod', bahaya: true,
       badan: h`<div class="sb-kepala"><div class="grow"><b>${p.name}</b><span class="sub">${p.strength} · baki ${baki(p.id)} ${p.unit}</span></div></div>
-        <label class="f">Batch<select name="batch">${bs.map(b => h`<option value="${b.id}">${b.no || 'Tanpa no. batch'} · luput ${tunjukTkh(b.expiry)} · ${b.qty} ${p.unit}</option>`)}</select></label>
+        <label class="f">Batch<select name="batch">${bs.map(b => h`<option value="${b.id}" ${gs1Sama(p, b) ? 'selected' : ''}>${b.no || 'Tanpa no. batch'} · luput ${tunjukTkh(b.expiry)} · ${b.qty} ${p.unit}</option>`)}</select></label>
         <div class="duo"><label class="f">Kuantiti (${p.unit})<input name="qty" inputmode="numeric" value="1" required></label><label class="f">Sebab<select name="sebab">${SB.map(x => h`<option>${x}</option>`)}</select></label></div>
         <label class="f">Nota <span class="sub">(pilihan)</span><input name="nota" placeholder="Contoh: botol pecah semasa susun rak"></label>
+        <div class="gb-bukti"><span class="lok-h">Gambar bukti <span class="sub" style="text-transform:none;font-weight:500">(pilihan, sehingga 3)</span></span><div class="gb-l" id="gbL"></div><button type="button" class="btn" data-x="gb">${ikon('kamera')}Ambil gambar</button></div>
         ${boleh('urusstok') ? '' : h`<p class="sub" style="margin:0">Memerlukan kelulusan pengurus.</p>`}`,
+      sedia(f, d) { const lukisG = () => { $('#gbL').innerHTML = GB.map((x, i) => `<span class="gb-t"><img src="${x}" alt=""><button type="button" data-i="${i}" aria-label="Buang">✕</button></span>`).join(''); d.querySelector('[data-x=gb]').hidden = GB.length >= 3; };
+        d.querySelector('[data-x=gb]').addEventListener('click', async () => { const x = await ambilGambar(); if (x) { GB.push(x); lukisG(); } });
+        $('#gbL').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) { GB.splice(+b.dataset.i, 1); lukisG(); } }); },
       buat: f => { const b = D.batches.get(f.batch), q = bulat(f.qty, 'Kuantiti', 1); if (q > b.qty) throw Error(`Batch ini hanya ada ${b.qty} ${p.unit}.`); return { b, q, sebab: f.sebab, nota: (f.nota || '').trim() }; } });
     if (!r) return; let pl = null; if (!boleh('urusstok')) { pl = await kelulusan('urusstok', 'Kelulusan rekod rosak', `${p.name}: ${r.q} ${p.unit} (${r.sebab})`); if (!pl) return; }
     const b = { ...salin(r.b), qty: r.b.qty - r.q }, ket = [r.sebab, r.nota, pl && `lulus ${pl.name}`].filter(Boolean).join(' · ');
-    await DB.commit([['batches', b], gerak(b, -r.q, 'Pelupusan', ket), audit('Rekod rosak (Cek)', `${p.name} ${p.strength}, batch ${b.no}: -${r.q} ${p.unit}. ${ket}`)]); toast(`${r.q} ${p.unit} direkod sebagai ${r.sebab.toLowerCase()}.`); lukis(); },
+    const gm = gerak(b, -r.q, 'Pelupusan', ket), gIds = GB.map(() => uid()); if (GB.length) gm[1].gambar = gIds;
+    await DB.commit([['batches', b], gm, ...GB.map((x, i) => ['gambar', { id: gIds[i], at: Date.now(), jenis: 'rosak', ref: gm[1].id, productId: p.id, data: x, user: S.user.name }]), audit('Rekod rosak (Cek)', `${p.name} ${p.strength}, batch ${b.no}: -${r.q} ${p.unit}. ${ket}${GB.length ? ` · ${GB.length} gambar` : ''}`)]); toast(`${r.q} ${p.unit} direkod sebagai ${r.sebab.toLowerCase()}${GB.length ? ` dengan ${GB.length} gambar` : ''}.`); lukis(); },
+  lihatGambar(_, el) { const L = String(el.dataset.ids || '').split(',').map(i => D.gambar.get(i)).filter(Boolean); if (!L.length) return toast('Gambar belum disegerak ke peranti ini.', true);
+    modal({ tajuk: `Gambar bukti (${L.length})`, hantar: 'Tutup', badan: h`<div class="gb-lihat">${L.map(g => h`<figure><img src="${g.data}" alt="Gambar bukti"><figcaption class="sub">${g.user} · ${tunjukMasa(g.at)}</figcaption></figure>`)}</div>`, buat: () => true }); },
   rwBuka() { S.rwBuka = !S.rwBuka; lukis(); },
   async rwKira(id) { const p = D.products.get(id), k0 = D.kiraan.get(rwId()), x = k0?.items?.[id];
     const r = await modal({ tajuk: 'Kiraan rawak', hantar: 'Simpan kiraan',
@@ -4871,7 +4903,7 @@ const A = {
             <div class="trek"><span style="width:${Math.max(3, b.qty / maks * 100)}%;background:${w}"></span></div>
             ${boleh('urusstok') ? h`<div class="sb-b3"><button type="button" class="btn kecil" data-elup="${b.id}">Edit tarikh luput</button>${urus ? h`<button type="button" class="btn kecil" data-laras="${b.id}">Laraskan stok</button>` : ''}</div>` : ''}</div>`; })}</div>`
           : h`<div class="troli-kosong"><span class="lam">${ikon('kotak')}</span><h3>Tiada batch dengan baki</h3><p class="sub">Terima stok melalui Purchase Orders / GRN.</p></div>`}
-        ${urus && h`<div><b>Pergerakan terkini</b><div class="sb-gerak">${g.length ? g.map(m => h`<div class="row"><span class="sb-ik ${m.qty > 0 ? 'm' : m.qty < 0 ? 'k' : ''}">${m.qty > 0 ? '+' : m.qty < 0 ? '−' : '✎'}</span><div class="grow"><b>${m.jenis}</b> <span class="sub">${m.batchNo}${m.ref ? ` · ${m.ref}` : ''}</span><span class="sub" style="display:block">${m.user} · ${tunjukMasa(m.at)}</span></div><b class="${m.qty > 0 ? 'hijau' : 'merah'}">${m.qty ? (m.qty > 0 ? '+' : '') + m.qty : ''}</b></div>`) : h`<p class="sub">Belum ada pergerakan.</p>`}</div></div>`}`,
+        ${urus && h`<div><b>Pergerakan terkini</b><div class="sb-gerak">${g.length ? g.map(m => h`<div class="row"><span class="sb-ik ${m.qty > 0 ? 'm' : m.qty < 0 ? 'k' : ''}">${m.qty > 0 ? '+' : m.qty < 0 ? '−' : '✎'}</span><div class="grow"><b>${m.jenis}</b> <span class="sub">${m.batchNo}${m.ref ? ` · ${m.ref}` : ''}</span>${m.gambar?.length ? h` <button type="button" class="gb-pautan" data-a="lihatGambar" data-ids="${m.gambar.join(',')}">${ikon('kamera')}${String(m.gambar.length)}</button>` : ''}<span class="sub" style="display:block">${m.user} · ${tunjukMasa(m.at)}</span></div><b class="${m.qty > 0 ? 'hijau' : 'merah'}">${m.qty ? (m.qty > 0 ? '+' : '') + m.qty : ''}</b></div>`) : h`<p class="sub">Belum ada pergerakan.</p>`}</div></div>`}`,
       sedia(f, d) { d.addEventListener('click', e => { if (e.target.dataset.laras) { laras = e.target.dataset.laras; d.close(); } if (e.target.dataset.elup) { elup = e.target.dataset.elup; d.close(); } }); } });
     if (laras) await larasStok(laras, false);
     if (elup && await editLuput(elup)) A.batch(id);
