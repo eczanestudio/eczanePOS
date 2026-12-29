@@ -1067,10 +1067,11 @@ body.paparan{font-size:min(1.5625vw,2.667vh)}html:has(body.paparan){font-size:mi
 .pr-resit{padding:0;background:none;border:0}.pr-resit .resit{margin:0 auto;box-shadow:0 2px 10px #0002}
 .ci-aksi{display:grid;grid-template-columns:repeat(2,1fr);gap:.5rem;margin-top:.9rem}.ci-aksi .btn{flex-direction:column;gap:.25rem;padding:.7rem .4rem;font-size:.8rem;text-align:center;white-space:normal;height:auto}.ci-aksi .btn.aktif{background:#eeecff;border-color:#6c5ce7;color:#6c5ce7}
 .ci-aksi .btn.bahaya-l{background:#fde7e4;border-color:#e5484d;color:#b3261e}.ci-aksi .btn.ok-l{background:#e3f8d2;border-color:#3fb950;color:#2f6a12}
-.tg-l{display:grid;gap:.5rem}.tg-i{display:flex;gap:.7rem;align-items:flex-start;padding:.75rem .85rem;border:1px solid var(--garis);border-radius:14px;background:#fff}.tg-i.lewat{border-color:#e5484d;background:#fff6f5}.tg-i.siap{opacity:.6}.tg-i b{display:block}.tg-i .sub{font-size:.8rem}
+.tg-l{display:grid;gap:.5rem}.tg-i{display:flex;gap:.7rem;align-items:flex-start;padding:.75rem .85rem;border:1px solid var(--garis);border-radius:14px;background:#fff}.tg-i.lewat{border-color:#e5484d;background:#fff6f5}.tg-i.siap{opacity:.6}.tg-i{flex-wrap:wrap}.tg-i>.grow{flex:1 1 240px;min-width:0}.tg-i>.grow>b:first-child{display:block}.tg-i .sub{font-size:.8rem}
 .rw-bar{height:6px;border-radius:9px;background:#eceaf3;margin:.6rem 0;overflow:hidden}.rw-bar i{display:block;height:100%;background:linear-gradient(90deg,#6c5ce7,#3fb950)}
 .rw-l{display:grid;gap:.4rem}.rw-i{display:flex;align-items:center;gap:.6rem;text-align:left;padding:.65rem .8rem;border:1px solid var(--garis);border-radius:12px;background:#fff;font:inherit;color:inherit;cursor:pointer}.rw-i b{display:block}.rw-i .sub{font-size:.78rem}.rw-i.siap{background:#f1fbe9;border-color:#b6e39a}.rw-go{color:#6c5ce7;font-weight:700;font-size:.85rem}.rw-n{font-size:1.05rem;white-space:nowrap}
 .kr-pil{display:grid;place-items:center;padding-right:.5rem}.kr-pil input{width:22px;height:22px;accent-color:#6c5ce7}.kr-x{opacity:.55}.kr-x .kr-b b{text-decoration:line-through}.kr-pilbar{gap:.4rem;margin:.4rem 0}
+.tg-b{display:flex;gap:.4rem;flex-wrap:wrap;justify-content:flex-end;align-items:flex-start;margin-left:auto}.tg-i>.grow>.sub svg{width:14px;height:14px;vertical-align:-2px}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;width:min(500px,calc(100vw - 1.5rem));max-height:92vh;color:inherit;box-shadow:0 20px 60px #14122e66}
 dialog.lebar{width:min(840px,calc(100vw - 1.5rem))}
@@ -2387,10 +2388,13 @@ function kadItem(p) {
 }
 /* Tugasan staf daripada pengurus (disimpan dalam tetapan supaya sync) */
 const semuaTugas = () => tetapan().tugasan || [], tugasSaya = () => semuaTugas().filter(t => !t.siap && (!t.untuk || t.untuk === S.user?.id));
+const senaraiRak = () => { const m = {}; for (const p of semua('products')) { const k = (p.lokasi || '').trim(); if (k && p.active) m[k] = (m[k] || 0) + 1; } return Object.entries(m).sort((a, b) => a[0].localeCompare(b[0], 'ms', { numeric: true })); };
+const tgKiraan = t => semua('kiraan').filter(k => k.tugas === t.id).sort((a, b) => b.mula - a.mula)[0];
 const tgLewat = t => !t.siap && t.akhir && t.akhir < tkh();
 function kadTugas(t, urus) { return h`<div class="tg-i ${t.siap ? 'siap' : tgLewat(t) ? 'lewat' : ''}"><div class="grow"><b>${t.utama === 'Segera' ? h`<span class="tag ba">Segera</span> ` : ''}${t.tajuk}</b>${t.nota ? h`<span class="sub" style="display:block">${t.nota}</span>` : ''}
-  <span class="sub">${t.untukNama || 'Semua staf'} · ${t.akhir ? `akhir ${tunjukTkh(t.akhir)}${tgLewat(t) ? ' (lewat)' : ''}` : ''} · daripada ${t.by}</span>${t.siap ? h`<span class="sub" style="display:block;color:#2f6a12">Selesai oleh ${t.siap.by}, ${tunjukMasa(t.siap.at)}${t.siap.nota ? ` · ${t.siap.nota}` : ''}</span>` : ''}</div>
-  ${t.siap ? '' : h`<button class="btn kecil utama" data-a="tgSiap" data-id="${t.id}">Selesai</button>`}${urus ? h`${t.siap ? '' : h`<button class="btn kecil" data-a="tgBaru" data-id="${t.id}">Edit</button>`}<button class="btn kecil" data-a="tgPadam" data-id="${t.id}">Padam</button>` : ''}</div>`; }
+  <span class="sub">${t.untukNama || 'Semua staf'} · ${t.akhir ? `akhir ${tunjukTkh(t.akhir)}${tgLewat(t) ? ' (lewat)' : ''}` : ''} · daripada ${t.by}</span>${t.siap ? h`<span class="sub" style="display:block;color:#2f6a12">Selesai oleh ${t.siap.by}, ${tunjukMasa(t.siap.at)}${t.siap.nota ? ` · ${t.siap.nota}` : ''}</span>` : ''}
+  ${t.rak ? (k => h`<span class="sub" style="display:block">${ikon('kotak')} Rak <b>${t.rak}</b> · ${String(semua('products').filter(p => p.active && (p.lokasi || '').trim() === t.rak).length)} produk${k ? ` · ${k.status === 'kira' ? `sedang dikira oleh ${k.oleh} (${Object.keys(k.items).length} item)` : KIRA_ST[k.status].toLowerCase()}` : ''}</span>`)(tgKiraan(t)) : ''}</div><div class="tg-b">
+  ${t.siap ? (t.rak && tgKiraan(t) && urus ? h`<button class="btn kecil" data-a="skLihat" data-id="${tgKiraan(t).id}">Lihat kiraan</button>` : '') : t.rak && !urus ? h`<button class="btn kecil utama" data-a="tgKira" data-id="${t.id}">${tgKiraan(t)?.status === 'kira' ? 'Sambung kira' : `Mula kira ${t.rak}`}</button>` : h`<button class="btn kecil utama" data-a="tgSiap" data-id="${t.id}">Selesai</button>`}${urus ? h`${t.siap ? '' : h`<button class="btn kecil" data-a="tgBaru" data-id="${t.id}">Edit</button>`}<button class="btn kecil" data-a="tgPadam" data-id="${t.id}">Padam</button>` : ''}</div></div>`; }
 /* Senarai beli dari Cek: disimpan dalam tetapan supaya sync antara peranti */
 const senaraiBeli = () => tetapan().beli || [], beliDari = pid => senaraiBeli().find(x => x.pid === pid);
 function cadangBeli(p) { const j30 = -jumlah(semua('movements').filter(m => m.productId === p.id && m.jenis === 'Jualan' && m.at > Date.now() - 30 * 864e5), m => m.qty); return Math.max(1, Math.max(p.min * 2, j30) - baki(p.id)); }
@@ -2441,7 +2445,7 @@ function kadKemajuan() { const K = S.ciKem, k = statLokasi(K.semua), had = hadBa
     <div class="ci-keml">${isi}</div></section>`; }
 /* Stock Take: kira rak demi rak secara buta (baki sistem tidak ditunjuk), semak beza, lulus = pelarasan FEFO */
 const KIRA_ST = { kira: 'Sedang dikira', menunggu: 'Menunggu kelulusan', lulus: 'Diluluskan', tolak: 'Ditolak' };
-function mulaKira(rak) { const k = { id: uid(), rak, status: 'kira', mula: Date.now(), oleh: S.user.name, items: {} }; S.kira = k; S.kiraP = null; S.lok = null; DB.commit([['kiraan', k]]); try { navigator.vibrate?.([30, 40, 30]); } catch { } toast(`Mula kira ${rak}. Imbas setiap unit, atau taip kuantiti.`); ciSegar(); cekLabel(); }
+function mulaKira(rak, tugas) { const k = { id: uid(), rak, ...(tugas && { tugas }), status: 'kira', mula: Date.now(), oleh: S.user.name, items: {} }; S.kira = k; S.kiraP = null; S.lok = null; DB.commit([['kiraan', k]]); try { navigator.vibrate?.([30, 40, 30]); } catch { } toast(`Mula kira ${rak}. Imbas setiap unit, atau taip kuantiti.`); ciSegar(); cekLabel(); }
 function kiraSimpan() { if (S.kira) DB.commit([['kiraan', S.kira]]); }
 function kiraTambah(p, n) { const it = S.kira.items[p.id] ??= { n: 0, sis: bakiBersih(p.id), at: Date.now() }; it.n = Math.max(0, n ?? it.n + 1); it.at = Date.now(); S.kiraP = p.id; kiraSimpan(); try { navigator.vibrate?.(25); } catch { } ciSegar(); }
 /* Kiraan rawak harian: 10 item dipilih ikut tarikh (sama pada semua peranti), utamakan yang lama tidak dikira & bernilai tinggi */
@@ -4031,9 +4035,9 @@ const A = {
   kiraSemak() { if (!S.kira?.rak) return A.kiraBatal(); if (KAM.strim) tutupKamera(); S.kiraLihat = S.kira.id; ciSegar(); },
   kiraSambung() { S.kiraLihat = null; ciSegar(); if (!KAM.strim) bukaKamera(); },
   kiraSifar(_, el) { const k = D.kiraan.get(S.kiraLihat) || S.kira; k.sifar = el.checked; if (S.kira?.id === k.id) S.kira.sifar = el.checked; DB.commit([['kiraan', k]]).then(ciSegar); },
-  async kiraHantar() { const k = { ...S.kira };
-    if (boleh('urusstok')) { if (!await sahkan(`Laraskan stok mengikut kiraan ${k.rak}? Beza akan direkodkan sebagai Pelarasan dalam Stock Movement.`, 'Laraskan stok')) return; const n = await lulusKiraan(k); toast(`Kiraan ${k.rak} disimpan. ${n} produk dilaraskan.`); }
-    else { await DB.commit([['kiraan', { ...k, status: 'menunggu', hantar: Date.now() }], audit('Stock take dihantar', `${k.rak}: ${Object.keys(k.items).length} produk dikira`)]); toast(`Kiraan ${k.rak} dihantar untuk kelulusan manager.`); }
+  async kiraHantar() { const k = { ...S.kira }; const tgS = () => k.tugas && semuaTugas().some(t => t.id === k.tugas && !t.siap) ? [['settings', { ...tetapan(), tugasan: semuaTugas().map(t => t.id === k.tugas ? { ...t, siap: { by: S.user.name, at: Date.now(), nota: `Kiraan ${k.rak} dihantar (${Object.keys(k.items).length} item)`, kiraId: k.id } } : t) }]] : [];
+    if (boleh('urusstok')) { if (!await sahkan(`Laraskan stok mengikut kiraan ${k.rak}? Beza akan direkodkan sebagai Pelarasan dalam Stock Movement.`, 'Laraskan stok')) return; const n = await lulusKiraan(k); const o = tgS(); if (o.length) await DB.commit(o); toast(`Kiraan ${k.rak} disimpan. ${n} produk dilaraskan.`); }
+    else { await DB.commit([['kiraan', { ...k, status: 'menunggu', hantar: Date.now() }], ...tgS(), audit('Stock take dihantar', `${k.rak}: ${Object.keys(k.items).length} produk dikira`)]); toast(`Kiraan ${k.rak} dihantar untuk kelulusan manager.`); }
     S.kira = S.kiraLihat = S.kiraP = null; ciSegar(); cekLabel(); },
   kiraPilih(v, el) { const [kid, pid] = v.split('|'), x = new Set((S.kiraX ||= {})[kid] || []); el.checked ? x.delete(pid) : x.add(pid); S.kiraX[kid] = [...x]; ciSegar(); },
   kiraPilSemua(id) { (S.kiraX ||= {})[id] = []; ciSegar(); },
@@ -4155,12 +4159,17 @@ const A = {
         <div class="row" style="gap:.35rem;flex-wrap:wrap">${['Kira stok rak ', 'Cetak tag harga ', 'Semak luput rak ', 'Semak harga rak ', 'Susun stok baru '].map(t => h`<button type="button" class="btn kecil" data-tg="${t}">${t.trim()}</button>`)}</div>
         <label class="f">Butiran <span class="sub">(pilihan)</span><textarea name="nota" rows="2">${lama?.nota || ''}</textarea></label>
         <div class="duo"><label class="f">Untuk<select name="untuk"><option value="">Semua staf</option>${U.map(u => h`<option value="${u.id}" ${lama?.untuk === u.id ? SEL : ''}>${u.name}</option>`)}</select></label><label class="f">Tarikh akhir<input type="date" name="akhir" min="${tkh()}" value="${lama?.akhir || tkh()}"></label></div>
-        <label class="f">Keutamaan<select name="utama">${['Biasa', 'Segera'].map(x => h`<option ${lama?.utama === x ? SEL : ''}>${x}</option>`)}</select></label>`,
-      sedia(f) { f.addEventListener('click', e => { const t = e.target.closest('[data-tg]'); if (t) { f.tajuk.value = t.dataset.tg; f.tajuk.focus(); } }); },
-      buat: f => { if (!f.tajuk.trim()) throw Error('Masukkan tugasan.'); return { tajuk: f.tajuk.trim(), nota: f.nota.trim(), untuk: f.untuk, akhir: f.akhir, utama: f.utama }; } });
+        <div class="duo"><label class="f">Keutamaan<select name="utama">${['Biasa', 'Segera'].map(x => h`<option ${lama?.utama === x ? SEL : ''}>${x}</option>`)}</select></label><label class="f">Rak untuk dikira <span class="sub">(pilihan)</span><select name="rak"><option value="">Bukan tugasan kiraan</option>${senaraiRak().map(([k, n]) => h`<option value="${k}" ${lama?.rak === k ? SEL : ''}>${k} · ${n} produk</option>`)}</select></label></div>
+        <p class="sub" style="margin:0">Jika rak dipilih, staf boleh terus mula kira rak itu dari Cek, dan tugasan ditandakan selesai apabila kiraan dihantar.</p>`,
+      sedia(f) { f.addEventListener('click', e => { const t = e.target.closest('[data-tg]'); if (t) { f.tajuk.value = t.dataset.tg + (t.dataset.tg.startsWith('Kira') && f.rak.value ? f.rak.value : ''); f.tajuk.focus(); } });
+        f.rak.addEventListener('change', () => { if (f.rak.value && (!f.tajuk.value.trim() || /^Kira stok rak/.test(f.tajuk.value))) f.tajuk.value = 'Kira stok rak ' + f.rak.value; }); },
+      buat: f => { if (!f.tajuk.trim()) throw Error('Masukkan tugasan.'); return { tajuk: f.tajuk.trim(), nota: f.nota.trim(), untuk: f.untuk, akhir: f.akhir, utama: f.utama, rak: f.rak || '' }; } });
     if (!r) return; const L = semuaTugas().filter(x => x.id !== id), u = D.users.get(r.untuk);
     L.push({ ...(lama || { id: uid(), at: Date.now(), by: S.user.name, siap: null }), ...r, untukNama: u?.name || '' });
     await DB.commit([['settings', { ...tetapan(), tugasan: L.slice(-300) }], audit(lama ? 'Edit tugasan' : 'Tugasan baharu', `${r.tajuk} → ${u?.name || 'semua staf'}`)]); toast(lama ? 'Tugasan dikemas kini.' : 'Tugasan dihantar.'); lukis(); },
+  tgKira(id) { const t = semuaTugas().find(x => x.id === id); if (!t?.rak) return; const k = tgKiraan(t);
+    if (k?.status === 'kira') { S.kira = salin(k); S.kiraP = null; S.lok = S.lp = S.tr = null; toast(`Sambung kiraan ${t.rak}.`); ciSegar(); cekLabel(); return; }
+    S.lp = S.tr = null; mulaKira(t.rak, t.id); },
   async tgSiap(id) { const t = semuaTugas().find(x => x.id === id); if (!t || t.siap) return;
     const r = await modal({ tajuk: 'Tandakan selesai', hantar: 'Selesai', badan: h`<p><b>${t.tajuk}</b></p><label class="f">Catatan <span class="sub">(pilihan)</span><input name="nota" placeholder="Contoh: 3 item kurang, sudah dilaraskan"></label>`, buat: f => ({ nota: (f.nota || '').trim() }) });
     if (!r) return; await DB.commit([['settings', { ...tetapan(), tugasan: semuaTugas().map(x => x.id === id ? { ...x, siap: { by: S.user.name, at: Date.now(), nota: r.nota } } : x) }], audit('Tugasan selesai', t.tajuk)]); toast('Tugasan ditandakan selesai.'); lukis(); },
