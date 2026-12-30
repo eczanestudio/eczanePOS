@@ -455,7 +455,7 @@ dialog:has(.ls-step) .badan{display:flex;flex-direction:column}dialog:has(.ls-st
 .ls-hasil.naik{background:#ecf8e4}.ls-hasil.naik .ls-beza b{color:#3f8a17}.ls-hasil.turun{background:var(--bahaya-bg)}.ls-hasil.turun .ls-beza b{color:var(--bahaya)}.ls-hasil.salah{background:var(--bahaya-bg);color:var(--bahaya);font-weight:600}
 dialog:has(.grn-senarai) .badan{display:flex;flex-direction:column}dialog:has(.grn-senarai) .badan>*{flex:none}
 .grn-senarai{display:grid;gap:.6rem}
-.grn-kad{display:grid;gap:.6rem;padding:.85rem .95rem;border:1.5px solid var(--garis);border-radius:16px}.grn-kad.grn-x{background:var(--latar);opacity:.75}
+.grn-kad{display:grid;gap:.6rem;padding:.85rem .95rem;border:1.5px solid var(--garis);border-radius:16px}.grn-kad.grn-x{background:var(--latar);opacity:.75}.grn-kad{border-left:5px solid var(--garis)}.grn-kad.grn-ok{border-left-color:#2f9e44}.grn-kad.grn-ms{border-left-color:#e8a33a;background:#fffbf3}.grn-pg{display:block;margin-top:.5rem;width:260px;max-width:100%}.grn-pg b{display:block;height:6px;border-radius:9px;background:#ffffff26;overflow:hidden}.grn-pg i{display:block;height:100%;border-radius:9px;background:#d4f53c;transition:width .2s}.grn-pg em{display:block;margin-top:.3rem;font-style:normal;font-size:.75rem;opacity:.8}.grn-medan .f>span,.grn-medan label.f{font-size:.8rem;font-weight:600;color:var(--dakwat-2)}.grn-medan .f input{color:var(--dakwat);font-size:1rem}@media(max-width:560px){dialog:has(.grn-senarai) .duo{grid-template-columns:1fr !important}dialog:has(.grn-senarai) footer .btn.utama{flex:1;white-space:normal;line-height:1.2}}
 .grn-atas{display:flex;gap:.6rem;align-items:flex-start}.grn-atas .sub{font-size:.8rem}
 .grn-medan{display:grid;grid-template-columns:150px 1fr 1fr 130px;gap:.6rem}.grn-medan .f{margin:0}.grn-medan .f>span{font-size:.85rem;font-weight:600}
 .grn-step{display:grid;grid-template-columns:36px 1fr 36px;gap:.25rem;margin-top:.3rem}.grn-step .btn{padding:0;justify-content:center;height:42px}.grn-step input{min-width:0;width:100%;text-align:center;font-weight:700;padding:.4rem 0}
@@ -4917,7 +4917,7 @@ async function terimaPO(id) {
   const idx = po.lines.map((_, i) => i).filter(i => diterima(po, i) < po.lines[i].qty);
   const ok = await modal({
     tajuk: 'Terima stok (GRN)', lebar: true, hantar: 'Terima barang',
-    badan: h`<div class="sb-kepala"><div class="grow"><b>${po.no} · ${namaP(po)}</b><span class="sub">${idx.length} produk belum diterima sepenuhnya</span></div><div class="sb-angka"><div><span class="sub">Nilai diterima</span><b id="tj">RM 0.00</b></div></div></div>
+    badan: h`<div class="sb-kepala"><div class="grow"><b>${po.no} · ${namaP(po)}</b><span class="sub">${idx.length} produk belum diterima sepenuhnya</span><span class="grn-pg" id="grnPg"></span></div><div class="sb-angka"><div><span class="sub">Nilai diterima</span><b id="tj">RM 0.00</b></div></div></div>
       <div class="duo"><label class="f">No. invois atau DO<input name="invoice" required placeholder="Contoh: INV-20481"></label><label class="f">Tarikh invois<input type="date" name="invDate" max="${tkh()}" value="${tkh()}" required></label></div>
       <div class="row" style="justify-content:space-between"><b>Barang diterima</b><span class="rf-cip" style="margin:0"><button type="button" class="btn kecil" data-isi="penuh">Semua penuh</button><button type="button" class="btn kecil" data-isi="kosong">Kosongkan</button></span></div>
       <div class="grn-senarai">${idx.map(i => { const l = po.lines[i], t = l.qty - diterima(po, i), sd = diterima(po, i); return h`<div class="grn-kad" data-i="${i}" data-t="${t}">
@@ -4928,13 +4928,13 @@ async function terimaPO(id) {
       <p class="sub">Tukar kuantiti kepada 0 bagi produk yang belum sampai. Kos seunit baharu akan dikemas kini pada produk.</p>`,
     sedia(f, d) {
       const btn = $('footer .btn.utama', d);
-      const k = () => { let tot = 0, n = 0, siap = true;
+      const k = () => { let tot = 0, n = 0, siap = true, sd2 = 0;
         d.querySelectorAll('.grn-kad').forEach(c => { const i = c.dataset.i, t = +c.dataset.t, q = Number(f['q' + i].value) || 0, kos = Math.round((Number(f['c' + i].value) || 0) * 100), ex = f['e' + i].value, hr = ex ? hariKe(ex) : null;
           tot += q * kos; if (q) n++; const kurang = q && (!f['b' + i].value.trim() || !ex); if (kurang) siap = false;
           const st = $('[data-st]', c); st.className = 'tag ' + (!q ? '' : q > t ? 'ba' : q < t ? 'am' : 'ok'); st.textContent = !q ? 'Belum sampai' : q > t ? 'Melebihi pesanan' : q < t ? 'Separa' : 'Penuh';
-          c.classList.toggle('grn-x', !q); $('[data-jum]', c).textContent = rm(q * kos);
+          c.classList.toggle('grn-x', !q); c.classList.toggle('grn-ms', !!kurang); c.classList.toggle('grn-ok', !!q && !kurang); if (q && !kurang) sd2++; $('[data-jum]', c).textContent = rm(q * kos);
           $('[data-sub]', c).innerHTML = q ? (kurang ? '<span style="color:var(--bahaya)">Isi no. batch & tarikh luput</span>' : hr !== null && hr < 180 ? `<span style="color:#d9822b">Luput dalam ${hr} hari</span>` : `${q} × RM ${(kos / 100).toFixed(2)}`) : 'Tidak diterima kali ini'; });
-        $('#tj', d).textContent = rm(tot); btn.disabled = !n; btn.textContent = !n ? 'Tiada barang diterima' : `Terima ${n} produk · ${rm(tot)}`; btn.style.whiteSpace = 'nowrap'; btn.title = siap ? '' : 'Lengkapkan batch & tarikh luput'; };
+        $('#tj', d).textContent = rm(tot); $('#grnPg', d).innerHTML = n ? `<b><i style="width:${Math.round(sd2 / n * 100)}%"></i></b><em>${sd2}/${n} lengkap batch & luput</em>` : ''; btn.disabled = !n; btn.textContent = !n ? 'Tiada barang diterima' : `Terima ${n} produk · ${rm(tot)}`; btn.title = siap ? '' : 'Lengkapkan batch & tarikh luput'; };
       d.addEventListener('input', k);
       d.addEventListener('click', e => { const t = e.target.closest('[data-d],[data-isi]'); if (!t) return;
         if (t.dataset.isi) d.querySelectorAll('.grn-kad').forEach(c => f['q' + c.dataset.i].value = t.dataset.isi === 'penuh' ? c.dataset.t : 0);
