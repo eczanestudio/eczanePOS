@@ -2211,6 +2211,7 @@ function jurnalAuto() { const J = [], tk = t => tkh(t), add = (at, ref, ket, L, 
     if (t === 'syif' || t === 'jualan' || t === 'float') c = '1150'; else if (t === 'pembekal') c = v.kons ? '2010' : a > 0 ? '1250' : '2000'; else if (t === 'belanja') c = AK_BELANJA[D.expenses.get(v.expenseId)?.category] || '6090';
     else if (t === 'bank' || t === 'deposit' || t === 'tarik' || t === 'invois' || t === 'pindah') c = '1090'; else if (t === 'settlement') c = '1095'; else if (t === 'mix') c = '3050'; else if (t === 'modal' || t === 'buka') c = '3000'; else if (t === 'ambil') c = '3200'; else if (t === 'kira') c = '6950'; else if (t === 'caj') c = a < 0 ? '6900' : '4900';
     add(v.at, v.ref || '', v.note || `Tunai/bank · ${t}`, dc(ak, c, a), 'tunai'); }
+  for (const sy of semua('shifts')) for (const c of sy.cash || []) if (c.sp) add(c.at, c.ref || '', c.reason, dc(c.kons ? '2010' : '2000', '1150', -c.amount), 'pembekal');
   for (const e of semua('expenses').filter(e => e.drawer && !e.voidedAt)) add(e.at, e.ref || '', `Belanja dari laci · ${e.desc}`, dc(AK_BELANJA[e.category] || '6090', '1150', e.amount), 'belanja');
   for (const j of semua('jurnal').filter(j => !j.batal)) J.push({ at: j.at, date: j.date, ref: j.no, ket: j.note, src: 'manual', id: j.id, lines: j.lines.map(l => ({ a: l.a, dr: l.dr || 0, cr: l.cr || 0, memo: l.memo })) });
   J.sort((a, b) => a.date.localeCompare(b.date) || a.at - b.at);
@@ -4776,7 +4777,10 @@ function semakBackup(j) {
 
 /* ---------- Belian & pembekal ---------- */
 const SEL = new Raw('selected');
-const KAEDAH_BELI = { pindahan: 'Pindahan bank', cek: 'Cek', tunai: 'Tunai' };
+const KAEDAH_BELI = { pindahan: 'Pindahan bank', cek: 'Cek', laci: 'Laci tunai', tunai: 'Tunai utama' };
+function bayarOp(m, n, pe) { if (m === 'tunai') return vEntri('pembekal', -n, pe); if (m !== 'laci') return bEntri('pembekal', -n, pe);
+  const sy = syifBuka(); if (!sy) throw Error('Tiada syif dibuka. Buka syif dahulu untuk bayar dari laci tunai.'); if (n > kiraSyif(sy).tunai) throw Error(`Tunai dalam laci tidak mencukupi (${rm(kiraSyif(sy).tunai)}).`);
+  const x = salin(sy); x.cash.push({ at: Date.now(), amount: -n, reason: `Bayar pembekal: ${pe.note}${pe.ref ? ` (${pe.ref})` : ''}`, by: S.user.name, sp: true, ...(pe.kons ? { kons: true } : {}), ref: pe.ref || '' }); return ['shifts', x]; }
 const namaP = po => D.suppliers.get(po.supplierId)?.name || po.supplier;
 const diterima = (po, i) => jumlah(po.receipts, r => jumlah(r.lines.filter(l => l.idx === i), l => l.qty));
 const nilaiPO = po => jumlah(po.lines, l => l.qty * l.cost);
@@ -5058,7 +5062,7 @@ const PO_AKSI = {
         if (f.date > tkh()) throw Error('Tarikh bayaran tidak boleh pada masa hadapan.');
         const bukti = semakBukti(f.bukti); po.payments.push({ id: uid(), at: Date.now(), date: f.date, amount: n, method: f.method, ref: f.ref.trim(), ...(bukti ? { bukti } : {}), by: S.user.name });
         const pe = { ref: f.ref.trim(), note: `${po.no}, ${namaP(po)}` };
-        await DB.commit([['purchases', po], f.method === 'tunai' ? vEntri('pembekal', -n, pe) : bEntri('pembekal', -n, pe), audit('Bayar pembekal', `${po.no}, ${namaP(po)}, ${rm(n)} (${KAEDAH_BELI[f.method]})`)]); return true;
+        await DB.commit([['purchases', po], bayarOp(f.method, n, pe), audit('Bayar pembekal', `${po.no}, ${namaP(po)}, ${rm(n)} (${KAEDAH_BELI[f.method]})`)]); return true;
       }
     });
     if (ok) { toast('Bayaran direkodkan.'); lukis(); const po = D.purchases.get(id); await tawarWA(po.supplierId, [{ po, p: po.payments.at(-1) }]); A.lihatPO(id); }
@@ -6539,7 +6543,7 @@ const A = {
           if (b > 0) { const py = { id: uid(), at: Date.now(), date: f.date, amount: b, method: f.method, ref, ...(bukti ? { bukti } : {}), by: S.user.name }; po.payments.push(py); tunai += b; wb.push({ po, p: py }); }
           ops.push(['purchases', po]); }
         const pe = { ref, note: `${sp.name}: ${pil.map(p => p.no).join(', ')}` };
-        if (tunai) ops.push(f.method === 'tunai' ? vEntri('pembekal', -tunai, pe) : bEntri('pembekal', -tunai, pe));
+        if (tunai) ops.push(bayarOp(f.method, tunai, pe));
         ops.push(audit('Bayar pembekal', `${sp.name}, ${rm(tunai)} (${KAEDAH_BELI[f.method]}) untuk ${pil.map(p => p.no).join(', ')}`)); await DB.commit(ops); return { n: pil.length, tunai, wb }; } });
     if (ok) { toast(`Bayaran ${rm(ok.tunai)} direkodkan untuk ${ok.n} PO.`); lukis(); if (ok.wb.length) await tawarWA(sid, ok.wb); } },
   async konsainan(sid) { wajib('belian'); const sp = D.suppliers.get(sid), K = konsS(sid); let byr = false;
@@ -6601,7 +6605,7 @@ const A = {
       sedia(f, d) { const btn = $('footer .btn.utama', d); f.addEventListener('input', () => { const n = Math.round(Number(f.amount.value) * 100) || 0; btn.textContent = `Bayar ${rm(n)}`; }); },
       async buat(f) { if (f.date > tkh()) throw Error('Tarikh bayaran tidak boleh pada masa hadapan.'); const n = sen(f.amount, 'Amaun'); if (n <= 0) throw Error('Masukkan amaun.'); const mx = iv ? konsS(sid).I.find(x => x.id === invId).baki : konsS(sid).baki; if (n > mx) throw Error(`Amaun melebihi baki ${rm(mx)}.`);
         const ref = f.ref.trim(), bukti = semakBukti(f.bukti), rec = { id: uid(), no: noDok('KB', D.nota), jenis: 'kbayar', at: Date.now(), date: f.date, by: S.user.name, supplierId: sid, supplier: sp.name, amount: n, method: f.method, ref, ...(bukti ? { bukti } : {}), ...(iv ? { invId: iv.id, invNo: iv.no } : {}) }, pe = { ref, kons: true, note: `Konsainan ${sp.name} · ${iv ? iv.no : rec.no}` };
-        await DB.commit([['nota', rec], f.method === 'tunai' ? vEntri('pembekal', -n, pe) : bEntri('pembekal', -n, pe), audit('Bayar konsainan', `${sp.name}, ${rm(n)} (${KAEDAH_BELI[f.method]})`)]); return rec; } });
+        await DB.commit([['nota', rec], bayarOp(f.method, n, pe), audit('Bayar konsainan', `${sp.name}, ${rm(n)} (${KAEDAH_BELI[f.method]})`)]); return rec; } });
     if (ok) { toast(`Bayaran konsainan ${rm(ok.amount)} direkodkan.`); lukis(); } },
   async balikPembekal(sid) { wajib('belian'); const sp = D.suppliers.get(sid), kr = kreditP(sid);
     const ok = await modal({ tajuk: `Terima bayaran balik · ${sp.name}`, hantar: 'Rekod',
