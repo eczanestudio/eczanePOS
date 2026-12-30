@@ -18,7 +18,16 @@ import android.os.Looper;
 import android.view.Display;
 import android.view.View;
 import android.view.WindowManager;
+import android.content.ContentValues;
+import android.os.Build;
+import android.os.Environment;
+import android.provider.MediaStore;
 import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import android.webkit.PermissionRequest;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -44,7 +53,8 @@ public class MainActivity extends Activity {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private SharedPreferences pref;
     private PermissionRequest mintaKamera;
-    private static final int KOD_KAMERA = 41;
+    private static final int KOD_KAMERA = 41, KOD_FAIL = 42, KOD_SIMPAN = 43;
+    private ValueCallback<Uri[]> pilihFail;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -90,6 +100,15 @@ public class MainActivity extends Activity {
             @Override public void onPageFinished(WebView v, String u) { if (paparan && mesejAkhir != null) hantarKePelanggan(mesejAkhir); }
         });
         w.setWebChromeClient(new WebChromeClient() {
+            /** Input type=file (contoh: pulihkan backup) membuka pemilih fail Android. */
+            @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
+                if (pilihFail != null) pilihFail.onReceiveValue(null);
+                pilihFail = cb;
+                Intent i = new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+                try { startActivityForResult(Intent.createChooser(i, "Pilih fail"), KOD_FAIL); }
+                catch (ActivityNotFoundException e) { pilihFail = null; Toast.makeText(MainActivity.this, "Tiada aplikasi pengurus fail", Toast.LENGTH_LONG).show(); return false; }
+                return true;
+            }
             @Override public void onPermissionRequest(PermissionRequest r) {
                 ui.post(() -> {
                     boolean video = false;
@@ -130,6 +149,8 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void bukaSkrinPelanggan() { ui.post(MainActivity.this::tunjukPelanggan); }
         @JavascriptInterface public void tetapanAlamat() { ui.post(MainActivity.this::dialogAlamat); }
         @JavascriptInterface public String versi() { return BuildConfig.VERSION_NAME; }
+        /** Simpan fail teks (backup JSON, CSV) ke folder Download peranti. */
+        @JavascriptInterface public boolean simpanFail(String nama, String isi, String jenis) { return tulisDownload(nama, isi, jenis); }
     }
 
     private void hantarKePelanggan(String json) {
@@ -183,6 +204,42 @@ public class MainActivity extends Activity {
             })
             .setNeutralButton("Lalai", (x, y) -> { pref.edit().remove("url").apply(); utama.loadUrl(urlUtama()); })
             .setNegativeButton("Batal", null).show();
+    }
+
+    private boolean tulisDownload(String nama, String isi, String jenis) {
+        String n = nama.replaceAll("[\\/:*?\"<>|]", "_");
+        byte[] b = isi.getBytes(StandardCharsets.UTF_8);
+        try {
+            if (Build.VERSION.SDK_INT >= 29) {
+                ContentValues cv = new ContentValues();
+                cv.put(MediaStore.MediaColumns.DISPLAY_NAME, n);
+                cv.put(MediaStore.MediaColumns.MIME_TYPE, jenis == null || jenis.isEmpty() ? "application/octet-stream" : jenis);
+                cv.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+                Uri u = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
+                if (u == null) return false;
+                try (OutputStream o = getContentResolver().openOutputStream(u)) { o.write(b); }
+            } else {
+                if (checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+                    ui.post(() -> requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, KOD_SIMPAN));
+                    ui.post(() -> Toast.makeText(this, "Benarkan akses storan, kemudian tekan butang sekali lagi.", Toast.LENGTH_LONG).show());
+                    return false;
+                }
+                File d = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+                if (!d.exists()) d.mkdirs();
+                try (FileOutputStream o = new FileOutputStream(new File(d, n))) { o.write(b); }
+            }
+            return true;
+        } catch (Exception e) { return false; }
+    }
+
+    @Override protected void onActivityResult(int kod, int hasil, Intent data) {
+        if (kod == KOD_FAIL && pilihFail != null) {
+            Uri u = hasil == RESULT_OK && data != null ? data.getData() : null;
+            pilihFail.onReceiveValue(u == null ? null : new Uri[]{u});
+            pilihFail = null;
+            return;
+        }
+        super.onActivityResult(kod, hasil, data);
     }
 
     @Override public void onRequestPermissionsResult(int kod, String[] izin, int[] hasil) {

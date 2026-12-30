@@ -38,8 +38,8 @@ jobs:
           if [ -n "$BERTANDA" ]; then gradle assembleRelease --no-daemon; else gradle assembleDebug assembleRelease --no-daemon; fi
           mkdir -p ../keluaran
           if [ -n "$BERTANDA" ]; then
-            cp app/build/outputs/apk/pos/release/app-pos-release.apk ../keluaran/eczanePOS-v1.3.${GITHUB_RUN_NUMBER}.apk
-            cp app/build/outputs/apk/cek/release/app-cek-release.apk ../keluaran/eczanePOS-Cek-v1.3.${GITHUB_RUN_NUMBER}.apk
+            cp app/build/outputs/apk/pos/release/app-pos-release.apk ../keluaran/eczanePOS-v1.4.${GITHUB_RUN_NUMBER}.apk
+            cp app/build/outputs/apk/cek/release/app-cek-release.apk ../keluaran/eczanePOS-Cek-v1.4.${GITHUB_RUN_NUMBER}.apk
           else
             cp app/build/outputs/apk/pos/debug/app-pos-debug.apk ../keluaran/eczanePOS-debug.apk
             cp app/build/outputs/apk/cek/debug/app-cek-debug.apk ../keluaran/eczanePOS-Cek-debug.apk
@@ -58,6 +58,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "apk-v1.3.${GITHUB_RUN_NUMBER}" keluaran/*.apk --target "$GITHUB_SHA" \
-            --title "eczanePOS Android v1.3.${GITHUB_RUN_NUMBER}" \
+          gh release create "apk-v1.4.${GITHUB_RUN_NUMBER}" keluaran/*.apk --target "$GITHUB_SHA" \
+            --title "eczanePOS Android v1.4.${GITHUB_RUN_NUMBER}" \
             --notes "eczanePOS (POS penuh untuk Sunmi T2: skrin pelanggan, cetak dan laci melalui RawBT) dan eczanePOS Cek (telefon potret: imbas barcode untuk Item Check). Pasang fail .apk yang diperlukan."

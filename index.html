@@ -2572,6 +2572,7 @@ function lukisLaman() {
   const el = $('#laman'); if (!el) return;
   if (S.laman === 'jualan') { el.className = 'jual'; PAPAR.jualan(el); }
   else { el.className = 'isi'; el.innerHTML = PAPAR[S.laman](); }
+  if ($('#salinanSen')) panelSalinan();
   if (S.laman === 'cekitem' && KAM.strim) { const v = $('#ciVid'); if (v) { v.srcObject = KAM.strim; v.play().catch(() => {}); } }
 }
 const kepala = (t, kanan) => h`<div class="kepala"><div style="margin-right:auto"><h1>${t}</h1><div class="jejak">eczanePOS › ${kumpLaman(S.laman)?.[1] || 'Utama'} › <b>${LAMAN[S.laman][1]}</b></div></div>${kanan}</div>`;
@@ -3711,7 +3712,8 @@ const PAPAR = {
         ${B !== 'tData' ? '' : h`<section class="panel" style="margin:0">${tajuk('kotak', hariB == null || hariB > 7 ? '#fde7e4' : '#e3f8d2', hariB == null || hariB > 7 ? '#b3261e' : '#3f8a17', 'Backup', t.backupAkhir ? `Terakhir ${tunjukMasa(t.backupAkhir)}` : 'Belum pernah dibackup')}
           <p class="sub" style="margin:.3rem 0 .8rem">${AWAN.aktif ? 'Data juga di-sync ke Firestore, tetapi backup fail masih disyorkan.' : 'Data hanya disimpan dalam browser komputer ini.'} Fail backup tidak disulitkan, jadi simpan di tempat selamat.</p>
           ${(hariB == null || hariB > 7) && h`<div class="nota" style="margin-bottom:.8rem">${hariB == null ? 'Buat backup pertama sekarang.' : `Backup terakhir ${hariB} hari lalu.`}</div>`}
-          <div class="row"><button class="btn utama" data-a="backup">Muat turun backup</button><button class="btn" data-a="pulih">Pulihkan backup</button></div></section>`}
+          <div class="row"><button class="btn utama" data-a="backup">Muat turun backup</button><button class="btn" data-a="pulih">Pulihkan dari fail</button></div></section>`}
+        ${B !== 'tData' ? '' : h`<section class="panel" style="margin:0">${tajuk('jam', '#eeecff', '#6c5ce7', 'Salinan dalam peranti', 'Automatik setiap hari · 7 salinan harian + 5 manual')}<p class="sub" style="margin:.3rem 0 .8rem">Salinan disimpan dalam peranti ini dan boleh dipulihkan terus tanpa fail. Ia melindungi daripada kesilapan (contohnya data terpadam), tetapi bukan daripada kerosakan peranti: tetap simpan fail backup di tempat lain.</p><div class="row" style="margin-bottom:.6rem"><button class="btn" data-a="salinanBuat">${ikon('tambah')}Simpan salinan sekarang</button></div><div class="cd-sen" id="salinanSen"><p class="sub">Memuatkan…</p></div></section>`}
         ${B === 'tPeranti' ? panelPeranti() : ''}${B === 'tMata' && boleh('lulus') ? panelMata() : ''}${B === 'tNotif' && boleh('lulus') ? panelRingkasan() : ''}${B === 'tData' && boleh('lulus') ? panelAwan() : ''}${B === 'tData' && boleh('lulus') ? panelCld() : ''}
         ${B !== 'tData' ? '' : h`<section class="panel" style="margin:0">${tajuk('resit', '#fff1dc', '#d9822b', 'Padam jualan & syif ujian', 'Untuk membuang transaksi percubaan sebelum kedai mula beroperasi')}<p class="sub" style="margin:.3rem 0 .8rem">Pilih tempoh tarikh. Jualan, refund, syif dan pergerakan tunai dalam tempoh itu dipadam, stok dipulangkan dan mata pelanggan dibetulkan. Produk dan pelanggan kekal.</p><button class="btn" data-a="padamUjian">${ikon('resit')}Padam jualan & syif ujian</button></section>`}${B !== 'tData' ? '' : h`<section class="panel bahaya-zon" style="margin:0">${tajuk('amaran', '#fde7e4', '#b3261e', 'Zon bahaya', 'Tindakan ini tidak boleh dibatalkan.')}<p class="sub" style="margin:.3rem 0 .8rem">Padam semua data ${t.demo ? 'contoh ' : ''}dan cipta akaun owner baharu.</p><button class="btn bahaya" data-a="reset">Padam semua data</button></section>`}</div></div>`;
   }
@@ -4435,12 +4437,30 @@ async function borangPelanggan(id) {
 }
 const pecah = s => s.split(',').map(x => x.trim()).filter(Boolean);
 function muatTurun(nama, isi, jenis) {
+  if (window.EczaneAndroid?.simpanFail) { const ok = EczaneAndroid.simpanFail(nama, typeof isi === 'string' ? isi : '', jenis || ''); if (typeof isi === 'string') { toast(ok ? `Disimpan ke folder Download: ${nama}` : 'Fail belum disimpan. Benarkan akses storan jika diminta, kemudian cuba lagi.', !ok); return; } }
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([isi], { type: jenis })); a.download = nama; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
+/* SALINAN AUTOMATIK dalam peranti (IndexedDB berasingan): harian, simpan 7 auto + 5 manual. Boleh dipulihkan tanpa fail (sesuai untuk APK). */
+const SALINAN = { db: null,
+  buka() { return this.db ? Promise.resolve(this.db) : new Promise((ok, no) => { const r = indexedDB.open('eczanepos-salinan', 1); r.onupgradeneeded = () => { r.result.createObjectStore('meta', { keyPath: 'id' }); r.result.createObjectStore('data', { keyPath: 'id' }); }; r.onsuccess = () => ok(this.db = r.result); r.onerror = () => no(r.error); }); },
+  async tx(st, mod, fn) { const db = await this.buka(); return new Promise((ok, no) => { const t = db.transaction(st, mod), h = fn(t); t.oncomplete = () => ok(h?.result ?? h); t.onerror = () => no(t.error); }); },
+  async senarai() { const db = await this.buka(); return new Promise(ok => { const q = db.transaction('meta').objectStore('meta').getAll(); q.onsuccess = () => ok(q.result.sort((a, b) => b.at - a.at)); }); },
+  async simpan(jenis = 'auto') { const data = Object.fromEntries(JADUAL.map(t => [t, semua(t)])), isi = JSON.stringify({ app: 'eczanePOS', versi: 2, at: Date.now(), data }), id = uid();
+    const m = { id, at: Date.now(), jenis, by: S.user?.name || '', saiz: isi.length, kira: { jualan: data.sales.length, produk: data.products.length, pelanggan: data.customers.length } };
+    await this.tx(['meta', 'data'], 'readwrite', t => { t.objectStore('meta').put(m); t.objectStore('data').put({ id, isi }); });
+    const L = await this.senarai(), buang = [...L.filter(x => x.jenis === 'auto').slice(7), ...L.filter(x => x.jenis !== 'auto').slice(5)];
+    if (buang.length) await this.tx(['meta', 'data'], 'readwrite', t => buang.forEach(x => { t.objectStore('meta').delete(x.id); t.objectStore('data').delete(x.id); }));
+    return m; },
+  async ambil(id) { const db = await this.buka(); return new Promise(ok => { const q = db.transaction('data').objectStore('data').get(id); q.onsuccess = () => ok(q.result?.isi); }); },
+  async auto() { try { if (!S.user || !D.settings?.get('kedai') || tetapan().demo) return; const L = await this.senarai(); if (L.some(x => x.jenis === 'auto' && tkh(x.at) === tkh())) return; await this.simpan('auto'); } catch (e) { console.warn('Salinan automatik gagal', e); } } };
+setInterval(() => SALINAN.auto(), 15 * 6e4); setTimeout(() => SALINAN.auto(), 20000);
+const saizFail = n => n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
+async function panelSalinan() { const L = await SALINAN.senarai().catch(() => []), el = $('#salinanSen'); if (!el) return;
+  el.innerHTML = L.length ? L.map(x => `<div class="cd-br"><div class="grow"><b>${esc(tunjukMasa(x.at))}</b><span class="sub">${x.jenis === 'auto' ? 'Automatik' : 'Manual · ' + esc(x.by)} · ${x.kira.jualan} jualan · ${x.kira.produk} produk · ${x.kira.pelanggan} pelanggan · ${saizFail(x.saiz)}</span></div><div class="cd-bt"><button class="btn kecil" data-a="salinanMuat" data-id="${x.id}">Muat turun</button><button class="btn kecil bahaya" data-a="salinanPulih" data-id="${x.id}">Pulihkan</button></div></div>`).join('') : '<p class="sub">Belum ada salinan. Salinan automatik dibuat sekali sehari semasa aplikasi dibuka.</p>'; }
 function semakBackup(j) {
   if (j?.app !== 'eczanePOS' || ![1, 2].includes(j.versi) || !j.data || typeof j.data !== 'object') throw Error('Fail ini bukan backup eczanePOS.');
   for (const t of ['suppliers', 'purchases', 'expenses', 'docs', 'vault', 'mata']) j.data[t] ??= [];
-  for (const t of ['gambar', 'kiraan', 'mata', 'nota', 'jurnal']) j.data && (j.data[t] ??= []);
+  for (const t of JADUAL) j.data[t] ??= [];
   if (!JADUAL.every(t => Array.isArray(j.data?.[t]) && j.data[t].every(x => x && typeof x.id === 'string'))) throw Error('Fail backup rosak atau tidak lengkap.');
   if (!j.data.users.some(u => u.role === 'owner' && u.active && u.hash) || !j.data.settings.some(s => s.id === 'kedai')) throw Error('Backup tiada akaun owner atau tetapan kedai.');
 }
@@ -6414,6 +6434,12 @@ const A = {
     try { const n = await AWAN.tarik(); toast(`${n} rekod dimuat turun dari awan.`); S.user = null; lukis(); } catch (e) { toast(e.message, true); } },
   async awanSemak() { try { const o = await AWAN.kiraAwan(); toast(`Awan: ${o.sales} jualan, ${o.products} produk, ${o.users} pengguna · peranti: ${D.sales.size} jualan, ${D.products.size} produk.`); } catch (e) { toast(e.message, true); } },
   async awanSalinRule() { try { await navigator.clipboard.writeText(peraturanAwan()); toast('Rules disalin.'); } catch { toast('Tidak dapat menyalin.', true); } },
+  async salinanBuat() { wajib('tetapan'); const m = await SALINAN.simpan('manual'); await DB.commit([audit('Salinan peranti', `Salinan manual (${m.kira.jualan} jualan)`)]); toast('Salinan disimpan dalam peranti.'); lukisLaman(); },
+  async salinanMuat(id) { wajib('tetapan'); const isi = await SALINAN.ambil(id); if (!isi) throw Error('Salinan tidak dijumpai.'); const j = JSON.parse(isi); muatTurun(`eczanepos-backup-${tkh(j.at)}.json`, isi, 'application/json'); },
+  async salinanPulih(id) { wajib('tetapan'); const isi = await SALINAN.ambil(id); if (!isi) throw Error('Salinan tidak dijumpai.'); const j = JSON.parse(isi); semakBackup(j);
+    if (!await sahkan('Pulihkan salinan?', `Semua data sekarang akan diganti dengan salinan ${tunjukMasa(j.at)} (${j.data.sales.length} transaksi). Salinan data semasa akan dibuat dahulu. Anda perlu log masuk semula.`, 'Ganti data', true)) return;
+    await SALINAN.simpan('manual'); await DB.commit([...JADUAL.flatMap(t => j.data[t].map(x => [t, x])), audit('Pulihkan salinan peranti', tunjukMasa(j.at))], true);
+    S.troli = trolibaru(); simpanTroli(); S.user = null; lukis(); toast('Salinan dipulihkan.'); },
   async backup() {
     wajib('tetapan'); await DB.commit([['settings', { ...tetapan(), backupAkhir: Date.now() }], audit('Backup', 'Fail backup dimuat turun')]);
     muatTurun(`eczanepos-backup-${tkh()}.json`, JSON.stringify({ app: 'eczanePOS', versi: 2, at: Date.now(), data: Object.fromEntries(JADUAL.map(t => [t, semua(t)])) }), 'application/json'); lukisLaman();
