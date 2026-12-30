@@ -7,7 +7,7 @@ android {
         minSdk 24          // Android 7.0 (Sunmi T2 = Android 7.1)
         targetSdk 34
         versionCode = Integer.parseInt(System.getenv('GITHUB_RUN_NUMBER') ?: '1')
-        versionName '1.3'
+        versionName '1.4'
         // Alamat sistem; boleh ditukar dalam aplikasi (tekan lama logo di skrin pelanggan tidak perlu)
         buildConfigField 'String', 'URL_LALAI', '"https://eczanestudio.github.io/eczanePOS/"'
     }
