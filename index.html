@@ -3579,7 +3579,7 @@ const PAPAR = {
     if (tab === 'coa') { const B = bakiAkaun(J, tkh()), q = (S.akQ || '').toLowerCase(), sy = new Set(COA0.map(x => x[0])), n = {}; for (const e of J) for (const l of e.lines) n[l.a] = (n[l.a] || 0) + 1;
       const L = [...C.values()].filter(x => !q || x.k.includes(q) || x.n.toLowerCase().includes(q)).sort((a, b) => a.k.localeCompare(b.k)), G = ['A', 'L', 'E', 'H', 'B'].map(j => [j, L.filter(x => (x.j || 'E') === j)]).filter(([, l]) => l.length);
       const bk = k => { const x = B.get(k); return x ? (x.dr - x.cr) * normal(jn(k)) : 0; };
-      return h`${kepalaAk}<section class="bs">${SBK('Carta akaun', 'Senarai semua akaun yang digunakan dalam perakaunan automatik dan jurnal manual', '', [['Jumlah akaun', String(C.size)], ['Akaun sendiri', String(C.size - sy.size)]])}
+      return h`${kepalaAk}<section class="bs">${SBK('Carta akaun', 'Senarai semua akaun yang digunakan dalam perakaunan automatik dan jurnal manual', '', [['Jumlah akaun', String(C.size)], ['Akaun sendiri', String(C.size - sy.size)]], h`<button class="btn kecil bs-ct" data-a="akCetakCOA">${ikon('resit')}Cetak</button>`)}
         <div class="ca-kpi">${['A', 'L', 'E', 'H', 'B'].map(j => h`<div><span class="ak-gt ${j}">${JENIS_AK[j]}</span><b>${String([...C.values()].filter(x => (x.j || 'E') === j).length)}</b><small>${j === 'A' ? '1xxx' : j === 'L' ? '2xxx' : j === 'E' ? '3xxx' : j === 'H' ? '4xxx' : '5xxx–6xxx'}</small></div>`)}</div>
         <div class="row ca-bar"><label class="f grow ca-q">${ikon('cari')}<input data-ak="q" value="${S.akQ || ''}" placeholder="Cari kod atau nama akaun"></label><button class="btn utama" data-a="akAkaunBaru">${ikon('tambah')}Akaun baharu</button></div>
         ${G.length ? G.map(([j, l]) => h`<div class="bs-kol ak-kad"><div class="ca-h"><span class="ak-gt ${j}">${JENIS_AK[j]}</span><span class="sub">${String(l.length)} akaun · baki normal ${normal(j) > 0 ? 'debit' : 'kredit'}</span></div><table class="jadual ak-t"><thead><tr><th>Kod</th><th>Nama akaun</th><th class="r">Catatan</th><th class="r">Baki semasa</th><th></th></tr></thead><tbody>${l.map(x => { const b = bk(x.k), c = n[x.k] || 0; return h`<tr><td class="ak-k">${x.k}</td><td><button class="pautan" data-a="akLejar" data-id="${x.k}">${x.n}</button>${sy.has(x.k) ? '' : h` <span class="tag">Sendiri</span>`}</td><td class="r sub">${c ? String(c) : '—'}</td><td class="r"><b class="${b < 0 ? 'dk-merah' : ''}">${b ? rm(b) : '—'}</b></td><td class="r">${sy.has(x.k) ? h`<span class="sub" title="Akaun sistem">${ikon('perisai')}</span>` : h`<button class="btn kecil" data-a="akAkaunBaru" data-id="${x.k}">${ikon('pensel')}Ubah</button>`}</td></tr>`; })}</tbody></table></div>`) : h`<div class="bs-kol"><p class="kosong">Tiada akaun sepadan.</p></div>`}
@@ -6439,6 +6439,7 @@ const A = {
   async cdGbrBuang(k) { wajib('syarikat'); if (!await sahkan('Buang gambar?', 'Gambar ini tidak lagi dicetak pada resit atau invois.', 'Buang', true)) return; const t = { ...tetapan() }; delete t[k]; await DB.commit([['settings', t], audit('Company details', `${k === 'logo' ? 'Logo' : 'Cop'} dibuang`)]); kekalBorang(lukis); },
   async cdDokAmbil(i) { wajib('syarikat'); const u = await ambilGambar({ maks: 1600, mutu: .9 }); if (u) await simpanDokGbr(+i, u); },
   akSet(id) { const [k, v] = id.split('|'); if (k === 'tab') S.akTab = v; lukisLaman(); },
+  akCetakCOA() { wajib('kos'); cetakA4(coaHtml()); },
   akCetakPakej() { wajib('kos'); const d = S.akDari || `${new Date().getFullYear()}-01-01`, k = S.akHingga || tkh(); cetakA4([pakejHtml(d, k), tbHtml(k), bsHtml(k), plHtml(d, k), jvHtml(d, k)].map(x => h`<div class="pk4-hal">${x}</div>`).join('')); },
   akCetakJV() { wajib('kos'); cetakA4(jvHtml(S.akDari || `${new Date().getFullYear()}-01-01`, S.akHingga || tkh())); },
   akCetakLJ() { wajib('kos'); cetakA4(ljHtml(S.akAkaun || '1010', S.akDari || `${new Date().getFullYear()}-01-01`, S.akHingga || tkh())); },
@@ -7575,6 +7576,18 @@ function harianHtml(d) {
         <h4>Perbelanjaan</h4>${bel.length ? h`<table class="hr4-t"><tbody>${bel.map(e => h`<tr><td>${e.desc || KAT_BELANJA[e.category]?.[0]}</td><td class="r">-${rm(e.amount)}</td></tr>`)}</tbody></table>` : h`<p class="a4x-kecil">Tiada perbelanjaan.</p>`}</div></div>
     <div class="a4-tt"><div><span></span>Disediakan oleh: ${S.user.name}</div><div><span></span>Disemak oleh (pengurus)</div></div>
     ${t.cop ? h`<div class="a4x-cop"><img src="${t.cop}" alt=""><span>Cop dan tandatangan</span></div>` : ''}<div class="a4x-kaki"><span>${sah.length} resit sah · ${jl.length - sah.length} dibatalkan</span><span>Dijana oleh komputer · ${tunjukMasa(Date.now())}</span></div></div>`;
+}
+function coaHtml() {
+  const t = tetapan(), c = t.syarikat || {}, C = coa(), sy = new Set(COA0.map(x => x[0])), B = bakiAkaun(jurnalAuto(), tkh()), L = [...C.values()].sort((a, b) => a.k.localeCompare(b.k));
+  const bk = x => { const b = B.get(x.k); return b ? (b.dr - b.cr) * normal(x.j) : 0; };
+  return h`<div class="a4 a4x inv bs4 tb4">
+    <div class="a4x-band"><div class="a4x-brand">${t.logo ? h`<img class="a4x-logo a4x-logo-img" src="${t.logo}" alt="">` : h`<span class="a4x-logo">${(t.nama || 'F').trim().charAt(0)}</span>`}<div><b class="a4-nama">${c.regNama || t.nama}</b>${c.regNo || t.ssm ? h`<div>${c.regNo || t.ssm}</div>` : ''}<div>${t.alamat}</div><div>Tel: ${t.telefon}</div></div></div>
+      <div class="a4x-jenis"><span>CARTA AKAUN</span><b>${tunjukTkh(tkh())}</b><em>senarai akaun dan baki semasa</em></div></div>
+    <div class="bs4-kpi"><div><span>Jumlah akaun</span><b>${String(L.length)}</b></div><div><span>Akaun sistem</span><b>${String(L.filter(x => sy.has(x.k)).length)}</b></div><div><span>Akaun sendiri</span><b>${String(L.filter(x => !sy.has(x.k)).length)}</b></div><div class="x"><span>Berbaki</span><b>${String(L.filter(bk).length)}</b></div></div>
+    <table class="a4-item a4x-item bs4-t tb4-t"><thead><tr><th style="width:52px">Kod</th><th>Nama akaun</th><th>Baki normal</th><th>Jenis</th><th class="r">Baki semasa</th></tr></thead><tbody>
+      ${['A', 'L', 'E', 'H', 'B'].map(j => { const R = L.filter(x => x.j === j); return R.length ? h`<tr class="bs4-h"><td colspan="5">${JENIS_AK[j]} · ${String(R.length)} akaun</td></tr>${R.map(x => h`<tr><td class="tb4-k">${x.k}</td><td>${x.n}</td><td class="tb4-k">${normal(j) > 0 ? 'Debit' : 'Kredit'}</td><td class="tb4-k">${sy.has(x.k) ? 'Sistem' : 'Sendiri'}</td><td class="r">${bk(x) ? rm(bk(x)) : '—'}</td></tr>`)}` : ''; })}</tbody></table>
+    <div class="a4x-bawah"><div class="a4x-nota"><div><span class="a4x-lbl">Nota</span><p>Akaun sistem digunakan oleh catatan automatik dan tidak boleh dipadam. Akaun sendiri ditambah dari tab Carta akaun untuk jurnal manual. Baki setakat hari ini.</p></div></div></div>
+    <div class="a4x-kaki"><span>${c.regNama || t.nama} · Carta akaun</span><span>Dijana oleh komputer · ${tunjukMasa(Date.now())}</span></div></div>`;
 }
 function pakejHtml(dari, hingga) {
   const t = tetapan(), c = t.syarikat || {}, J = jurnalAuto().filter(e => e.date >= dari && e.date <= hingga);
