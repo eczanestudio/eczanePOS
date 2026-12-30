@@ -4812,7 +4812,7 @@ function tagBayar(po) {
   return t < tkh() ? h`<span class="tag ba">Lewat bayar sejak ${tunjukTkh(t)}</span>` : h`<span class="tag">Belum bayar, tempoh ${tunjukTkh(t)}</span>`;
 }
 const DRIVE_RE = /^https:\/\/(drive|docs)\.google\.com\//;
-const semakBukti = v => { v = String(v || '').trim(); if (v && !DRIVE_RE.test(v)) throw Error('Link resit mesti link Google Drive (bermula dengan https://drive.google.com/).'); return v; };
+const semakBukti = v => { v = String(v || '').trim(); if (v && !DRIVE_RE.test(v)) throw Error('Link mesti link Google Drive (bermula dengan https://drive.google.com/).'); return v; };
 const MEDAN_BUKTI = () => h`<label class="f">Link resit bayaran (Google Drive) <span class="sub">pilihan</span><input name="bukti" type="url" inputmode="url" placeholder="https://drive.google.com/file/d/..." autocomplete="off"><span class="sub by-nb">Kongsi fail sebagai <b>"Sesiapa yang ada link boleh lihat"</b> supaya pembekal boleh membukanya.</span></label>`;
 function waBayar(sid, baris) { const sp = D.suppliers.get(sid) || {}, t = tetapan(), j = jumlah(baris, x => x.p.amount), p0 = baris[0].p, bk = [...new Set(baris.map(x => x.p.bukti).filter(Boolean))].join(' ');
   const inv = x => x.po.receipts.map(r => r.invoice).filter(Boolean).join(', ') || '-', satu = baris.length === 1, nm = sp.contact || sp.name || '';
@@ -4832,7 +4832,8 @@ function tagBayarK(po) {
   if (!nilaiTerima(po)) return h`<span class="sub">—</span>`;
   const hut = hutangPO(po); if (hut <= 0) return h`<span class="tag ok">Dibayar</span>`;
   const t = tarikhBayar(po), lw = t < tkh();
-  return h`<span class="tag ${lw ? 'ba' : 'am'}">${lw ? 'Lewat bayar' : 'Belum bayar'}</span><small class="${lw ? 'merah' : ''}">${lw ? 'sejak' : 'tempoh'} ${tunjukTkh(t)}</small>`;
+  const hr = Math.round((new Date(t) - new Date(tkh())) / 864e5);
+  return h`<span class="tag ${lw ? 'ba' : 'am'}">${lw ? 'Lewat bayar' : 'Belum bayar'}</span><small class="${lw ? 'merah' : ''}">${tunjukTkh(t)} · ${lw ? `lewat ${-hr} hari` : hr ? `${hr} hari lagi` : 'hari ini'}</small>`;
 }
 const teksPO = (po, o = {}) => {
   o = { harga: false, wa: false, ...o }; const t = tetapan(), sp = D.suppliers.get(po.supplierId) || {}, B = x => o.wa ? `*${x}*` : x, unit = jumlah(po.lines, l => l.qty);
@@ -4906,7 +4907,7 @@ async function editorPO(po, pra) {
   });
   if (id) { toast('Draf pesanan disimpan.'); lukis(); A.lihatPO(id); } return id;
 }
-function catatGRN(id, invoice, invDate, items) {
+function catatGRN(id, invoice, invDate, items, fail = '') {
       const p0 = salin(D.purchases.get(id)); if (!menungguPO(p0)) throw Error('Pesanan ini tidak lagi menunggu barang.');
       const inv = String(invoice || '').trim(); if (!inv) throw Error('Masukkan no. invois atau DO.'); if (invDate > tkh()) throw Error('Tarikh invois tidak boleh pada masa hadapan.');
       const lines = [], ops = [], bm = {}, kos = {};
@@ -4929,7 +4930,7 @@ function catatGRN(id, invoice, invDate, items) {
         lines.push({ idx: i, qty: q, cost, batchNo: no, expiry: ex, batchId: b.id });
       }
       if (!lines.length) throw Error('Masukkan kuantiti sekurang-kurangnya satu produk.');
-      delete p0.grnDraf; p0.receipts.push({ id: uid(), at: Date.now(), invoice: inv, invDate, lines, by: S.user.name });
+      delete p0.grnDraf; p0.receipts.push({ id: uid(), at: Date.now(), invoice: inv, invDate, lines, by: S.user.name, ...(fail ? { fail } : {}) });
       ops.push(...Object.values(bm).map(b => ['batches', b]), ...Object.entries(kos).map(([pid, c]) => ['products', { ...D.products.get(pid), cost: c }]), ['purchases', p0],
         audit('Terima barang', `${p0.no}, invois ${inv}, ${rm(jumlah(lines, l => l.qty * l.cost))}`));
       return ops;
@@ -4941,6 +4942,7 @@ async function terimaPO(id) {
     tajuk: 'Terima stok (GRN)', lebar: true, hantar: 'Terima barang',
     badan: h`<div class="sb-kepala"><div class="grow"><b>${po.no} · ${namaP(po)}</b><span class="sub">${idx.length} produk belum diterima sepenuhnya</span><span class="grn-pg" id="grnPg"></span></div><div class="sb-angka"><div><span class="sub">Nilai diterima</span><b id="tj">RM 0.00</b></div></div></div>
       <div class="duo"><label class="f">No. invois atau DO<input name="invoice" required placeholder="Contoh: INV-20481"></label><label class="f">Tarikh invois<input type="date" name="invDate" max="${tkh()}" value="${tkh()}" required></label></div>
+      <label class="f">Link fail invois (Google Drive) <span class="sub">pilihan</span><input name="failInv" type="url" inputmode="url" placeholder="https://drive.google.com/file/d/..."></label>
       <div class="row" style="justify-content:space-between"><b>Barang diterima</b><span class="rf-cip" style="margin:0"><button type="button" class="btn kecil" data-isi="penuh">Semua penuh</button><button type="button" class="btn kecil" data-isi="kosong">Kosongkan</button></span></div>
       <div class="grn-senarai">${idx.map(i => { const l = po.lines[i], t = l.qty - diterima(po, i), sd = diterima(po, i); return h`<div class="grn-kad" data-i="${i}" data-t="${t}">
         <div class="grn-atas"><div class="grow"><b>${l.name}</b> <span class="sub">${l.strength}</span><span class="sub" style="display:block">Dipesan ${l.qty} · ${sd ? `sudah terima ${sd} · ` : ''}baki ${t} ${l.unit}</span></div><span class="tag" data-st></span></div>
@@ -4965,7 +4967,7 @@ async function terimaPO(id) {
     },
     async buat(f) {
       const items = idx.map(i => ({ i, q: f['q' + i], no: f['b' + i], ex: f['e' + i], cost: f['c' + i] }));
-      await DB.commit(catatGRN(id, f.invoice, f.invDate, items)); return true;
+      await DB.commit(catatGRN(id, f.invoice, f.invDate, items, semakBukti(f.failInv))); return true;
     }
   });
   if (ok) { toast('Barang diterima dan stok dikemas kini.'); lukis(); const po = D.purchases.get(id); if (await sahkan('Cetak nota penerimaan barang?', `Penerimaan untuk ${po.no} telah direkod. Cetak GRN untuk ditandatangani dan difailkan bersama invois pembekal.`, 'Cetak GRN')) cetakA4(grnHtml(po, po.receipts.at(-1))); A.lihatPO(id); }
@@ -6526,7 +6528,7 @@ const A = {
       badan: h`<div class="sb-kepala"><div class="grow"><b>${namaP(po)}</b><span class="sub">Dicipta ${tunjukMasa(po.at)} oleh ${po.by}${po.sentAt ? ` · dihantar ${tunjukTkh(tkh(po.sentAt))}` : ''}</span><div class="pv-tag"><span class="tag ${k}">${st}</span>${tagBayar(po)}</div></div><div class="sb-angka"><div><span class="sub">Nilai pesanan</span><b>${rm(nilaiPO(po))}</b></div>${nilaiTerima(po) ? h`<div><span class="sub">Baki belum dibayar</span><b class="${hut > 0 ? '' : 'pv-ok'}">${rm(hut)}</b></div>` : ''}</div></div>
         ${po.note && h`<p>Nota: ${po.note}</p>`}${po.cancelReason && h`<p class="nota ba">Dibatalkan: ${po.cancelReason}</p>`}${po.closeReason && h`<p class="nota">Baki ditutup: ${po.closeReason}</p>`}
         <h3 class="pv-h">Produk dipesan</h3><table class="pv-t"><thead><tr><th>Produk</th><th class="r">Dipesan</th><th class="r">Diterima</th><th class="r">Kos seunit</th><th class="r">Jumlah</th></tr></thead><tbody>${po.lines.map((l, i) => h`<tr><td>${l.name} ${l.strength}</td><td class="r">${l.qty} ${l.unit}</td><td class="r">${(() => { const d2 = diterima(po, i); return h`<span class="tag ${d2 >= l.qty ? 'ok' : d2 ? 'am' : ''}">${String(d2)}</span>`; })()}</td><td class="r">${rm(l.cost)}</td><td class="r">${rm(l.qty * l.cost)}</td></tr>`)}</tbody><tfoot><tr><td colspan="4"><b>Jumlah pesanan</b></td><td class="r"><b>${rm(nilaiPO(po))}</b></td></tr></tfoot></table>
-        ${po.receipts.length ? h`<h3 class="pv-h">Barang diterima</h3><div class="pv-grn">${po.receipts.map(r => h`<div class="pv-g"><div class="pv-gk"><div class="grow"><b>Invois ${r.invoice}</b><small>${tunjukTkh(r.invDate)} · diterima oleh ${r.by}</small></div><b>${rm(jumlah(r.lines, l => l.qty * l.cost))}</b><button type="button" class="btn kecil" data-grn="${r.id}" title="Cetak nota penerimaan">${ikon('resit')}Cetak GRN</button></div>
+        ${po.receipts.length ? h`<h3 class="pv-h">Barang diterima</h3><div class="pv-grn">${po.receipts.map(r => h`<div class="pv-g"><div class="pv-gk"><div class="grow"><b>Invois ${r.invoice}</b><small>${tunjukTkh(r.invDate)} · diterima ${tunjukTkh(tkh(r.at))} oleh ${r.by}</small></div><b>${rm(jumlah(r.lines, l => l.qty * l.cost))}</b>${r.fail ? h`<a class="btn kecil" href="${r.fail}" target="_blank" rel="noopener">${ikon('po')}Invois</a>` : ''}<button type="button" class="btn kecil" data-grn="${r.id}" title="Cetak nota penerimaan">${ikon('resit')}Cetak GRN</button></div>
           <ul>${r.lines.map(l => h`<li><span class="grow">${po.lines[l.idx].name}</span><span>×${String(l.qty)}</span><span class="sub">batch ${l.batchNo}</span><span class="sub">luput ${tunjukTkh(l.expiry)}</span></li>`)}</ul></div>`)}</div>` : ''}
         ${nilaiTerima(po) ? h`<h3 class="pv-h">Bayaran</h3>${po.payments.length ? h`<table class="pv-t"><tbody>${po.payments.map(p => h`<tr><td>${tunjukTkh(p.date)}</td><td><b>${KAEDAH_BELI[p.method] || 'Kredit pembekal'}</b> <span class="sub">${p.ref}</span></td><td class="sub">${p.by}</td><td class="r"><b>${rm(p.amount)}</b></td><td class="r pv-by">${p.bukti ? h`<a class="btn kecil" href="${p.bukti}" target="_blank" rel="noopener">${ikon('resit')}Resit</a>` : ''}${p.method !== 'kredit' ? h`<button type="button" class="btn kecil" data-wa="${p.id}" title="Maklumkan pembekal melalui WhatsApp">WhatsApp</button>` : ''}</td></tr>`)}</tbody></table>` : h`<p class="sub" style="margin:.2rem 0">Belum ada bayaran direkod.</p>`}
         <div class="pv-baki ${hut > 0 ? '' : 'ok'}"><span>Baki belum dibayar</span><b>${rm(hut)}</b>${hut > 0 && boleh('kos') ? b('bayar', 'Rekod bayaran', 'utama') : ''}</div>` : ''}
