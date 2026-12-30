@@ -4814,10 +4814,17 @@ function tagBayar(po) {
 const DRIVE_RE = /^https:\/\/(drive|docs)\.google\.com\//;
 const semakBukti = v => { v = String(v || '').trim(); if (v && !DRIVE_RE.test(v)) throw Error('Link resit mesti link Google Drive (bermula dengan https://drive.google.com/).'); return v; };
 const MEDAN_BUKTI = () => h`<label class="f">Link resit bayaran (Google Drive) <span class="sub">pilihan</span><input name="bukti" type="url" inputmode="url" placeholder="https://drive.google.com/file/d/..." autocomplete="off"><span class="sub by-nb">Kongsi fail sebagai <b>"Sesiapa yang ada link boleh lihat"</b> supaya pembekal boleh membukanya.</span></label>`;
-function waBayar(sid, baris) { const sp = D.suppliers.get(sid) || {}, t = tetapan(), j = jumlah(baris, x => x.p.amount), p0 = baris[0].p, bk = [...new Set(baris.map(x => x.p.bukti).filter(Boolean))];
-  const inv = x => { const v = x.po.receipts.map(r => r.invoice).filter(Boolean); return `${x.po.no}${v.length ? ` (Invois ${v.join(', ')})` : ''}`; };
-  const teks = [sp.contact ? `Salam ${sp.contact},` : 'Salam,', '', baris.length > 1 ? `Bayaran untuk invois berikut telah dibuat:` : `Bayaran untuk ${inv(baris[0])} telah dibuat.`, ...(baris.length > 1 ? baris.map(x => `• ${inv(x)}: ${rm(x.p.amount)}`) : []), '',
-    `Jumlah: *${rm(j)}*`, `Tarikh: ${tunjukTkh(p0.date)}`, `Kaedah: ${KAEDAH_BELI[p0.method] || p0.method}`, ...(p0.ref ? [`Rujukan: ${p0.ref}`] : []), ...(bk.length ? ['', `Bukti bayaran: ${bk.join(' ')}`] : []), '', 'Terima kasih.', t.nama || ''].join('\n').trim();
+function waBayar(sid, baris) { const sp = D.suppliers.get(sid) || {}, t = tetapan(), j = jumlah(baris, x => x.p.amount), p0 = baris[0].p, bk = [...new Set(baris.map(x => x.p.bukti).filter(Boolean))].join(' ');
+  const inv = x => x.po.receipts.map(r => r.invoice).filter(Boolean).join(', ') || '-', satu = baris.length === 1, nm = sp.contact || sp.name || '';
+  const KD = { pindahan: ['Bank transfer', 'Pindahan bank'], cek: ['Cheque', 'Cek'], tunai: ['Cash', 'Tunai'] }[p0.method] || [p0.method, p0.method];
+  const blok = (en) => [
+    en ? `Dear ${nm} 👋` : `Assalamualaikum & Salam sejahtera ${nm} 👋`, '',
+    en ? `Please be informed that payment for the following ${satu ? 'invoice' : 'invoices'} has been made ✅` : `Dimaklumkan bahawa bayaran bagi ${satu ? 'invois' : 'invois-invois'} berikut telah dibuat ✅`, '',
+    ...(satu ? [`📄 ${en ? 'Invoice' : 'Invois'} : ${inv(baris[0])}`] : [`📄 ${en ? 'Invoices' : 'Invois'} :`, ...baris.map(x => `   ▪️ ${inv(x)} — ${rm(x.p.amount)}`)]),
+    `💰 ${en ? 'Amount' : 'Jumlah'} : *${rm(j)}*`, `📅 ${en ? 'Date' : 'Tarikh'} : ${tunjukTkh(p0.date)}`, `🏦 ${en ? 'Method' : 'Kaedah'} : ${KD[en ? 0 : 1]}`,
+    ...(p0.ref ? [`🔖 ${en ? 'Reference' : 'Rujukan'} : ${p0.ref}`] : []), ...(bk ? [`📎 ${en ? 'Proof of payment' : 'Bukti bayaran'} : ${bk}`] : []), '',
+    en ? 'Kindly confirm receipt of this payment. Thank you 🙏' : 'Mohon pihak tuan/puan sahkan penerimaan bayaran ini. Terima kasih 🙏'];
+  const teks = [...blok(true), '', '━━━━━━━━━━━━━━━', '', ...blok(false), '', t.nama || ''].join('\n').trim();
   const tel = waNoMY(sp.phone); window.open(`https://wa.me/${tel || ''}?text=${encodeURIComponent(teks)}`, '_blank'); }
 async function tawarWA(sid, baris) { const sp = D.suppliers.get(sid) || {};
   if (await sahkan('Maklumkan pembekal?', `Hantar notis bayaran ${rm(jumlah(baris, x => x.p.amount))} kepada ${sp.name}${sp.phone ? ` (${sp.phone})` : ''} melalui WhatsApp${baris.some(x => x.p.bukti) ? ' bersama link resit' : ''}.`, 'Hantar WhatsApp')) waBayar(sid, baris); }
