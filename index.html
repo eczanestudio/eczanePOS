@@ -6476,8 +6476,9 @@ const A = {
           <span class="by-tkh"><small>Tarikh akhir</small><b class="${lw ? 'merah' : ''}">${tunjukTkh(t)}</b>${lw ? h`<span class="tag ba">Lewat</span>` : ''}</span>
           <span class="by-amt"><small>Baki</small><b>${rm(hutangPO(p))}</b></span></label>`; })}</div>
         ${kr > 0 ? h`<label class="by-kr"><input type="checkbox" name="kredit" checked><span class="grow"><b>Tolak kredit pembekal ${rm(kr)}</b><small>Daripada nota kredit / pulangan barang</small></span></label>` : ''}
-        <div class="duo"><label class="f">Tarikh bayaran<input type="date" name="date" max="${hr}" value="${hr}" required></label><label class="f">Kaedah<select name="method">${Object.entries(KAEDAH_BELI).map(([k, t]) => h`<option value="${k}">${t}</option>`)}</select></label></div>
-        <label class="f">Rujukan bayaran<input name="ref" placeholder="No. transaksi bank atau no. cek"></label>${MEDAN_BUKTI()}`,
+        <div><b>Kaedah</b><div class="rf-cip by-kd">${Object.entries(KAEDAH_BELI).map(([k, t], i) => h`<label class="by-k"><input type="radio" name="method" value="${k}" ${i ? '' : 'checked'}><span>${t}</span></label>`)}</div></div>
+
+        <div class="duo"><label class="f">Tarikh bayaran<input type="date" name="date" max="${hr}" value="${hr}" required></label><label class="f">Rujukan bayaran<input name="ref" placeholder="No. transaksi atau cek"></label></div>${MEDAN_BUKTI()}`,
       sedia(f, d) { const btn = $('footer .btn.utama', d);
         const k = () => { const pil = L.filter((_, i) => f['k' + i].checked), j = jumlah(pil, hutangPO), kg = f.kredit?.checked ? Math.min(kr, j) : 0;
           d.querySelectorAll('.by-baris').forEach((b, i) => b.classList.toggle('on', f['k' + i].checked));
