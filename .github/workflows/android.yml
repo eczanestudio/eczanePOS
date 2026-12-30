@@ -40,9 +40,11 @@ jobs:
           if [ -n "$BERTANDA" ]; then
             cp app/build/outputs/apk/pos/release/app-pos-release.apk ../keluaran/eczanePOS-v1.4.${GITHUB_RUN_NUMBER}.apk
             cp app/build/outputs/apk/cek/release/app-cek-release.apk ../keluaran/eczanePOS-Cek-v1.4.${GITHUB_RUN_NUMBER}.apk
+            cp app/build/outputs/apk/harga/release/app-harga-release.apk ../keluaran/eczanePOS-Cek-Harga-v1.4.${GITHUB_RUN_NUMBER}.apk
           else
             cp app/build/outputs/apk/pos/debug/app-pos-debug.apk ../keluaran/eczanePOS-debug.apk
             cp app/build/outputs/apk/cek/debug/app-cek-debug.apk ../keluaran/eczanePOS-Cek-debug.apk
+            cp app/build/outputs/apk/harga/debug/app-harga-debug.apk ../keluaran/eczanePOS-Cek-Harga-debug.apk
           fi
           rm -f "$RUNNER_TEMP/eczanepos.jks"
       - name: Sahkan APK
@@ -60,4 +62,4 @@ jobs:
         run: |
           gh release create "apk-v1.4.${GITHUB_RUN_NUMBER}" keluaran/*.apk --target "$GITHUB_SHA" \
             --title "eczanePOS Android v1.4.${GITHUB_RUN_NUMBER}" \
-            --notes "eczanePOS (POS penuh untuk Sunmi T2: skrin pelanggan, cetak dan laci melalui RawBT) dan eczanePOS Cek (telefon potret: imbas barcode untuk Item Check). Pasang fail .apk yang diperlukan."
+            --notes "eczanePOS (POS penuh untuk Sunmi T2: skrin pelanggan, cetak dan laci melalui RawBT) eczanePOS Cek (telefon potret: imbas barcode untuk Item Check) dan eczanePOS Cek Harga (telefon potret: semak harga, stok dan lokasi ubat). Pasang fail .apk yang diperlukan."
