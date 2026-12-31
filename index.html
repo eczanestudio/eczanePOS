@@ -7797,7 +7797,7 @@ $('#root').addEventListener('input', e => { if (e.target.matches('[data-hrq]')) 
   document.addEventListener('pointerover', e => { const el = e.target.closest?.('.ks-hit'); if (el) tunjuk(el); }); document.addEventListener('pointerout', e => { if (e.target.closest?.('.ks-hit') && !e.relatedTarget?.closest?.('.ks-hit')) sorok(e.target.closest('.ks-graf')); }); })();
 $('#root').addEventListener('change', e => { if (e.target.matches('[data-kssusun]')) { S.ksS = e.target.value; return lukisLaman(); } if (e.target.matches('[data-sjbln]')) { S.sjBln = e.target.value || tkh().slice(0, 7); return lukisLaman(); } if (e.target.matches('[data-sktkh]')) { S.skTkh = e.target.value || tkh(); return lukisLaman(); } if (e.target.matches('[data-hadirbln]')) { S.hadirBln = e.target.value || tkh().slice(0, 7); lukisLaman(); } if (e.target.matches('[data-suhubln]')) { S.suhuBln = e.target.value || tkh().slice(0, 7); lukisLaman(); } if (e.target.matches('[data-plsusun]')) { S.pls = e.target.value; lukisLaman(); } if (e.target.matches('[data-dkp]')) { S.dkp = e.target.value; lukisLaman(); } if (e.target.matches('[data-dko]')) { S.dko = e.target.value; lukisLaman(); } if (e.target.matches('[data-bjm]')) { S.bm = e.target.value; lukisLaman(); } });
 $('#root').addEventListener('input', e => {
-  if (e.target.id === 'cari') lukisGrid();
+  if (e.target.id === 'cari') { clearTimeout(S.gridT); S.gridT = setTimeout(lukisGrid, 220); }
   if (e.target.matches('[data-cari]')) { S.q = e.target.value; const p = e.target.selectionStart; lukisLaman(); const n = $('[data-cari]'); n.focus(); n.setSelectionRange(p, p); }
 });
 $('#root').addEventListener('change', e => {
@@ -7823,9 +7823,11 @@ addEventListener('keydown', e => {
   const c = $('#cari');
   if (e.target === c && e.key === 'Enter') {
     e.preventDefault(); const q = c.value.trim(); if (!q) return;
-    const pk = pekDariKod(q); if (pk?.p.active) { c.value = ''; lukisGrid(); return tambahItem(pk.p.id, pk.u); }
+    clearTimeout(S.gridT); const lg = () => { clearTimeout(S.gridT); S.gridT = setTimeout(lukisGrid, 60); };
+    const tepat0 = semua('products').find(p => p.active && (p.barcode === q || (p.sku && p.sku === q))); if (tepat0) { c.value = ''; tambahItem(tepat0.id); return lg(); }
+    const pk = pekDariKod(q); if (pk?.p.active) { c.value = ''; tambahItem(pk.p.id, pk.u); return lg(); }
     const tepat = semua('products').find(p => p.active && (p.barcode === q || (p.sku && p.sku === q))), a = cariProduk(q).filter(p => p.active), p = tepat || (a.length === 1 && a[0]);
-    if (p) { c.value = ''; lukisGrid(); tambahItem(p.id); } else { toast(a.length ? 'Lebih satu produk sepadan. Pilih dari senarai.' : `Tiada produk untuk "${q}".`, true); c.select(); }
+    if (p) { c.value = ''; tambahItem(p.id); lg(); } else { lukisGrid(); toast(a.length ? 'Lebih satu produk sepadan. Pilih dari senarai.' : `Tiada produk untuk "${q}".`, true); c.select(); }
   } else if (e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.matches('input,textarea,select')) c.focus();
 });
 /* Jika tab lain mengubah data, muat semula */
