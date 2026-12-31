@@ -808,7 +808,7 @@ dialog:has(.tq-kepala) .badan{gap:.75rem}.tq-sebab{display:grid;grid-template-co
 .a4x-kata{font-size:9.5px;color:#666;font-style:italic;text-align:right;padding:4px 8px 0}
 .a4x-kaki{display:flex;justify-content:space-between;gap:1rem;margin-top:18px;padding-top:8px;border-top:1px solid #e4e3ee;font-size:9.5px;color:#888}.a4x-kaki span:first-child{color:var(--ax);font-weight:600}
 .a4x .a4-cop{top:9.5rem}
-.rs{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;position:relative}.rs .l{padding:1px 0}.rs-nama{font-size:16px;letter-spacing:.02em;font-family:inherit}.rs-kecil{font-size:10px}
+.rs{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;position:relative}.rs-milik{font-style:italic;font-size:.9em}.rs .l{padding:1px 0}.rs-nama{font-size:16px;letter-spacing:.02em;font-family:inherit}.rs-kecil{font-size:10px}
 .rs-tajuk{margin:6px 0;padding:3px 0;text-align:center;font-weight:700;letter-spacing:.25em;border-top:1.5px solid #000;border-bottom:1.5px solid #000}
 .rs-garis{border-top:1px dashed #000;margin:5px 0}.rs-th{font-size:10px;font-weight:700;text-transform:uppercase}.rs-item{margin:3px 0}
 .rs-jum{font-size:15px;font-weight:800;border-top:1.5px solid #000;border-bottom:1.5px solid #000;padding:4px 0!important;margin:4px 0}.rs .l.b{font-weight:700}
@@ -1554,21 +1554,21 @@ function modSentuh() { const on = sentuhAktif(); document.documentElement.classL
 /* Papan kekunci: elemen yang difokus dibawa ke tengah selepas papan kekunci muncul */
 document.addEventListener('focusin', e => { if (!document.documentElement.classList.contains('sentuh')) return; const el = e.target; if (!el.matches?.('input,textarea,select') || el.getAttribute('inputmode') === 'none') return; setTimeout(() => el.scrollIntoView({ block: 'center', behavior: 'smooth' }), 350); });
 /* ESC/POS untuk pencetak terma (Sunmi T2 terbina dalam, melalui RawBT) */
-const EP = { init: '\x1b@', tengah: '\x1ba\x01', kiri: '\x1ba\x00', tebal: '\x1bE\x01', biasa: '\x1bE\x00', besar: '\x1d!\x11', tinggi: '\x1d!\x01', normal: '\x1d!\x00', potong: '\n\n\n\x1dV\x42\x00', laci: '\x1bp\x00\x19\xfa' };
+const EP = { init: '\x1b@', tengah: '\x1ba\x01', kiri: '\x1ba\x00', tebal: '\x1bE\x01', biasa: '\x1bE\x00', besar: '\x1d!\x11', tinggi: '\x1d!\x01', normal: '\x1d!\x00', potong: '\n\n\n\x1dV\x42\x00', laci: '\x1bp\x00\x19\xfa', kecil: '\x1bM\x01', fontA: '\x1bM\x00' };
 const asc = x => String(x ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-').replace(/…/g, '...').replace(/·/g, '-').replace(/×/g, 'x').replace(/[^\x20-\x7e\n]/g, '');
 const rmT = n => (n < 0 ? '-' : '') + 'RM' + (Math.abs(n) / 100).toFixed(2);
 function teksTerma(baris) { return baris.join('\n'); }
 function lajur(W) { const pad = (a, b) => { a = asc(a); b = asc(b); const ruang = W - b.length - 1; if (a.length > ruang) { const out = []; let t = a; while (t.length > W) { out.push(t.slice(0, W)); t = t.slice(W); } return [...out, t.padEnd(W - b.length) + b].join('\n').replace(/^\n/, ''); } return a.padEnd(W - b.length) + b; };
   const balut = t => { t = asc(t); const o = []; for (const p of t.split('\n')) { let x = p; while (x.length > W) { let k = x.lastIndexOf(' ', W); if (k < W * .5) k = W; o.push(x.slice(0, k)); x = x.slice(k).trimStart(); } o.push(x); } return o.join('\n'); };
-  return { pad, balut, garis: (c = '-') => c.repeat(W) }; }
+  return { W, pad, balut, garis: (c = '-') => c.repeat(W) }; }
 /* Maklumat syarikat & kaki resit (Enterprise / Sdn Bhd) */
 const POLISI0 = 'Barang yang telah dijual tidak boleh ditukar atau dipulangkan kecuali rosak. Ubat tidak boleh dipulangkan.';
 function infoResit(t = tetapan()) { const nd = (t.namaDaftar || '').trim(), beza = nd && nd.toLowerCase() !== (t.nama || '').trim().toLowerCase();
-  return { milik: beza ? `Milik ${nd}` : '', daftar: t.ssm ? `No. Pendaftaran: ${t.ssm}` : '', tin: t.tin ? `TIN: ${t.tin}` : '', lesen: t.lesenF || '',
+  return { milik: beza ? `(${nd})` : '', daftar: t.ssm ? `${t.ssm}` : '', tin: t.tin ? `TIN: ${t.tin}` : '', lesen: t.lesenF || '',
     polisi: (t.polisi ?? POLISI0).trim(), einv: t.einv ? (t.einvTeks || 'Untuk e-invois, hubungi kami dalam tempoh 7 hari dengan resit ini.').trim() : '' }; }
 function escResit(s, salinan) {
   const P = PERANTI.get(), W = P.lebar, t = tetapan(), L = lajur(W), b = [], kasar = jumlah(s.items, i => i.price * i.qty), dsk = kasar - jumlah(s.items, kiraBaris) + (s.discount || 0) - (s.mata?.nilai || 0), bt = s.refunds?.some(r => r.void);
-  const I = infoResit(t); b.push(EP.init + EP.tengah + EP.tebal + EP.tinggi + L.balut(t.nama) + EP.normal + EP.biasa, ...[I.milik, I.daftar].filter(Boolean).map(L.balut), L.balut(t.alamat || ''), asc(`Tel ${t.telefon || ''}`), ...[I.tin, I.lesen].filter(Boolean).map(L.balut), '', EP.tebal + (bt ? '*** DIBATALKAN ***' : 'RESIT JUALAN') + EP.biasa, ...(salinan ? ['*** SALINAN ***'] : []), EP.kiri + L.garis());
+  const I = infoResit(t); b.push(EP.init + EP.tengah + EP.tebal + EP.tinggi + L.balut(t.nama) + EP.normal + EP.biasa, ...(I.milik ? [EP.kecil + lajur(Math.round(L.W * 1.3)).balut(I.milik) + EP.fontA] : []), ...(I.daftar ? [L.balut(I.daftar)] : []), L.balut(t.alamat || ''), asc(`Tel ${t.telefon || ''}`), ...[I.tin, I.lesen].filter(Boolean).map(L.balut), '', EP.tebal + (bt ? '*** DIBATALKAN ***' : 'RESIT JUALAN') + EP.biasa, ...(salinan ? ['*** SALINAN ***'] : []), EP.kiri + L.garis());
   b.push(L.pad('No. resit', s.no), L.pad('Tarikh', `${tunjukTkh(tkh(s.at))} ${new Date(s.at).toTimeString().slice(0, 5)}`), L.pad('Juruwang', s.user), ...(s.customer ? [L.pad('Pelanggan', s.customer)] : []), L.garis());
   for (const i of s.items) { b.push(L.balut(`${i.name} ${i.strength || ''}`.trim()), L.pad(`  ${qU(i)} x ${rmT(i.price)}`, rmT(i.price * i.qty))); if (kiraBaris(i) < i.price * i.qty) b.push(L.pad('  Diskaun', rmT(-(i.price * i.qty - kiraBaris(i))))); }
   b.push(L.garis(), L.pad(`${s.items.length} item - ${jumlah(s.items, i => i.qty)} unit`, ''), L.pad('Subtotal', rmT(kasar)));
@@ -1589,10 +1589,10 @@ const POTONG = { B: ['Standard (GS V 66)', '\n\n\n\x1dV\x42\x00'], A: ['Potong p
 /* Sesuaikan arahan untuk pencetak: jenis potong dan tengah manual (pencetak yang abaikan ESC a) */
 function sesuaiCetak(data, P = PERANTI.get()) { let d = data.split(EP.potong).join((POTONG[P.potong] || POTONG.B)[1]);
   if (!P.tengahManual) return d; const W = P.lebar || 48; let tengah = false;
-  return d.split('\n').map(ln => { const kod = ln.match(/^(?:\x1b@|\x1ba[\x00-\x02]|\x1bE[\x00\x01]|\x1d![\x00-\xff])*/)[0], isi = ln.slice(kod.length);
+  return d.split('\n').map(ln => { const kod = ln.match(/^(?:\x1b@|\x1bM[\x00\x01]|\x1ba[\x00-\x02]|\x1bE[\x00\x01]|\x1d![\x00-\xff])*/)[0], isi = ln.slice(kod.length);
     for (const m of (ln.match(/\x1ba[\x00-\x02]/g) || [])) tengah = m.charCodeAt(2) === 1;
     const kod2 = kod.replace(/\x1ba[\x00-\x02]/g, ''), isi2 = isi.replace(/\x1ba[\x00-\x02]/g, ''); if (!tengah && !/\x1ba\x01/.test(ln)) return kod2 + isi2;
-    const besar = /\x1d!\x11/.test(kod), vis = isi2.replace(/\x1b@|\x1bE[\x00\x01]|\x1d![\x00-\xff]/g, '').length * (besar ? 2 : 1), pad = Math.max(0, Math.floor((W - vis) / 2 / (besar ? 2 : 1)));
+    const besar = /\x1d!\x11/.test(kod), vis = isi2.replace(/\x1bM[\x00\x01]|\x1b@|\x1bE[\x00\x01]|\x1d![\x00-\xff]/g, '').length * (besar ? 2 : 1), pad = Math.max(0, Math.floor((W - vis) / 2 / (besar ? 2 : 1)));
     return kod2 + ' '.repeat(pad) + isi2; }).join('\n'); }
 const SUNMI = () => !!window.EczaneAndroid?.adaSunmi?.();
 function hantarRawBT(data) {
@@ -4512,7 +4512,7 @@ function noResitBaru(at = Date.now()) { const d = new Date(at), yymm = String(d.
 function resit(s, salinan) {
   const t = tetapan(), I = infoResit(t), kasar = jumlah(s.items, i => i.price * i.qty), dskB = jumlah(s.items, i => i.price * i.qty - kiraBaris(i)), jimat = dskB + (s.discount || 0), unit = jumlah(s.items, i => i.qty), bt = s.refunds.some(r => r.void);
   const l = (a, b, k = '') => h`<div class="l ${k}"><span>${a}</span><span>${b}</span></div>`;
-  return h`<div class="resit rs">${bt ? h`<div class="rs-batal">DIBATALKAN</div>` : ''}<div class="t">${t.logo && t.logoResit ? h`<img class="rs-logo" src="${t.logo}" alt="">` : ''}<b class="rs-nama">${t.nama}</b>${[I.milik, I.daftar].filter(Boolean).map(x => h`<div class="rs-kecil">${x}</div>`)}<div class="rs-kecil">${t.alamat}</div><div class="rs-kecil">Tel ${t.telefon}</div>${[I.tin, I.lesen].filter(Boolean).map(x => h`<div class="rs-kecil">${x}</div>`)}</div>
+  return h`<div class="resit rs">${bt ? h`<div class="rs-batal">DIBATALKAN</div>` : ''}<div class="t">${t.logo && t.logoResit ? h`<img class="rs-logo" src="${t.logo}" alt="">` : ''}<b class="rs-nama">${t.nama}</b>${I.milik ? h`<div class="rs-kecil rs-milik">${I.milik}</div>` : ''}${I.daftar ? h`<div class="rs-kecil">${I.daftar}</div>` : ''}<div class="rs-kecil">${t.alamat}</div><div class="rs-kecil">Tel ${t.telefon}</div>${[I.tin, I.lesen].filter(Boolean).map(x => h`<div class="rs-kecil">${x}</div>`)}</div>
     <div class="rs-tajuk">RESIT JUALAN</div>${salinan ? h`<div class="rs-salin">SALINAN</div>` : ''}
     ${l('No. resit', h`<b>${s.no}</b>`)}${l('Tarikh', `${tunjukTkh(tkh(s.at))} ${new Date(s.at).toTimeString().slice(0, 5)}`)}${l('Juruwang', s.user)}${s.customer ? l('Pelanggan', s.customer) : ''}
     <div class="rs-garis"></div><div class="l rs-th"><span>Item</span><span>Jumlah</span></div>
