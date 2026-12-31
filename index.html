@@ -1594,11 +1594,16 @@ function sesuaiCetak(data, P = PERANTI.get()) { let d = data.split(EP.potong).jo
     const kod2 = kod.replace(/\x1ba[\x00-\x02]/g, ''), isi2 = isi.replace(/\x1ba[\x00-\x02]/g, ''); if (!tengah && !/\x1ba\x01/.test(ln)) return kod2 + isi2;
     const besar = /\x1d!\x11/.test(kod), vis = isi2.replace(/\x1b@|\x1bE[\x00\x01]|\x1d![\x00-\xff]/g, '').length * (besar ? 2 : 1), pad = Math.max(0, Math.floor((W - vis) / 2 / (besar ? 2 : 1)));
     return kod2 + ' '.repeat(pad) + isi2; }).join('\n'); }
-function hantarRawBT(data) { data = sesuaiCetak(data); const b64 = btoa(data.replace(/[^\x00-\xff]/g, '?'));
+const SUNMI = () => !!window.EczaneAndroid?.adaSunmi?.();
+function hantarRawBT(data) {
+  if (PERANTI.get().cetak === 'sunmi') { if (!SUNMI()) return toast('Pencetak dalaman Sunmi tidak dijumpai. Guna APK eczanePOS terkini pada peranti Sunmi, atau pilih RawBT.', true);
+    const P = PERANTI.get(), potong = data.includes(EP.potong) && P.potong !== 'X', d = sesuaiCetak(data.split(EP.potong).join('\n\n\n\n'), { ...P, potong: 'X' });
+    if (!window.EczaneAndroid.cetakSunmi(btoa(d.replace(/[^\x00-\xff]/g, '?')), potong)) toast('Gagal mencetak ke pencetak Sunmi.', true); return; }
+  data = sesuaiCetak(data); const b64 = btoa(data.replace(/[^\x00-\xff]/g, '?'));
   const url = /android/i.test(navigator.userAgent) ? `intent:base64,${b64}#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;` : `rawbt:base64,${b64}`;
   location.href = url; }
-const guna_rawbt = () => PERANTI.get().cetak === 'rawbt';
-function bukaLaci(sebab = 'Buka laci') { if (!guna_rawbt()) return toast('Laci tunai perlu pencetak RawBT. Tetapkan di Settings → Peranti kaunter.', true); hantarRawBT(EP.init + EP.laci); if (sebab) DB.commit([audit('Buka laci tunai', sebab)]).catch(() => {}); }
+const guna_rawbt = () => ['rawbt', 'sunmi'].includes(PERANTI.get().cetak);
+function bukaLaci(sebab = 'Buka laci') { if (!guna_rawbt()) return toast('Laci tunai perlu pencetak RawBT. Tetapkan di Settings → Peranti kaunter.', true); if (PERANTI.get().cetak === 'sunmi' && window.EczaneAndroid?.laciSunmi) window.EczaneAndroid.laciSunmi(); else hantarRawBT(EP.init + EP.laci); if (sebab) DB.commit([audit('Buka laci tunai', sebab)]).catch(() => {}); }
 /* Skrin pelanggan: siarkan keadaan troli */
 const PROMO0 = 'TIP KESIHATAN | Minum 8 gelas air sehari | Dehidrasi boleh menyebabkan sakit kepala dan letih.\nNASIHAT | Tanya ahli farmasi kami | Kami sedia menerangkan cara pengambilan ubat anda.\nAHLI | Kumpul mata ganjaran | Daftar sebagai ahli dan tebus mata untuk diskaun.';
 const promoSkrin = t => String(t ?? PROMO0).split('\n').map(x => x.split('|').map(y => y.trim())).filter(x => x[1]).map(([tag, tajuk, teks]) => ({ tag, tajuk, teks: teks || '' })).slice(0, 8);
@@ -1659,7 +1664,7 @@ function panelPeranti() { const P = PERANTI.get(), on = sentuhAktif();
     <form id="fperanti" style="display:grid;gap:.75rem" onchange="this.querySelector('.pr-promo').hidden=!/promo|campur/.test(this.skrin.value)">
       <label class="f" style="display:flex;gap:.6rem;align-items:flex-start;background:#f6f4ff;border-radius:12px;padding:.7rem .8rem"><input type="checkbox" name="kaunter" ${P.kaunter ? new Raw('checked') : ''} style="margin-top:.2rem"><span><b>⚡ Mod Kaunter (ringan, untuk Sunmi T2)</b><span class="sub" style="display:block">Hanya Point of Sale, pelanggan, syif dan staf. Jualan ${KAUNTER_HARI} hari terakhir sahaja dimuat; sejarah stok, audit, laporan, gaji dan lain-lain tidak dimuat. Aplikasi dimuat semula selepas disimpan.</span></span></label>
       <div class="f"><span>Mod kaunter sentuh</span><div class="dk-tog">${opt('sentuh', 'auto', 'Automatik')}${opt('sentuh', 'on', 'Sentiasa')}${opt('sentuh', 'off', 'Mati')}</div><span class="sub">Butang, teks dan pad nombor dibesarkan. Automatik: aktif pada skrin sentuh.</span></div>
-      <div class="f"><span>Cetak resit</span><div class="dk-tog">${opt('cetak', 'pelayar', 'Dialog pelayar')}${opt('cetak', 'rawbt', 'Terus ke pencetak (RawBT)')}</div><span class="sub">Untuk Sunmi T2: pasang aplikasi <b>RawBT</b>, pilih pencetak dalaman Sunmi di RawBT, kemudian pilih "Terus ke pencetak".</span></div>
+      <div class="f"><span>Cetak resit</span><div class="dk-tog">${opt('cetak', 'pelayar', 'Dialog pelayar')}${opt('cetak', 'rawbt', 'Terus ke pencetak (RawBT)')}${SUNMI() || P.cetak === 'sunmi' ? opt('cetak', 'sunmi', 'Pencetak dalaman Sunmi (potong automatik)') : ''}</div><span class="sub">Untuk Sunmi T2: pasang aplikasi <b>RawBT</b>, pilih pencetak dalaman Sunmi di RawBT, kemudian pilih "Terus ke pencetak".</span></div>
       <div class="duo"><label class="f">Lebar kertas<select name="lebar"><option value="48" ${P.lebar == 48 ? SEL : ''}>80mm (48 aksara)</option><option value="32" ${P.lebar == 32 ? SEL : ''}>58mm (32 aksara)</option></select></label><div style="display:grid;gap:.4rem">
         <label class="pe-cek"><input type="checkbox" name="autoCetak" ${P.autoCetak ? new Raw('checked') : ''}><span><b>Cetak resit automatik</b><span class="sub">Selepas setiap jualan</span></span></label>
         <label class="pe-cek"><input type="checkbox" name="laci" ${P.laci ? new Raw('checked') : ''}><span><b>Buka laci untuk jualan tunai</b><span class="sub">Melalui pencetak RawBT</span></span></label></div></div>
