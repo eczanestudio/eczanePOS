@@ -3062,7 +3062,12 @@ async function hgLkSet(ps, rak, cara) { const L = S.hg.lk, ops = [], log = []; f
   if (!ops.length) return 0; ops.push(audit('Tetapkan lokasi', `${log.length} produk → ${rak} (cek harga, ${cara})${log.length <= 5 ? ': ' + log.map(x => D.products.get(x.id)?.name).join(', ') : ''}`)); await DB.commit(ops);
   ingatRak(rak); if (L) { L.n = (L.n || 0) + log.length; L.log = [...log, ...(L.log || []).filter(x => !log.some(y => y.id === x.id))].slice(0, 200); } return log.length; }
 function hgLkSegar() { const hidup = !!KAM.strim; lukis(); if (hidup && !KAM.strim) setTimeout(bukaKamera, 100); }
-async function hgLkImbas(q, pr) { const L = S.hg.lk, rak = lokasiDari(q); KAM.akhir = '';
+/* Nama rak tanpa awalan (contoh F-R-1-1): bukan nombor sahaja, pendek, huruf/nombor dengan - . / atau jarak */
+const rakMungkin = q => { const t = String(q || '').trim(); return t.length >= 2 && t.length <= 24 && !/^\d+$/.test(t) && /^[A-Za-z0-9]+(?:[-./ ][A-Za-z0-9]+)*$/.test(t); };
+async function hgRakBaru(q) { if (S.hg.tanyaRak) return null; S.hg.tanyaRak = true; const t = String(q).trim();
+  try { return await sahkan(`Guna "${t}" sebagai rak baru?`, 'Kod ini belum dikenali sebagai lokasi. Selepas ini, QR yang sama dikenali terus.', 'Ya, rak baru') ? t : null; } finally { S.hg.tanyaRak = false; } }
+async function hgLkImbas(q, pr) { const L = S.hg.lk; let rak = lokasiDari(q); KAM.akhir = '';
+  if (!rak && !pr && rakMungkin(q)) { rak = await hgRakBaru(q); if (!rak) return; }
   if (rak && !pr) { L.rak = rak; ingatRak(rak); bip('ok'); toast(`Rak aktif: ${rak}. Scan ubat di rak ini.`); return hgLkSegar(); }
   if (!pr) { bip('tiada'); return toast(`Tiada produk atau rak untuk ${q}`, true); }
   if (!L.rak) { bip('amaran'); return toast('Scan QR rak dahulu.', true); }
@@ -3076,7 +3081,8 @@ async function hgSetLok(p, rak) { rak = String(rak).trim(); S.hg.lokFor = null; 
   const kad = $('#hgHit'); if (S.hg.scan && kad) { const t = $('#hgHint'); if (t) t.innerHTML = 'Halakan ke barcode<small>Imbas automatik · tiada butang perlu ditekan</small>'; kad.hidden = false; kad.innerHTML = h`<div class="hg-hc"><span class="hg-okb">✓ Lokasi ditetapkan</span><div class="hg-hr"><div><b>${p.name} ${p.strength || ''}</b><small>📍 ${rak}</small></div><div class="hg-hp">${rm(p.price)}</div></div><div class="hg-ha"><button data-a="hgNext">Scan seterusnya</button><button class="u" data-a="hgLihat" data-id="${p.id}">Butiran ›</button></div></div>`.toString(); } else lukis(); }
 function hgImbas(q) { const { p } = gs1(q) ? produkDariKod(q) : {}, pr = p || semua('products').find(x => x.barcode === q || x.sku === q || x.plu === q);
   if (S.hg?.lk) return hgLkImbas(q, pr);
-  if (S.hg?.lokFor) { const rak = lokasiDari(q), lp = D.products.get(S.hg.lokFor); if (rak && lp) { hgSetLok(lp, rak); return; } if (!rak && !pr) { bip('tiada'); return toast('Bukan QR rak. Scan QR yang dilekat pada rak.', true); } if (pr) S.hg.lokFor = null; }
+  if (S.hg?.lokFor) { const rak = lokasiDari(q), lp = D.products.get(S.hg.lokFor); if (rak && lp) { hgSetLok(lp, rak); return; }
+    if (!rak && !pr && lp && rakMungkin(q)) { hgRakBaru(q).then(r => r && hgSetLok(lp, r)); return; } if (!rak && !pr) { bip('tiada'); return toast('Bukan QR rak. Scan QR yang dilekat pada rak.', true); } if (pr) S.hg.lokFor = null; }
   if (S.hg?.kr?.lang === 'kira') { if (!pr) { if (localStorage.getItem('ecz-hgb') !== '0') bip('tiada'); return toast(`Tiada produk untuk ${q}`, true); } if (localStorage.getItem('ecz-hgb') !== '0') bip('ok'); return A.hgKiraPilih(pr.id); }
   hgLog.tambah(pr?.id, q);
   if (S.hg?.scan && !S.hg.id && !(S.hg.kp !== '' && S.hg.kp != null)) { const G = S.hg, kad = $('#hgHit'), bx = $('#hgBx'); if (!kad) return;
