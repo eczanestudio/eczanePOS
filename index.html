@@ -1748,12 +1748,27 @@ const AWAN = {
     } catch (e) { this.sedia = false; this.set('ralat', 'Gagal memuat Firebase: ' + e.message); }
   },
   col(t) { return this.fs.collection(this.db, 'kedai', this.cfg.kedai, t); },
+  /* Sync perubahan sahaja: setiap jadual ingat masa pelayan terakhir yang diterima (wm). Pendengar hanya meminta dokumen dengan t > wm,
+     jadi buka semula aplikasi tidak lagi dikira sebagai bacaan untuk setiap rekod. Pemadaman dicatat sebagai batu nisan dalam _padam. */
+  wm: (() => { try { return JSON.parse(localStorage.getItem('ecz-awan-wm')) || {}; } catch { return {}; } })(),
+  simpanWm() { clearTimeout(this._wmT); this._wmT = setTimeout(() => localStorage.setItem('ecz-awan-wm', JSON.stringify(this.wm)), 800); },
+  async mulaSemulaPenuh() { this.gen = (this.gen || 0) + 1; this.wm = {}; localStorage.removeItem('ecz-awan-wm'); this.unsub.forEach(f => f()); this.unsub = []; await DB.commit([], true, true); DB.siaran.onmessage?.(); this.dengar(); },
   dengar() {
-    this.set('aktif'); let kali = null;
-    const fs = this.fs, sumber = t => !KAUNTER ? this.col(t) : t === 'sales' ? fs.query(this.col(t), fs.where('t', '>=', fs.Timestamp.fromMillis(kaunterMula()))) : this.col(t);
-    for (const t of JADUAL.filter(t => !KAUNTER || !KAUNTER_LANGKAU.has(t))) this.unsub.push(this.fs.onSnapshot(sumber(t), { includeMetadataChanges: !KAUNTER }, sn => {
+    this.set('aktif'); let kali = null; const gen = this.gen = (this.gen || 0) + 1;
+    if (!this.wm._mula) { this.wm._mula = Date.now(); this.simpanWm(); }
+    if (Date.now() - (this.wm._penuh || 0) > 7 * 864e5) { if (this.wm._penuh) Object.keys(this.wm).forEach(k => k[0] !== '_' && delete this.wm[k]); this.wm._penuh = Date.now(); this.simpanWm(); }
+    const fs = this.fs, sumber = t => { const dari = Math.max(this.wm[t] || 0, KAUNTER && t === 'sales' ? kaunterMula() : 0);
+      return dari ? fs.query(this.col(t), fs.where('t', '>', fs.Timestamp.fromMillis(dari))) : this.col(t); };
+    const naik = (t, c) => { const m = c.doc.data().t?.toMillis?.(); if (m && m > (this.wm[t] || 0)) { this.wm[t] = m; this.simpanWm(); } };
+    this.unsub.push(fs.onSnapshot(sumber('_padam'), sn => { if (gen !== this.gen) return; const ops = [];
+      for (const c of sn.docChanges()) { if (c.doc.metadata.hasPendingWrites || c.type === 'removed') continue; const x = c.doc.data(); naik('_padam', c);
+        if (x.semua) { if (x.r && x.r !== localStorage.getItem('ecz-awan-reset')) { localStorage.setItem('ecz-awan-reset', x.r); if ((this.wm._mula || 0) < (x.t?.toMillis?.() || 0)) { this.mulaSemulaPenuh(); return; } } continue; }
+        if (JADUAL.includes(x.j) && D[x.j].has(x.id)) ops.push([x.j, null, x.id]); }
+      if (ops.length) DB.commit(ops, false, true).then(() => DB.siaran.onmessage?.()).catch(e => this.set('ralat', e.message));
+    }, () => {}));
+    for (const t of JADUAL.filter(t => !KAUNTER || !KAUNTER_LANGKAU.has(t))) this.unsub.push(this.fs.onSnapshot(sumber(t), { includeMetadataChanges: !KAUNTER }, sn => { if (gen !== this.gen) return;
       const ops = [];
-      for (const c of sn.docChanges()) { if (c.doc.metadata.hasPendingWrites) continue;
+      for (const c of sn.docChanges()) { if (c.doc.metadata.hasPendingWrites) continue; if (c.type !== 'removed') naik(t, c);
         if (c.type === 'removed') { if (KAUNTER && t === 'sales') continue; if (D[t].has(c.doc.id)) ops.push([t, null, c.doc.id]); continue; }
         let rec; try { rec = JSON.parse(c.doc.data().d); } catch { continue; } if (KAUNTER && !kaunterSimpan(t, rec)) { if (D[t].has(rec.id)) D[t].delete(rec.id); continue; } if (JSON.stringify(D[t].get(rec.id)) !== c.doc.data().d) ops.push([t, rec]); }
       this.tunggu = sn.metadata.hasPendingWrites ? 1 : 0; if (!sn.metadata.fromCache) this.tanda();
@@ -1764,17 +1779,20 @@ const AWAN = {
   async hantar(ops, semuaSekali) {
     if (!this.aktif) return; const fs = this.fs;
     if (semuaSekali) return this.muatNaik();
-    try { for (let i = 0; i < ops.length; i += 400) { const b = fs.writeBatch(this.db);
-        for (const [t, rec, id] of ops.slice(i, i + 400)) rec ? b.set(fs.doc(this.col(t), rec.id), { d: JSON.stringify(rec), t: fs.serverTimestamp(), oleh: S.user?.name || '' }) : b.delete(fs.doc(this.col(t), id));
+    try { for (let i = 0; i < ops.length; i += 200) { const b = fs.writeBatch(this.db);
+        for (const [t, rec, id] of ops.slice(i, i + 200)) { const nisan = fs.doc(this.col('_padam'), `${t}~${rec ? rec.id : id}`);
+          if (rec) { b.set(fs.doc(this.col(t), rec.id), { d: JSON.stringify(rec), t: fs.serverTimestamp(), oleh: S.user?.name || '' }); if (GUNA_SEMULA.has(t)) b.delete(nisan); }
+          else { b.delete(fs.doc(this.col(t), id)); b.set(nisan, { j: t, id, t: fs.serverTimestamp() }); } }
         this.tunggu = 1; document.dispatchEvent(new Event('awan')); await b.commit(); }
       this.tunggu = 0; this.tanda(); document.dispatchEvent(new Event('awan'));
     } catch (e) { this.set('ralat', e.code === 'permission-denied' ? 'Akses ditolak oleh Security Rules Firestore.' : 'Sync gagal: ' + e.message); }
   },
   /* Padam semua dokumen jadual dalam awan (untuk Mula semula). Peranti lain menerima 'removed' dan memadam data tempatan. */
   async kosongkan(lapor) { const fs = this.fs; let n = 0;
-    for (const t of JADUAL) { const snap = await fs.getDocs(this.col(t)), ids = []; snap.forEach(d => ids.push(d.id));
+    for (const t of [...JADUAL, '_padam']) { const snap = await fs.getDocs(this.col(t)), ids = []; snap.forEach(d => ids.push(d.id));
       for (let i = 0; i < ids.length; i += 400) { const b = fs.writeBatch(this.db); ids.slice(i, i + 400).forEach(id => b.delete(fs.doc(this.col(t), id))); await b.commit(); n += Math.min(400, ids.length - i); lapor?.(t, n); } }
-    return n; },
+    const r = uid(); localStorage.setItem('ecz-awan-reset', r); await fs.setDoc(fs.doc(this.col('_padam'), 'reset'), { semua: true, r, t: fs.serverTimestamp() });
+    this.wm = { _mula: Date.now() + 60000 }; localStorage.setItem('ecz-awan-wm', JSON.stringify(this.wm)); return n; },
   async muatNaik() { if (KAUNTER) throw Error('Mod Kaunter tidak memuat semua data. Muat naik dari peranti lain.'); const ops = JADUAL.flatMap(t => semua(t).map(r => [t, r])); await this.hantar(ops); return ops.length; },
   async tarik() { if (KAUNTER) throw Error('Matikan Mod Kaunter dahulu untuk menarik semua data.'); const fs = this.fs, ops = [];
     for (const t of JADUAL) (await fs.getDocs(this.col(t))).forEach(d => { try { ops.push([t, JSON.parse(d.data().d)]); } catch {} });
@@ -1782,6 +1800,7 @@ const AWAN = {
     await DB.commit(ops, true, true); this.tanda(); return ops.length; },
   async kiraAwan() { const fs = this.fs, o = {}; for (const t of ['sales', 'products', 'users']) o[t] = (await fs.getCountFromServer(this.col(t))).data().count; return o; }
 };
+const GUNA_SEMULA = new Set(['settings', 'held', 'users']);
 const tetapan = () => D.settings.get('kedai') || { ...KEDAI, demo: false };
 const chipAwan = () => { const a = AWAN; return a.status === 'aktif' ? (a.tunggu ? 'Syncing…' : navigator.onLine ? 'Synced' : 'Offline') : a.status === 'logmasuk' ? 'Sync: log masuk' : a.status === 'sambung' ? 'Sync: menyambung…' : a.status === 'ralat' ? 'Sync error' : 'Sync off'; };
 document.addEventListener('awan', () => { const c = document.getElementById('awSt'); if (c) { c.className = `aw-st ${AWAN.status}${AWAN.tunggu ? ' tg' : ''}`; c.textContent = chipAwan(); } if (S.laman === 'tetapan' && !document.querySelector('dialog[open]') && !document.activeElement?.closest?.('#awPanel input,#awPanel textarea')) { const p = document.getElementById('awPanel'); if (p) p.outerHTML = panelAwan(); } });
