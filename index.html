@@ -1585,7 +1585,16 @@ function escRefund(s, x) { const P = PERANTI.get(), L = lajur(P.lebar), t = teta
   b.push(L.garis(), EP.tebal + L.pad('DIPULANGKAN', rmT(x.amount)) + EP.biasa, L.pad('Kaedah', KAEDAH[x.method] || ''), L.balut('Sebab: ' + (x.reason || '-')));
   return b.join('\n') + EP.potong; }
 /* Hantar ke RawBT: intent Android dengan data base64 */
-function hantarRawBT(data) { const b64 = btoa(data.replace(/[^\x00-\xff]/g, '?'));
+const POTONG = { B: ['Standard (GS V 66)', '\n\n\n\x1dV\x42\x00'], A: ['Potong penuh (GS V 0)', '\n\n\n\n\x1dV\x00'], P: ['Potong separa (GS V 1)', '\n\n\n\n\x1dV\x01'], I: ['ESC i', '\n\n\n\n\x1bi'], X: ['Tiada potong (koyak sendiri)', '\n\n\n\n'] };
+/* Sesuaikan arahan untuk pencetak: jenis potong dan tengah manual (pencetak yang abaikan ESC a) */
+function sesuaiCetak(data, P = PERANTI.get()) { let d = data.split(EP.potong).join((POTONG[P.potong] || POTONG.B)[1]);
+  if (!P.tengahManual) return d; const W = P.lebar || 48; let tengah = false;
+  return d.split('\n').map(ln => { const kod = ln.match(/^(?:\x1b@|\x1ba[\x00-\x02]|\x1bE[\x00\x01]|\x1d![\x00-\xff])*/)[0], isi = ln.slice(kod.length);
+    for (const m of (ln.match(/\x1ba[\x00-\x02]/g) || [])) tengah = m.charCodeAt(2) === 1;
+    const kod2 = kod.replace(/\x1ba[\x00-\x02]/g, ''), isi2 = isi.replace(/\x1ba[\x00-\x02]/g, ''); if (!tengah && !/\x1ba\x01/.test(ln)) return kod2 + isi2;
+    const besar = /\x1d!\x11/.test(kod), vis = isi2.replace(/\x1b@|\x1bE[\x00\x01]|\x1d![\x00-\xff]/g, '').length * (besar ? 2 : 1), pad = Math.max(0, Math.floor((W - vis) / 2 / (besar ? 2 : 1)));
+    return kod2 + ' '.repeat(pad) + isi2; }).join('\n'); }
+function hantarRawBT(data) { data = sesuaiCetak(data); const b64 = btoa(data.replace(/[^\x00-\xff]/g, '?'));
   const url = /android/i.test(navigator.userAgent) ? `intent:base64,${b64}#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;` : `rawbt:base64,${b64}`;
   location.href = url; }
 const guna_rawbt = () => PERANTI.get().cetak === 'rawbt';
@@ -1654,6 +1663,8 @@ function panelPeranti() { const P = PERANTI.get(), on = sentuhAktif();
       <div class="duo"><label class="f">Lebar kertas<select name="lebar"><option value="48" ${P.lebar == 48 ? SEL : ''}>80mm (48 aksara)</option><option value="32" ${P.lebar == 32 ? SEL : ''}>58mm (32 aksara)</option></select></label><div style="display:grid;gap:.4rem">
         <label class="pe-cek"><input type="checkbox" name="autoCetak" ${P.autoCetak ? new Raw('checked') : ''}><span><b>Cetak resit automatik</b><span class="sub">Selepas setiap jualan</span></span></label>
         <label class="pe-cek"><input type="checkbox" name="laci" ${P.laci ? new Raw('checked') : ''}><span><b>Buka laci untuk jualan tunai</b><span class="sub">Melalui pencetak RawBT</span></span></label></div></div>
+      <div class="duo"><label class="f">Arahan potong kertas<select name="potong">${Object.entries(POTONG).map(([k, [n]]) => h`<option value="${k}" ${(P.potong || 'B') === k ? SEL : ''}>${n}</option>`)}</select><span class="sub">Jika kertas tidak dipotong, cuba jenis lain dan tekan Uji cetak.</span></label>
+        <label class="pe-cek"><input type="checkbox" name="tengahManual" ${P.tengahManual ? new Raw('checked') : ''}><span><b>Tengahkan teks secara manual</b><span class="sub">Hidupkan jika tajuk resit tercetak di kiri (contohnya pencetak dalaman Sunmi melalui aidl_printer)</span></span></label></div>
       <div class="f"><span>Reka bentuk skrin pelanggan</span><div class="dk-tog">${opt('skrin', 'asal', 'Asal')}${opt('skrin', 'resit', 'Resit Hidup')}${opt('skrin', 'promo', 'Promosi & Bil')}${opt('skrin', 'fokus', 'Fokus Jumlah')}${opt('skrin', 'campur', 'Gabungan')}</div><span class="sub">Resit Hidup: terang dan profesional. Promosi & Bil: promosi atau tip bertukar setiap 8 saat. Fokus Jumlah: gelap, item terakhir besar, mudah dibaca dari jauh. Gabungan: bil dengan promosi semasa jualan, jam semasa rehat, dan skrin navy semasa selesai bayar.</span></div>
       <label class="f pr-promo" ${P.skrin === 'promo' || P.skrin === 'campur' ? '' : new Raw('hidden')}>Kandungan promosi <span class="sub">(satu baris setiap kad: LABEL | Tajuk | Teks)</span><textarea name="promo" rows="4">${P.promo ?? PROMO0}</textarea></label>
       <div class="pr-uji"><button type="button" class="btn" data-a="ujiCetak">Uji cetak</button><button type="button" class="btn" data-a="bukaLaciBtn">Buka laci</button><button type="button" class="btn" data-a="skrinPelanggan">${ikon('pos')}Buka skrin pelanggan</button>${window.EczaneAndroid ? h`<button type="button" class="btn" data-a="alamatApl">Alamat sistem</button>` : ''}<span class="grow"></span><button type="button" class="btn utama" data-a="simpanPeranti">Simpan</button></div></form></section>`; }
@@ -5615,8 +5626,8 @@ const A = {
   pergi: id => pergi(id), ruang: id => pergi(id), keluar: () => logKeluar(),
   kat(id) { S.kat = id; document.querySelectorAll('[data-a=kat]').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === id)); document.querySelectorAll('select[data-pil=kat]').forEach(x => { const ada = [...x.options].some(o => o.value && o.value === id); x.classList.toggle('on', ada); if (!ada) x.value = ''; }); lukisGrid(); },
   tambah(id) { tambahItem(id); },
-  simpanPeranti() { const f = $('#fperanti'), k0 = PERANTI.get().kaunter === true, k1 = !!f.kaunter?.checked; PERANTI.set({ kaunter: k1,  sentuh: f.sentuh.value, cetak: f.cetak.value, lebar: +f.lebar.value, autoCetak: f.autoCetak.checked, laci: f.laci.checked, skrin: f.skrin.value, promo: f.promo.value }); siarTroli(); if (k0 !== k1) { toast(k1 ? 'Mod Kaunter dihidupkan. Memuat semula…' : 'Mod Kaunter dimatikan. Memuat semula semua data…'); return setTimeout(() => location.reload(), 900); } toast('Tetapan peranti disimpan.'); lukis(); },
-  ujiCetak() { const P = PERANTI.get(), f = $('#fperanti'); if (f) PERANTI.set({ cetak: f.cetak.value, lebar: +f.lebar.value });
+  simpanPeranti() { const f = $('#fperanti'), k0 = PERANTI.get().kaunter === true, k1 = !!f.kaunter?.checked; PERANTI.set({ kaunter: k1,  sentuh: f.sentuh.value, cetak: f.cetak.value, lebar: +f.lebar.value, autoCetak: f.autoCetak.checked, laci: f.laci.checked, potong: f.potong.value, tengahManual: f.tengahManual.checked, skrin: f.skrin.value, promo: f.promo.value }); siarTroli(); if (k0 !== k1) { toast(k1 ? 'Mod Kaunter dihidupkan. Memuat semula…' : 'Mod Kaunter dimatikan. Memuat semula semua data…'); return setTimeout(() => location.reload(), 900); } toast('Tetapan peranti disimpan.'); lukis(); },
+  ujiCetak() { const P = PERANTI.get(), f = $('#fperanti'); if (f) PERANTI.set({ cetak: f.cetak.value, lebar: +f.lebar.value, potong: f.potong.value, tengahManual: f.tengahManual.checked });
     if (!guna_rawbt()) { $('#cetak').innerHTML = h`<div class="resit rs"><div class="t"><b>${tetapan().nama}</b></div><div class="rs-tajuk">UJIAN CETAK</div><div class="t">${tunjukMasa(Date.now())}</div></div>`; return window.print(); }
     const L = lajur(PERANTI.get().lebar); hantarRawBT(EP.init + EP.tengah + EP.tebal + EP.besar + 'UJIAN' + EP.normal + EP.biasa + '\n' + asc(tetapan().nama) + '\n' + tunjukMasa(Date.now()) + '\n' + EP.kiri + L.garis() + '\n' + L.pad('Kiri', 'Kanan') + '\n' + L.pad('Jumlah', 'RM123.45') + '\n' + L.garis('=') + EP.potong); },
   bukaLaciBtn() { const f = $('#fperanti'); if (f) PERANTI.set({ cetak: f.cetak.value }); bukaLaci('Ujian dari Settings'); },
