@@ -3277,7 +3277,7 @@ function lukisHarga() {
         <div class="hg-tri"><div>30 hari<b>${String(j30)} ${unit}</b></div><div>Purata/bln<b>${String(purata)} ${unit}</b></div><div>Jual akhir<b>${jAkhir ? hariLalu(jAkhir.at) : '—'}</b></div></div></section>
       ${kos ? h`<section class="hg-sek"><h3>Harga & untung</h3>${kv('Harga jual', `${rm(p.price)} / ${unit}`)}${kv('Kos seunit', p.cost ? rm(p.cost) : '—')}${p.cost && p.price ? h`<div class="hg-kv"><span>Untung seunit</span><b class="${p.price > p.cost ? 'ok' : 'lo'}">${rm(p.price - p.cost)}</b></div><div class="hg-mg"><i style="width:${String(Math.max(0, Math.min(100, mg)))}%"></i></div>` : ''}${!p.servis && p.cost ? kv('Nilai stok (kos)', rm(Math.max(0, st) * p.cost)) : ''}</section>
         <section class="hg-sek"><h3>Pembekal</h3>${kv('Pembekal akhir', sp?.name || '—')}${kv('Terima akhir', tr ? `${tkhPanjang(tkh(tr.at))} · ${tr.qty} ${unit}` : '—')}${kv('Kos akhir', kosAkhir(p.id) ? rm(kosAkhir(p.id)) : '—')}</section>` : ''}
-      <section class="hg-sek"><h3>Butiran</h3>${kv('SKU', p.sku)}${kv('Barcode', p.barcode)}${kv('Bahan aktif', [p.ingredients || ''].flat().join(', '))}${kv('Kekuatan', p.strength)}${kv('Bentuk', p.bentuk)}${kv('Kelas racun', rc && RACUN[rc])}${kv('No. MAL', p.mal)}${kv('Simpanan', p.simpanan)}${kv('Unit', [unit, ...pk.map(k => `${k.u} = ${k.f}`)].join(' · '))}</section>
+      <section class="hg-sek"><h3>Butiran${boleh('produk') ? h`<button data-a="hgButiran" data-id="${p.id}">✎ Edit</button>` : ''}</h3>${kv('SKU', p.sku)}${kv('Barcode', p.barcode)}${kv('Bahan aktif', [p.ingredients || ''].flat().join(', '))}${kv('Kekuatan', p.strength)}${kv('Bentuk', p.bentuk)}${kv('Kelas racun', rc && RACUN[rc])}${kv('No. MAL', p.mal)}${kv('Simpanan', p.simpanan)}${kv('Unit', [unit, ...pk.map(k => `${k.u} = ${k.f}`)].join(' · '))}</section>
       ${alt.length ? h`<div class="hg-lb">Pilihan lain (bahan sama)</div>${alt.map(x => h`<button class="hg-pk2 hg-alt" data-a="hgLihat" data-id="${x.id}"><div><b>${x.name} ${x.strength || ''}</b><small>${[x.lokasi, `stok ${baki(x.id)}`].filter(Boolean).join(' · ')}</small></div><b>${rm(x.price)}</b></button>`)}` : ''}</main>
       <div class="hg-fx"><button data-a="hgKp" data-id="">⌨ Cari</button><button class="u" data-a="hgScan">▦ Scan lagi</button></div>`;
   } else if (G.kp !== '' && G.kp != null) {
@@ -5798,6 +5798,22 @@ const A = {
       it.laras = true; await kiraSimpan(); bip('ok'); toast(`${p.name}: stok dibetulkan ke ${it.n}.`); const hidup = !!KAM.strim; lukis(); if (hidup) setTimeout(bukaKamera, 100);
     } catch (e) { toast(e.message || 'Gagal membetulkan stok.', true); } },
   hgBatch(id) { menuBatch(id); },
+  async hgButiran(id) { const p = D.products.get(id); if (!p) return; if (!boleh('produk')) return toast('Perlu kebenaran urus produk.', true);
+    const ing = [p.ingredients || ''].flat().filter(Boolean).join(', '), F = (n, l, v, x = '') => h`<label class="f">${l}<input name="${n}" value="${v ?? ''}" autocomplete="off" ${new Raw(x)}></label>`;
+    const ok = await modal({ tajuk: 'Edit butiran produk', hantar: 'Simpan butiran', badan: h`
+      ${F('name', 'Nama produk', p.name, 'required maxlength="120"')}
+      <div class="duo">${F('sku', 'SKU', p.sku)}${F('barcode', 'Barcode', p.barcode, 'inputmode="numeric"')}</div><p class="sub ralat-cd" id="ebDup" hidden></p>
+      ${F('ingredients', 'Bahan aktif (pisah dengan koma)', ing)}
+      <div class="duo">${F('strength', 'Kekuatan', p.strength, 'placeholder="cth. 500mg"')}${F('bentuk', 'Bentuk', p.bentuk, 'placeholder="cth. Tablet"')}</div>
+      <div class="duo"><label class="f">Kelas racun<select name="racun"><option value="">Tiada</option>${Object.entries(RACUN).map(([k, v]) => h`<option value="${k}" ${p.racun === k ? SEL : ''}>${v}</option>`)}</select></label>${F('mal', 'No. MAL', p.mal)}</div>
+      <div class="duo">${F('simpanan', 'Simpanan', p.simpanan, 'placeholder="cth. Bawah 25°C"')}${F('unit', 'Unit', p.unit || 'unit', 'required')}</div>
+      ${F('min', 'Paras pesan (minimum)', String(p.min || 0), 'type="number" min="0" inputmode="numeric"')}`,
+      sedia(f) { const c = () => { const bc = f.barcode.value.trim(), d = bc && semua('products').find(x => x.id !== id && x.barcode === bc), e = $('#ebDup', f); e.hidden = !d; if (d) e.textContent = `Barcode ini sudah digunakan oleh ${d.name}.`; }; f.barcode.addEventListener('input', c); },
+      async buat(v) { const bc = v.barcode.trim(), d = bc && semua('products').find(x => x.id !== id && x.barcode === bc); if (d) throw Error(`Barcode ini sudah digunakan oleh ${d.name}.`); if (!v.name.trim()) throw Error('Isi nama produk.');
+        const r = { ...p, name: v.name.trim(), sku: v.sku.trim(), barcode: bc, ingredients: v.ingredients.split(',').map(x => x.trim()).filter(Boolean), strength: v.strength.trim(), bentuk: v.bentuk.trim(), racun: v.racun, mal: v.mal.trim(), simpanan: v.simpanan.trim(), unit: v.unit.trim() || 'unit', min: Math.max(0, Math.round(+v.min || 0)) };
+        const ub = ['name', 'sku', 'barcode', 'strength', 'bentuk', 'racun', 'mal', 'simpanan', 'unit', 'min'].filter(k => String(r[k] ?? '') !== String(p[k] ?? '')).concat(r.ingredients.join(', ') !== ing ? ['bahan aktif'] : []);
+        if (!ub.length) return true; await DB.commit([['products', r], audit('Edit butiran produk', `${r.name}: ${ub.join(', ')} (Cek Harga)`)]); toast('Butiran disimpan.'); return true; } });
+    if (ok) lukis(); },
   hgQty(id) { const p = D.products.get(id); if (!p) return; if (!boleh('urusstok')) return toast('Perlu kebenaran urus stok.', true); document.querySelector('.hg-qs')?.remove();
     const sis = bakiBersih(id), d = document.createElement('div'); d.className = 'hg-qs'; d.dataset.id = id; d.dataset.v = ''; d.dataset.n1 = '';
     const lukisQ = () => { const v = d.dataset.v, bz = v === '' ? null : +v + dlmTroli(id).n - sis, semak = d.dataset.n1 !== '';
