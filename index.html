@@ -109,7 +109,7 @@ label.c{display:flex;gap:.6rem;align-items:center;min-height:44px}
 
 /* Jualan */
 .jual{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:1.2rem;padding:1.4rem 1.6rem;overflow:hidden}
-.katalog{overflow:auto;min-height:0;padding-right:.2rem}
+.katalog{overflow-y:auto;overflow-x:hidden;min-height:0;padding-right:.2rem}
 .kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:.8rem;margin-bottom:1rem}
 .kpi>div{background:#fff;border:1px solid var(--garis);border-radius:16px;padding:.85rem 1rem;display:flex;gap:.75rem;align-items:center}
 .kpi .lam{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;flex:none}
@@ -925,7 +925,7 @@ dialog:has(.tq-kepala) .badan{gap:.75rem}.tq-sebab{display:grid;grid-template-co
 /* Mod kaunter sentuh (Sunmi T2, 1920x1080) */
 html.sentuh{font-size:17.5px;-webkit-tap-highlight-color:transparent}
 .sentuh .btn{min-height:52px}.sentuh .btn.kecil{min-height:44px;padding:.4rem .85rem}.sentuh input,.sentuh select{min-height:52px}.sentuh .pil button,.sentuh .cip{min-height:46px}
-.sentuh .qty button{width:54px;height:54px;font-size:1.4rem}.sentuh .qty input{min-height:54px;width:64px}.sentuh .grid{grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:.9rem}.sentuh .kotak{min-height:160px;padding:1rem 1.1rem}
+.sentuh .qty button{width:54px;height:54px;font-size:1.4rem}.sentuh .qty input{min-height:54px;width:64px}.sentuh .grid{grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:.7rem}.sentuh .kotak{min-height:140px;padding:.85rem .95rem}
 .sentuh .numpad button{min-height:62px;font-size:1.35rem}.sentuh .sisi nav button{min-height:50px}.sentuh .pe-cek,.sentuh .rf-togol{min-height:52px}.sentuh input[type=checkbox],.sentuh input[type=radio]{width:24px;height:24px;min-height:0}
 .sentuh .btn:active,.sentuh .kotak:active:not(:disabled),.sentuh .pil button:active,.sentuh .cip:active,.sentuh .numpad button:active,.sentuh .qty button:active{transform:scale(.97);filter:brightness(.94)}
 .sentuh .btn,.sentuh .kotak,.sentuh button{touch-action:manipulation}
@@ -1356,9 +1356,10 @@ html.ringan *,html.ringan *::before,html.ringan *::after{animation:none!importan
 button.pos-c{cursor:pointer}.pos-c b{font-size:1.05rem;color:var(--teks,#1d1b4b)}.pos-c>span{display:flex;flex-direction:column;line-height:1.15;min-width:0}.pos-c small{font-size:.7rem;color:#8a88a8;max-width:130px;overflow:hidden;text-overflow:ellipsis}
 .pos-c i{width:9px;height:9px;border-radius:50%;background:#e5484d;flex:none}.pos-c.ok i{background:#3fb950}.pos-c.ok{border-color:#cfeec0;background:#f3fcef}.pos-c.ok>span{color:#1f6f12;font-weight:650}.pos-c.x{border-color:#ffd6d6;background:#fff5f5;color:#b42323;font-weight:650}
 .pos-c.w{border-color:#ffd7a8;background:#fff8ef}.pos-c.w b{color:#c25a00}
-.pos-kat{margin:0 0 .75rem;min-width:0}.pos-kat .pil{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0;max-width:100%;-webkit-overflow-scrolling:touch}.pos-kat .pil::-webkit-scrollbar{display:none}.pos-kat .pil>*{flex:none;white-space:nowrap}
+.pos-kat{margin:0 0 .75rem;min-width:0}.pos-kat .pil{display:flex;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;margin:0;max-width:100%;-webkit-overflow-scrolling:touch}.pos-kat .pil::-webkit-scrollbar{display:none}.pos-kat .pil>*{flex:none;white-space:nowrap}
 .pos-kat .pil select{max-width:170px;position:sticky;right:0;z-index:1;background-color:#fff!important;border:1px solid var(--garis)!important;border-radius:10px;box-shadow:-18px 0 14px -4px #ecebf5}
 @media(max-width:820px){.pos-bar{flex-wrap:wrap}.pos-bar h1{width:100%}}
+.kotak .bawah{gap:.35rem}.kotak .bawah .stk,.kotak .bawah .tag{white-space:nowrap;flex:none}.sentuh .kotak .harga{font-size:1.05rem}.sentuh .kotak .bawah .stk,.sentuh .kotak .bawah .tag{font-size:.72rem;padding:.12rem .45rem}
 </style>
 </head>
 <body>
