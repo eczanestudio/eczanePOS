@@ -1782,7 +1782,7 @@ const AWAN = {
     await DB.commit(ops, true, true); this.tanda(); return ops.length; },
   async kiraAwan() { const fs = this.fs, o = {}; for (const t of ['sales', 'products', 'users']) o[t] = (await fs.getCountFromServer(this.col(t))).data().count; return o; }
 };
-const tetapan = () => D.settings.get('kedai');
+const tetapan = () => D.settings.get('kedai') || { ...KEDAI, demo: false };
 const chipAwan = () => { const a = AWAN; return a.status === 'aktif' ? (a.tunggu ? 'Syncing…' : navigator.onLine ? 'Synced' : 'Offline') : a.status === 'logmasuk' ? 'Sync: log masuk' : a.status === 'sambung' ? 'Sync: menyambung…' : a.status === 'ralat' ? 'Sync error' : 'Sync off'; };
 document.addEventListener('awan', () => { const c = document.getElementById('awSt'); if (c) { c.className = `aw-st ${AWAN.status}${AWAN.tunggu ? ' tg' : ''}`; c.textContent = chipAwan(); } if (S.laman === 'tetapan' && !document.querySelector('dialog[open]') && !document.activeElement?.closest?.('#awPanel input,#awPanel textarea')) { const p = document.getElementById('awPanel'); if (p) p.outerHTML = panelAwan(); } });
 addEventListener('online', () => document.dispatchEvent(new Event('awan'))); addEventListener('offline', () => document.dispatchEvent(new Event('awan')));
@@ -7726,8 +7726,9 @@ const A = {
       const u = { id: uid(), name: f.nama.trim(), role: 'owner', pharmacist: false, regNo: '', active: true }; await setPin(u, f.pin, true); if (!u.name || !f.kedai.trim()) throw Error('Isi nama farmasi dan nama owner.');
       if (f.bk) muatTurun(`eczanepos-backup-sebelum-reset-${tkh()}.json`, JSON.stringify({ app: 'eczanePOS', versi: 2, at: Date.now(), data: Object.fromEntries(JADUAL.map(t => [t, semua(t)])) }), 'application/json');
       if (awan) { const st = form.querySelector('#rsSt'); st.hidden = false; st.textContent = 'Memadam data dalam awan…';
-        try { await AWAN.kosongkan((t, n) => { st.textContent = `Memadam data dalam awan… ${n} rekod (${t})`; }); } catch (e) { throw Error('Gagal memadam data awan: ' + (e.code === 'permission-denied' ? 'akses ditolak oleh Security Rules.' : e.message) + ' Tiada data tempatan dipadam.'); } }
-      await DB.commit([['users', u], ['settings', { ...KEDAI, nama: f.kedai.trim(), alamat: '', telefon: '', ssm: '', demo: false, ...(tetapan().cld ? { cld: tetapan().cld } : {}) }], audit('Mula semula', `Semua data dipadam${awan ? ' (termasuk awan)' : ''}`)], true); return true;
+        AWAN.unsub.forEach(fn => fn()); AWAN.unsub = [];
+        try { await AWAN.kosongkan((t, n) => { st.textContent = `Memadam data dalam awan… ${n} rekod (${t})`; }); } catch (e) { if (AWAN.user) AWAN.dengar(); throw Error('Gagal memadam data awan: ' + (e.code === 'permission-denied' ? 'akses ditolak oleh Security Rules.' : e.message) + ' Tiada data tempatan dipadam.'); } }
+      await DB.commit([['users', u], ['settings', { ...KEDAI, nama: f.kedai.trim(), alamat: '', telefon: '', ssm: '', demo: false, ...(tetapan().cld ? { cld: tetapan().cld } : {}) }], audit('Mula semula', `Semua data dipadam${awan ? ' (termasuk awan)' : ''}`)], true); if (awan && AWAN.user && !AWAN.unsub.length) setTimeout(() => AWAN.dengar(), 1500); return true;
     } });
     if (ok) { S.troli = trolibaru(); simpanTroli(); S.user = null; lukis(); }
   }
