@@ -3159,8 +3159,8 @@ function bacaMyKad(teks) { const L = String(teks || '').split(/\n+/).map(x => x.
   const tt = x => x.toLowerCase().replace(/\b\w/g, c => c.toUpperCase()); for (const k of ['unit', 'jalan', 'taman', 'bandar']) o.alamat[k] = tt(o.alamat[k]); return o; }
 const icLahir = ic => { const d = String(ic).replace(/\D/g, ''); if (d.length !== 12) return null; const yy = +d.slice(0, 2), y = yy > new Date().getFullYear() % 100 ? 1900 + yy : 2000 + yy, t = new Date(y, +d.slice(2, 4) - 1, +d.slice(4, 6)); return isNaN(t) || t.getMonth() !== +d.slice(2, 4) - 1 ? null : t; };
 async function imbasMyKad() { if (!boleh('pelanggan')) return toast('Perlu kebenaran urus pelanggan.', true);
-  if (!adaOcr()) return toast('Imbas MyKad perlukan APK eczanePOS Cek Harga terkini.', true);
-  const g = await ambilGambar({ maks: 1600, mutu: .9 }); if (!g) return; toast('Membaca MyKad…'); const t = await ocrGambar(g); if (!t) return toast('Gagal membaca kad. Cuba lagi dengan cahaya yang lebih terang.', true);
+  if (!adaOcr()) return toast('Imbas MyKad perlukan APK eczanePOS Cek Harga v1.4.37 atau lebih baru.', true);
+  const g = await ambilGambar({ maks: 1600, mutu: .9 }); if (!g) return; toast('Membaca MyKad…'); const t = await ocrGambar(g); if (!t) return toast('Gagal membaca kad. Pastikan ada internet untuk imbasan pertama (model OCR dimuat turun oleh Google Play Services), dan cuba dengan cahaya yang lebih terang.', true);
   const o = bacaMyKad(t); if (!o.ic) toast('No. MyKad tidak dikesan. Semak dan isi sendiri.', true); return borangMyKad(o); }
 async function borangMyKad(o) { const F = (n, l, v, x = '') => h`<label class="f">${l}<input name="${n}" value="${v || ''}" autocomplete="off" ${new Raw(x)}></label>`;
   const ada = c => c && h`<p class="sub ralat-cd">No. MyKad ini sudah didaftarkan untuk ${c.name}. Simpan akan mengemas kini rekod itu.</p>`;
