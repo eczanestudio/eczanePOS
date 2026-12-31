@@ -1729,19 +1729,19 @@ async function laksanaImportPelanggan(A, o) {
    Data tempatan (IndexedDB) kekal sumber utama. Setiap commit dihantar ke
    kedai/{kedai}/{jadual}/{id} sebagai { d: JSON, t, oleh }. Perubahan dari
    peranti lain diterima melalui onSnapshot dan ditulis ke IndexedDB. */
-const FB_LALAI = { apiKey: 'AIzaSyDiYHk6GsLfJEGI3BTxrWNAlrYN2hhoD8Y', authDomain: 'eczane-pos-58036.firebaseapp.com', projectId: 'eczane-pos-58036', storageBucket: 'eczane-pos-58036.firebasestorage.app', messagingSenderId: '242689490633', appId: '1:242689490633:web:19d1edb5500d3587b19718' };
+const FB_LALAI = { apiKey: 'AIzaSyAiTJpdbW4VGx6MXqzmMBKeTtpnx2tBtRU', authDomain: 'eczanepos-4c2e6.firebaseapp.com', projectId: 'eczanepos-4c2e6', storageBucket: 'eczanepos-4c2e6.firebasestorage.app', messagingSenderId: '962825643160', appId: '1:962825643160:web:ec6b3208287c966a281ced' };
 const FB_VER = '10.12.2', FB_URL = n => `https://www.gstatic.com/firebasejs/${FB_VER}/firebase-${n}.js`;
 const AWAN = {
   cfg: (() => { try { return JSON.parse(localStorage.getItem('ecz-awan')) || null; } catch { return null; } })(),
   fs: null, au: null, db: null, auth: null, user: null, status: 'mati', ralat: '', akhir: +localStorage.getItem('ecz-awan-akhir') || 0, tunggu: 0, unsub: [], sedia: false,
   get aktif() { return !!(this.cfg?.on && this.user && this.db); },
-  simpanCfg(c) { this.cfg = c; c ? localStorage.setItem('ecz-awan', JSON.stringify(c)) : localStorage.removeItem('ecz-awan'); },
+  simpanCfg(c) { const kunci = x => x ? `${x.firebase?.projectId}/${x.kedai}` : ''; if (kunci(c) !== kunci(this.cfg)) { this.wm = {}; localStorage.removeItem('ecz-awan-wm'); localStorage.removeItem('ecz-awan-reset'); } this.cfg = c; c ? localStorage.setItem('ecz-awan', JSON.stringify(c)) : localStorage.removeItem('ecz-awan'); },
   set(st, ralat = '') { this.status = st; this.ralat = ralat; document.dispatchEvent(new Event('awan')); },
   async mula() {
     if (!this.cfg?.on || this.sedia) return; this.set('sambung');
     try {
       const [app, au, fs] = await Promise.all(['app', 'auth', 'firestore'].map(n => import(FB_URL(n))));
-      this.fs = fs; this.au = au; const a = app.initializeApp(this.cfg.firebase, 'ecz');
+      this.fs = fs; this.au = au; const a = app.initializeApp(this.cfg.firebase, 'ecz-' + this.cfg.firebase.projectId + '-' + Date.now());
       try { this.db = fs.initializeFirestore(a, { localCache: fs.persistentLocalCache({ tabManager: fs.persistentMultipleTabManager() }) }); } catch { this.db = fs.getFirestore(a); }
       this.auth = au.getAuth(a); this.sedia = true;
       au.onAuthStateChanged(this.auth, u => { this.user = u; this.unsub.forEach(f => f()); this.unsub = []; if (u) this.dengar(); else this.set('logmasuk'); });
