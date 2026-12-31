@@ -1341,7 +1341,7 @@ html.ringan *,html.ringan *::before,html.ringan *::after{animation:none!importan
 .app.sk .sisi{width:76px;position:relative;z-index:40;overflow-x:hidden;padding-left:.6rem;padding-right:.6rem;transition:width .16s ease,box-shadow .16s ease}
 .app.sk .sisi:is(:hover,.luas){width:256px;box-shadow:14px 0 36px #0d0b2a59}
 .app.sk .sisi nav button span,.app.sk .sisi .ak-isi b,.app.sk .sisi .ak-isi .sub{white-space:nowrap}
-.app.sk .sisi:not(:hover):not(.luas) :is(.jenama b,.sisi-pin,nav button>span,.nav-panah,.nav-sub,.ak-isi,.akaun>button,.kaunter-nota small){display:none}
+.app.sk .sisi:not(:hover):not(.luas) :is(.jenama b,.sisi-pin,nav button>span,.nav-panah,.nav-sub,.ak-isi,.akaun>button,.kaunter-nota small,.kaunter-nota>span){display:none}
 .app.sk .sisi:not(:hover):not(.luas) .jenama{justify-content:center;padding:0 0 1.2rem}
 .app.sk .sisi:not(:hover):not(.luas) nav button{justify-content:center;padding:.4rem 0}
 .app.sk .sisi:not(:hover):not(.luas) nav i{position:absolute;top:3px;right:4px;margin:0;padding:0 .3rem;font-size:.6rem;line-height:1.35;background:#6c5ce7}
@@ -1350,6 +1350,15 @@ html.ringan *,html.ringan *::before,html.ringan *::after{animation:none!importan
 .app.sk .sisi:not(:hover):not(.luas) .akaun{padding:.45rem;justify-content:center}
 .app.sk .sisi:not(:hover):not(.luas) .kaunter-nota{font-size:0;align-items:center!important;padding:.5rem 0;width:100%;margin:.4rem 0}.app.sk .sisi:not(:hover):not(.luas) .kaunter-nota::before{content:"⚡";font-size:1rem}
 }
+.kolum{min-width:0;overflow-x:hidden}
+.pos-bar{display:flex;align-items:center;gap:.5rem;margin:0 0 .75rem;min-width:0}.pos-bar h1{font-size:1.25rem;margin:0 auto 0 0;white-space:nowrap;letter-spacing:-.02em}
+.pos-c{display:flex;align-items:center;gap:.45rem;min-height:44px;padding:.35rem .8rem;border:1px solid var(--garis);border-radius:12px;background:#fff;font:inherit;font-size:.82rem;color:var(--teks-2,#5b5a7a);white-space:nowrap;min-width:0}
+button.pos-c{cursor:pointer}.pos-c b{font-size:1.05rem;color:var(--teks,#1d1b4b)}.pos-c>span{display:flex;flex-direction:column;line-height:1.15;min-width:0}.pos-c small{font-size:.7rem;color:#8a88a8;max-width:130px;overflow:hidden;text-overflow:ellipsis}
+.pos-c i{width:9px;height:9px;border-radius:50%;background:#e5484d;flex:none}.pos-c.ok i{background:#3fb950}.pos-c.ok{border-color:#cfeec0;background:#f3fcef}.pos-c.ok>span{color:#1f6f12;font-weight:650}.pos-c.x{border-color:#ffd6d6;background:#fff5f5;color:#b42323;font-weight:650}
+.pos-c.w{border-color:#ffd7a8;background:#fff8ef}.pos-c.w b{color:#c25a00}
+.pos-kat{margin:0 0 .75rem;min-width:0}.pos-kat .pil{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0;max-width:100%;-webkit-overflow-scrolling:touch}.pos-kat .pil::-webkit-scrollbar{display:none}.pos-kat .pil>*{flex:none;white-space:nowrap}
+.pos-kat .pil select{max-width:170px;position:sticky;right:0;z-index:1;background-color:#fff!important;border:1px solid var(--garis)!important;border-radius:10px;box-shadow:-18px 0 14px -4px #ecebf5}
+@media(max-width:820px){.pos-bar{flex-wrap:wrap}.pos-bar h1{width:100%}}
 </style>
 </head>
 <body>
@@ -2673,7 +2682,7 @@ document.addEventListener('click', e => { const sisi = e.target.closest?.('.app.
   if (matchMedia('(hover:hover)').matches || innerWidth <= 820 || sisi.classList.contains('luas')) return; e.preventDefault(); e.stopPropagation(); sisi.classList.add('luas'); }, true);
 function navMenu(lencana) { const B = menuBuka(), sekarang = kumpLaman(S.laman)?.[0];
   const item = k => { const v = LAMAN[k]; return h`<button data-a="pergi" data-id="${k}" ${S.laman === k ? new Raw('aria-current="page"') : ''}>${ikon(v[3])}<span>${v[1]}</span>${lencana[k] ? h`<i>${lencana[k]}</i>` : ''}</button>`; };
-  if (KAUNTER) { const a = [...KAUNTER_LAMAN].filter(k => LAMAN[k] && boleh(LAMAN[k][2])); return h`<div class="nav-utama">${a.map(item)}</div><button type="button" class="kaunter-nota" data-a="kaunterMati">⚡ Mod Kaunter · data ${KAUNTER_HARI} hari<small>Ketik untuk buka semua fungsi</small></button>`; }
+  if (KAUNTER) { const a = [...KAUNTER_LAMAN].filter(k => LAMAN[k] && boleh(LAMAN[k][2])); return h`<div class="nav-utama">${a.map(item)}</div><button type="button" class="kaunter-nota" data-a="kaunterMati"><span>⚡ Mod Kaunter · data ${KAUNTER_HARI} hari</span><small>Ketik untuk buka semua fungsi</small></button>`; }
   return MENU.map(([g, nama, ik, ls]) => { const a = ls.filter(k => LAMAN[k] && boleh(LAMAN[k][2])); if (!a.length) return '';
     if (!nama) return h`<div class="nav-utama">${a.map(item)}</div>`;
     const buka = B.has(g) || g === sekarang, jum = a.reduce((t, k) => t + (+lencana[k] || 0), 0);
@@ -3424,12 +3433,13 @@ async function logKeluar(sebab = '') {
 const PAPAR = {
   jualan(el) {
     const sy = syifBuka(), rendah = stokRendah().length;
-    el.innerHTML = h`<section class="katalog">${kepala('Point of Sale', h`${sy ? h`<button class="btn utama" data-a="pergi" data-id="syif">Syif dibuka</button>` : h`<button class="btn utama" data-a="bukaSyif">Buka syif</button>`}`)}
-      <div class="kpi"><div><span class="lam" style="background:#eeecff;color:#6c5ce7">${ikon('jam')}</span><div><span class="sub">Syif</span><b>${sy ? 'Dibuka' : 'Ditutup'}</b><span class="sub">${sy ? 'oleh ' + sy.openedBy : 'Buka untuk menjual'}</span></div></div>
-        <div><span class="lam" style="background:#e3f8d2;color:#3f8a17">${ikon('resit')}</span><div><span class="sub">Bil hari ini</span><b>${semua('sales').filter(x => tkh(x.at) === tkh(Date.now())).length}</b><span class="sub">transaksi</span></div></div>
-        <div><span class="lam" style="background:#fde7f0;color:#d63384">${ikon('amaran')}</span><div><span class="sub">Stok rendah</span><b>${rendah}</b><span class="sub">produk bawah minimum</span></div></div></div>
+    const nBil = semua('sales').filter(x => tkh(x.at) === tkh(Date.now())).length, nmP = n => String(n || '').split('@')[0];
+    el.innerHTML = h`<section class="katalog"><div class="pos-bar"><h1>Point of Sale</h1>
+        <button class="pos-c ${sy ? 'ok' : 'x'}" data-a="${sy ? 'pergi' : 'bukaSyif'}" data-id="syif" title="${sy ? 'Syif dibuka oleh ' + sy.openedBy : 'Buka syif untuk menjual'}"><i></i><span>${sy ? h`Syif dibuka<small>${nmP(sy.openedBy)}</small>` : h`Syif ditutup<small>Ketik untuk buka</small>`}</span></button>
+        <span class="pos-c"><b>${String(nBil)}</b><span>Bil hari ini</span></span>
+        <button class="pos-c ${rendah ? 'w' : ''}" data-a="kat" data-id="Habis / rendah"><b>${String(rendah)}</b><span>Stok rendah</span></button></div>
       <div class="cariwrap">${ikon('cari')}<input class="cari" id="cari" type="search" autocomplete="off" placeholder="Imbas barcode atau cari ubat (F2)" aria-label="Imbas barcode atau cari ubat" inputmode="${sentuhAktif() && !S.kbCari ? 'none' : 'search'}"><button type="button" class="cari-kb" data-a="kbCari" aria-pressed="${!!S.kbCari}" title="Papan kekunci">⌨ Taip</button></div>
-      ${pilKat(['Semua', ...katSenarai(), 'Habis / rendah'], S.kat, 'kat')}<div class="grid" id="grid"></div></section>
+      <div class="pos-kat">${pilKat(['Semua', ...katSenarai(), 'Habis / rendah'], S.kat, 'kat')}</div><div class="grid" id="grid"></div></section>
       <aside class="troli" id="troli" aria-label="Bil semasa"></aside>`;
     lukisGrid(); lukisTroli(); $('#cari').focus();
   },
