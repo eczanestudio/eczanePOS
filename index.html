@@ -3787,13 +3787,14 @@ const PAPAR = {
     S.pk ||= 'Semua';
     const semuaP = semua('products'), kos = boleh('kos');
     const tl = S.pk === 'Luput belum ditetapkan' && new Set(semua('batches').filter(b => b.expiry === TANPA_LUPUT && b.qty > 0).map(b => b.productId));
-    const MR = 'Margin rendah', a = cariProduk(S.q).filter(p => S.pk === 'Semua' || (S.pk === 'Tidak aktif' ? !p.active : S.pk === MR ? mgRendah(p) : S.pk === 'Kos RM0' ? !p.cost && !p.servis : tl ? tl.has(p.id) : p.category === S.pk));
-    if (S.pk === MR) a.sort((x, y) => mgProduk(x).mg - mgProduk(y).mg); const nMR = kos ? semuaP.filter(mgRendah).length : 0;
+    const BP = 'Barcode pendua', bpK = new Map(); semuaP.forEach(p => { const b = String(p.barcode || '').trim(); if (b) bpK.set(b, [...(bpK.get(b) || []), p.id]); }); const bpSet = new Set([...bpK.values()].filter(v => v.length > 1).flat());
+    const MR = 'Margin rendah', a = cariProduk(S.q).filter(p => S.pk === 'Semua' || (S.pk === 'Tidak aktif' ? !p.active : S.pk === MR ? mgRendah(p) : S.pk === 'Kos RM0' ? !p.cost && !p.servis : S.pk === BP ? bpSet.has(p.id) : tl ? tl.has(p.id) : p.category === S.pk));
+    if (S.pk === MR) a.sort((x, y) => mgProduk(x).mg - mgProduk(y).mg); if (S.pk === BP) a.sort((x, y) => String(x.barcode).localeCompare(String(y.barcode)) || x.name.localeCompare(y.name)); const nMR = kos ? semuaP.filter(mgRendah).length : 0;
     const aktif = semuaP.filter(p => p.active), tanpaLok = aktif.filter(p => !p.lokasi).length, rendah = stokRendah().length;
     const nilai = jumlah(semua('batches'), b => b.qty * (kos ? b.cost : D.products.get(b.productId)?.price || 0));
     const kpi = (ik, bg, wr, t, v, b) => h`<div><span class="lam" style="background:${bg};color:${wr}">${ikon(ik)}</span><div><span class="sub">${t}</span><b>${v}</b><span class="sub">${b}</span></div></div>`;
     const WK = Object.fromEntries(katInfo().map(k => [k.nama, [k.warna + '1f', k.warna]]));
-    const pil = ['Semua', ...katSenarai(), 'Tidak aktif', ...(kos && (nMR || S.pk === MR) ? [MR] : []), ...(kos && semuaP.some(p => !p.cost && !p.servis) ? ['Kos RM0'] : []), ...(semua('batches').some(b => b.expiry === TANPA_LUPUT && b.qty > 0) ? ['Luput belum ditetapkan'] : [])];
+    const pil = ['Semua', ...katSenarai(), 'Tidak aktif', ...(kos && (nMR || S.pk === MR) ? [MR] : []), ...(kos && semuaP.some(p => !p.cost && !p.servis) ? ['Kos RM0'] : []), ...(bpSet.size || S.pk === BP ? [BP] : []), ...(semua('batches').some(b => b.expiry === TANPA_LUPUT && b.qty > 0) ? ['Luput belum ditetapkan'] : [])];
     return h`${kepala('Products', h`<button class="btn" data-a="importProduk">Import CSV</button><button class="btn" data-a="tagHarga">${ikon('tag')}Cetak tag harga</button><button class="btn" data-a="larasHarga">Pelarasan harga</button><button class="btn utama" data-a="borangProduk">Tambah produk</button>`)}
       <div class="kpi empat-kpi">${kpi('kotak', '#eeecff', '#6c5ce7', 'Produk aktif', aktif.length, `${semuaP.length - aktif.length} tidak aktif`)}${kpi('tag', '#fff1dc', '#d9822b', 'Tanpa lokasi', tanpaLok, 'perlu ditetapkan')}
         ${kpi('amaran', '#fde7f0', '#d63384', 'Stok rendah', rendah, 'bawah paras minimum')}${kpi('tunai', '#e3f8d2', '#3f8a17', kos ? 'Nilai stok (kos)' : 'Nilai stok (jualan)', rm(nilai), 'semua batch')}</div>
