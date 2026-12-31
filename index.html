@@ -1384,9 +1384,9 @@ const KAT_IKON = ['kotak', 'perisai', 'orang', 'gear', 'tag', 'troli', 'kalendar
    ============================================================ */
 /* Mod Kaunter (Sunmi T2): hanya data kaunter dimuat dan disegerakkan, sejarah besar tidak dimuat ke memori */
 const KAUNTER = (() => { const q = new URLSearchParams(location.search).get('mod'); if (q === 'cek' || q === 'harga' || new URLSearchParams(location.search).get('paparan')) return false; if (q === 'kaunter') return true; try { return JSON.parse(localStorage.getItem('ecz-peranti') || '{}').kaunter === true; } catch { return false; } })();
-const KAUNTER_LANGKAU = new Set(['movements', 'audit', 'docs', 'vault', 'gambar', 'nota', 'jurnal', 'suhu', 'hadir', 'semak', 'roster', 'bacaan', 'staf', 'gaji', 'purchases', 'kiraan']), KAUNTER_HARI = 3;
+const KAUNTER_LANGKAU = new Set(['movements', 'audit', 'docs', 'vault', 'gambar', 'nota', 'jurnal', 'suhu', 'hadir', 'semak', 'roster', 'bacaan', 'staf', 'gaji', 'kiraan']), KAUNTER_HARI = 3;
 const kaunterMula = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime() - (KAUNTER_HARI - 1) * 864e5; };
-const kaunterSimpan = (t, x) => !KAUNTER || (!KAUNTER_LANGKAU.has(t) && (t !== 'sales' || (x.at || 0) >= kaunterMula()));
+const kaunterSimpan = (t, x) => !KAUNTER || (!KAUNTER_LANGKAU.has(t) && (t !== 'sales' || (x.at || 0) >= kaunterMula()) && (t !== 'purchases' || (!x.cancelledAt && hutangPO(x) > 0)));
 const JADUAL = ['products', 'batches', 'sales', 'customers', 'users', 'shifts', 'movements', 'audit', 'held', 'settings', 'suppliers', 'purchases', 'expenses', 'docs', 'vault', 'mata', 'kiraan', 'gambar', 'nota', 'jurnal', 'suhu', 'hadir', 'semak', 'roster', 'bacaan', 'staf', 'gaji'];
 const D = Object.fromEntries(JADUAL.map(t => [t, new Map()]));
 const DB = {
@@ -1715,7 +1715,7 @@ const AWAN = {
       const ops = [];
       for (const c of sn.docChanges()) { if (c.doc.metadata.hasPendingWrites) continue;
         if (c.type === 'removed') { if (KAUNTER && t === 'sales') continue; if (D[t].has(c.doc.id)) ops.push([t, null, c.doc.id]); continue; }
-        let rec; try { rec = JSON.parse(c.doc.data().d); } catch { continue; } if (JSON.stringify(D[t].get(rec.id)) !== c.doc.data().d) ops.push([t, rec]); }
+        let rec; try { rec = JSON.parse(c.doc.data().d); } catch { continue; } if (KAUNTER && !kaunterSimpan(t, rec)) { if (D[t].has(rec.id)) D[t].delete(rec.id); continue; } if (JSON.stringify(D[t].get(rec.id)) !== c.doc.data().d) ops.push([t, rec]); }
       this.tunggu = sn.metadata.hasPendingWrites ? 1 : 0; if (!sn.metadata.fromCache) this.tanda();
       if (ops.length) { DB.commit(ops, false, true).then(() => DB.siaran.onmessage?.()).catch(e => this.set('ralat', e.message)); clearTimeout(kali); kali = setTimeout(() => document.dispatchEvent(new Event('awan')), 300); }
     }, e => this.set('ralat', e.code === 'permission-denied' ? 'Akses ditolak oleh Security Rules Firestore.' : e.message)));
@@ -6041,7 +6041,7 @@ const A = {
         };
         f.addEventListener('change', kemas); f.addEventListener('input', kemas);
         f.addEventListener('click', e => { const n = e.target.closest('[data-n]')?.dataset.n, sb = e.target.closest('[data-sebab]')?.dataset.sebab; const bk = e.target.closest('[data-bank]')?.dataset.bank; if (bk) { f.querySelector('[name=jenis][value=keluar]').checked = true; f.amaun.value = (bk / 100).toFixed(2); f.sebab.value = 'Simpan ke bank'; }
-          if (n) f.amaun.value = (n / 100).toFixed(2); if (sb) f.sebab.value = sb; if (n || sb || bk) kemas(); }); f.kat.addEventListener('change', () => f.kat.dataset.u = 1);
+          if (sb === 'Bayar pembekal' && semua('purchases').some(p => !p.cancelledAt && hutangPO(p) > 0)) { d.querySelector('[data-tutup]')?.click(); return setTimeout(() => A.bayarPembekalLaci(), 200); } if (n) f.amaun.value = (n / 100).toFixed(2); if (sb) f.sebab.value = sb; if (n || sb || bk) kemas(); }); f.kat.addEventListener('change', () => f.kat.dataset.u = 1);
         kemas(); f.amaun.focus();
       },
       async buat(f) {
@@ -6962,11 +6962,11 @@ const A = {
       async buat() { let baki = Math.min(kreditP(sid), hutangS(sid)); const ops = []; for (const po0 of PO.filter(p => hutangPO(p) > 0).sort((a, b) => a.at - b.at)) { if (baki <= 0) break; const n = Math.min(baki, hutangPO(po0)); const po = salin(po0); po.payments.push({ id: uid(), at: Date.now(), date: tkh(), amount: n, method: 'kredit', ref: 'Kredit pembekal', by: S.user.name }); ops.push(['purchases', po]); baki -= n; }
         if (!ops.length) throw Error('Tiada PO tertunggak.'); ops.push(audit('Guna kredit pembekal', `${sp.name}, ${rm(Math.min(kreditP(sid), hutangS(sid)))} pada ${ops.length} PO`)); await DB.commit(ops); return ops.length - 1; } });
     if (ok) { toast(`Kredit ditolak pada ${ok} PO.`); lukis(); } },
-  async bayarPembekal(sid) { wajib('kos'); const sp = D.suppliers.get(sid), hr = tkh();
+  async bayarPembekal(sid, _el, o = {}) { if (!o.oleh) wajib('kos'); const sp = D.suppliers.get(sid), hr = tkh();
     const L = semua('purchases').filter(p => p.supplierId === sid && !p.cancelledAt && hutangPO(p) > 0).sort((a, b) => tarikhBayar(a).localeCompare(tarikhBayar(b)));
     if (!L.length) return toast(`Tiada invois belum dibayar untuk ${sp.name}.`);
-    const kr = Math.max(0, kreditP(sid));
-    const ok = await modal({ tajuk: `Bayar pembekal · ${sp.name}`, lebar: true, hantar: 'Rekod bayaran',
+    const kr = KAUNTER || o.laci ? 0 : Math.max(0, kreditP(sid));
+    const ok = await modal({ tajuk: `${o.laci ? 'Bayar dari laci' : 'Bayar pembekal'} · ${sp.name}`, lebar: true, hantar: 'Rekod bayaran',
       badan: h`<div class="sb-kepala"><div class="grow"><b>${sp.name}</b><span class="sub">${String(L.length)} PO belum dibayar · terma ${sp.terms ? sp.terms + ' hari' : 'tunai'}</span>${sp.bank || sp.akaun ? h`<span class="sub by-bank">${ikon('tunai')} ${[sp.bank, sp.akaun].filter(Boolean).join(' · ')}</span>` : ''}</div><div class="sb-angka"><div><span class="sub">Jumlah dibayar</span><b id="byT">RM 0.00</b></div></div></div>
         <div class="row" style="justify-content:space-between"><b>Pilih invois</b><span class="rf-cip" style="margin:0"><button type="button" class="btn kecil" data-by="lewat">Yang lewat</button><button type="button" class="btn kecil" data-by="semua">Semua</button><button type="button" class="btn kecil" data-by="kosong">Kosongkan</button></span></div>
         <div class="by-senarai">${L.map((p, i) => { const t = tarikhBayar(p), lw = t < hr, inv = p.receipts.map(r => r.invoice).filter(Boolean); return h`<label class="by-baris ${lw ? 'lw' : ''}"><input type="checkbox" name="k${i}" ${lw ? 'checked' : ''}>
@@ -6974,7 +6974,7 @@ const A = {
           <span class="by-tkh"><small>Tarikh akhir</small><b class="${lw ? 'merah' : ''}">${tunjukTkh(t)}</b>${lw ? h`<span class="tag ba">Lewat</span>` : ''}</span>
           <span class="by-amt"><small>Baki</small><b>${rm(hutangPO(p))}</b></span></label>`; })}</div>
         ${kr > 0 ? h`<label class="by-kr"><input type="checkbox" name="kredit" checked><span class="grow"><b>Tolak kredit pembekal ${rm(kr)}</b><small>Daripada nota kredit / pulangan barang</small></span></label>` : ''}
-        <div><b>Kaedah</b><div class="rf-cip by-kd">${Object.entries(KAEDAH_BELI).map(([k, t], i) => h`<label class="by-k"><input type="radio" name="method" value="${k}" ${i ? '' : 'checked'}><span>${t}</span></label>`)}</div></div>
+        <div><b>Kaedah</b><div class="rf-cip by-kd">${Object.entries(KAEDAH_BELI).filter(([k]) => !o.laci || k === 'laci').map(([k, t], i) => h`<label class="by-k"><input type="radio" name="method" value="${k}" ${i ? '' : 'checked'}><span>${t}</span></label>`)}</div></div>
 
         <div class="duo"><label class="f">Tarikh bayaran<input type="date" name="date" max="${hr}" value="${hr}" required></label><label class="f">Rujukan bayaran<input name="ref" placeholder="No. transaksi atau cek"></label></div>${MEDAN_BUKTI()}`,
       sedia(f, d) { const btn = $('footer .btn.utama', d);
@@ -6993,8 +6993,15 @@ const A = {
           ops.push(['purchases', po]); }
         const pe = { ref, note: `${sp.name}: ${pil.map(p => p.no).join(', ')}` };
         if (tunai) ops.push(bayarOp(f.method, tunai, pe));
-        ops.push(audit('Bayar pembekal', `${sp.name}, ${rm(tunai)} (${KAEDAH_BELI[f.method]}) untuk ${pil.map(p => p.no).join(', ')}`)); await DB.commit(ops); return { n: pil.length, tunai, wb }; } });
-    if (ok) { toast(`Bayaran ${rm(ok.tunai)} direkodkan untuk ${ok.n} PO.`); lukis(); if (ok.wb.length) await tawarWA(sid, ok.wb); } },
+        ops.push(audit('Bayar pembekal', `${sp.name}, ${rm(tunai)} (${KAEDAH_BELI[f.method]}) untuk ${pil.map(p => p.no).join(', ')}${o.oleh && o.oleh.id !== S.user.id ? ` · lulus ${o.oleh.name}` : ''}`)); await DB.commit(ops); return { n: pil.length, tunai, wb }; } });
+    if (ok) { toast(`Bayaran ${rm(ok.tunai)} direkodkan untuk ${ok.n} PO.${o.laci ? ' Status PO dan tunai laci dikemas kini.' : ''}`); lukis(); if (ok.wb.length && !KAUNTER) await tawarWA(sid, ok.wb); } },
+  async bayarPembekalLaci() { if (!syifBuka()) return toast('Buka syif dahulu.', true);
+    const P = semua('suppliers').map(sp => ({ sp, L: semua('purchases').filter(p => p.supplierId === sp.id && !p.cancelledAt && hutangPO(p) > 0) })).filter(x => x.L.length).sort((a, b) => a.sp.name.localeCompare(b.sp.name));
+    if (!P.length) return toast('Tiada PO belum dibayar. Untuk bayaran tanpa PO, tulis sebab sendiri di Tunai masuk / keluar.');
+    const oleh = await kelulusan('kos', 'Bayar pembekal dari laci', 'Bayaran mengemas kini status PO dan tunai dalam laci.'); if (!oleh) return;
+    const sid = await modal({ tajuk: 'Bayar pembekal dari laci', hantar: 'Teruskan', badan: h`<p class="sub" style="margin:0 0 .5rem">Pilih pembekal. Status PO dan tunai laci dikemas kini serentak.</p><div class="by-senarai">${P.map((x, i) => h`<label class="by-baris"><input type="radio" name="sp" value="${x.sp.id}" ${i ? '' : new Raw('checked')}><span class="grow"><b>${x.sp.name}</b><small>${String(x.L.length)} PO belum dibayar</small></span><span class="by-amt"><small>Baki</small><b>${rm(jumlah(x.L, hutangPO))}</b></span></label>`)}</div>`,
+      buat: f => { if (!f.sp) throw Error('Pilih pembekal.'); return f.sp; } });
+    if (sid) return A.bayarPembekal(sid, null, { laci: true, oleh }); },
   async konsainan(sid) { wajib('belian'); const sp = D.suppliers.get(sid), K = konsS(sid); let byr = false;
     await modal({ tajuk: `Konsainan · ${sp.name}`, lebar: true, hantar: '', batal: 'Tutup',
       badan: h`<div class="sb-kepala"><div class="grow"><b>${sp.name}</b><span class="sub">${[sp.contact, sp.wa || sp.phone, sp.terms ? `terma ${sp.terms} hari` : 'Tunai / COD'].filter(Boolean).join(' · ')}</span>${sp.bank || sp.akaun ? h`<span class="sub by-bank">${ikon('tunai')} ${[sp.bank, sp.akaun].filter(Boolean).join(' · ')}</span>` : ''}</div><div class="sb-angka"><div><span class="sub">Baki terhutang</span><b>${rm(K.baki)}</b></div></div></div>
