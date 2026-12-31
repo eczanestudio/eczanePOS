@@ -1329,6 +1329,8 @@ html.ringan *,html.ringan *::before,html.ringan *::after{animation:none!importan
 .lr-k{grid-template-columns:repeat(3,1fr)}.lr-k .lr-l{height:30mm}.lr-k .lr-q{width:23mm;height:23mm;flex:none}.lr-k .lr-t b{font-size:14pt}
 .lr-s{grid-template-columns:repeat(2,1fr)}.lr-s .lr-l{height:48mm}.lr-s .lr-q{width:38mm;height:38mm;flex:none}.lr-s .lr-t b{font-size:22pt}
 .lr-g.lr-b{grid-template-columns:1fr}.lr-g.lr-b .lr-l{height:125mm;flex-direction:column;justify-content:center;gap:5mm}.lr-g.lr-b .lr-q{width:80mm;height:80mm}.lr-g.lr-b .lr-t{text-align:center}.lr-g.lr-b .lr-t b{font-size:48pt}.lr-g.lr-b .lr-t small{font-size:11pt}
+@page lr4{size:A4;margin:5mm}body.cetak-a4 #cetak .a4.lr-a4q{page:lr4}
+.lr-g.lr-q4{grid-template-columns:repeat(5,40mm);column-gap:0;row-gap:1mm;width:200mm}.lr-q4 .lr-l{box-sizing:border-box;width:40mm;height:40mm;flex-direction:column;justify-content:center;gap:1mm;padding:2mm;border-radius:0}.lr-q4 .lr-q{width:28mm;height:28mm;flex:none}.lr-q4 .lr-t{text-align:center;width:100%}.lr-q4 .lr-t small{font-size:5pt;letter-spacing:.08em}.lr-q4 .lr-t b{font-size:10.5pt;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lr-q4 .lr-t span{font-size:6pt;margin:0}
 @media print{body.cetak-a4 #cetak .lr-a4{padding:0}.lr-l{border-color:#bbb}}
 </style>
 </head>
@@ -5719,7 +5721,7 @@ const A = {
   lrAda() { S.lr.teks = [...lokasiDikenali().values()].sort(susunAsli).join('\n'); lukisLaman(); },
   lrKosong() { S.lr.teks = ''; lukisLaman(); },
   lrCetak() { if (!window.ZXing) return toast('Penjana QR belum dimuat.', true); const R0 = lrSenarai(S.lr.teks); if (!R0.length) return;
-    cetakA4(h`<div class="a4 lr-a4"><div class="lr-g lr-${S.lr.saiz}">${R0.map(r => lrLabel(r, S.lr))}</div></div>`.toString()); },
+    cetakA4(h`<div class="a4 lr-a4${S.lr.saiz === 'q' ? ' lr-a4q' : ''}"><div class="lr-g lr-${S.lr.saiz === 'q' ? 'q4' : S.lr.saiz}">${R0.map(r => lrLabel(r, S.lr))}</div></div>`.toString()); },
   hgKiraTab(k) { S.hg.kT = k; const hidup = !!KAM.strim; lukis(); if (hidup) setTimeout(bukaKamera, 100); },
   hgKiraBalik() { tutupKamera(); S.hg.kP = null; if (S.kira && !Object.keys(S.kira.items).length) S.kira = null; else S.kira = null; S.hg.kr.lang = 'pilih'; lukis(); },
   hgKiraRingkas() { tutupKamera(); S.hg.kP = null; S.hg.kr.lang = 'ringkas'; lukis(); },
@@ -8138,7 +8140,7 @@ function qrSvg(teks) { const Z = window.ZXing; const hint = new Map([[Z.EncodeHi
 function lrLabel(nama, L) { const isi = L.fmt === 'nama' ? nama : `RAK:${nama}`, n = L.kira ? semua('products').filter(p => p.active && (p.lokasi || '').trim().toLowerCase() === nama.toLowerCase()).length : 0;
   return h`<div class="lr-l"><div class="lr-q">${new Raw(qrSvg(isi))}</div><div class="lr-t"><small>${L.tajuk || 'LOKASI RAK'}</small><b>${nama}</b>${L.kira && n ? h`<span>${String(n)} ubat</span>` : ''}</div></div>`; }
 function lrPratonton() { const L = S.lr, R0 = lrSenarai(L.teks); if (!window.ZXing) return h`<p class="sub">Memuat penjana QR…</p>`;
-  return R0.length ? h`<div class="lr-g lr-${L.saiz}">${R0.map(r => lrLabel(r, L))}</div>` : h`<p class="sub" style="padding:2rem;text-align:center">Taip nama rak di sebelah kiri untuk melihat label.</p>`; }
+  return R0.length ? h`<div class="lr-g lr-${L.saiz === 'q' ? 'q4' : L.saiz}">${R0.map(r => lrLabel(r, L))}</div>` : h`<p class="sub" style="padding:2rem;text-align:center">Taip nama rak di sebelah kiri untuk melihat label.</p>`; }
 PAPAR.labelRak = function () { const L = S.lr ||= { teks: '', fmt: 'rak', saiz: 's', kira: false, tajuk: 'LOKASI RAK' };
   if (!window.ZXing) muatZX().then(() => S.laman === 'labelRak' && lukisLaman()).catch(e => toast('Gagal memuat penjana QR: ' + e.message, true));
   const R0 = lrSenarai(L.teks), ada = [...lokasiDikenali().values()].sort(susunAsli), op = (n, v, t) => h`<label><input type="radio" name="${n}" value="${v}" data-a="lrSet" ${L[n] === v ? new Raw('checked') : ''}>${t}</label>`;
@@ -8147,7 +8149,7 @@ PAPAR.labelRak = function () { const L = S.lr ||= { teks: '', fmt: 'rak', saiz: 
       <p class="sub" style="margin:0">Julat: <code>F-R-{1-5}-{1-4}</code> menjana F-R-1-1 hingga F-R-5-4 (20 label).</p>
       <div class="row"><button class="btn kecil" data-a="lrContoh">Contoh julat</button>${ada.length ? h`<button class="btn kecil" data-a="lrAda">Rak sedia ada (${String(ada.length)})</button>` : ''}<button class="btn kecil" data-a="lrKosong">Kosongkan</button></div>
       <div class="f"><span>Isi QR</span><div class="dk-tog">${op('fmt', 'rak', 'RAK:nama (disyorkan)')}${op('fmt', 'nama', 'Nama sahaja')}</div><span class="sub">${L.fmt === 'rak' ? 'Dikenali terus sebagai rak oleh semua aplikasi eczanePOS, termasuk rak baru.' : 'Rak baru akan ditanya sekali semasa scan pertama.'}</span></div>
-      <div class="f"><span>Saiz label (A4)</span><div class="dk-tog">${op('saiz', 'k', 'Kecil · 24')}${op('saiz', 's', 'Sederhana · 10')}${op('saiz', 'b', 'Besar · 2')}</div></div>
+      <div class="f"><span>Saiz label (A4)</span><div class="dk-tog">${op('saiz', 'q', '4×4 cm · 35')}${op('saiz', 'k', 'Kecil · 24')}${op('saiz', 's', 'Sederhana · 10')}${op('saiz', 'b', 'Besar · 2')}</div></div>
       <label class="f">Tajuk kecil<input id="lrTj" value="${L.tajuk}" maxlength="24"></label>
       <label class="pe-cek"><input type="checkbox" data-a="lrKira" ${L.kira ? new Raw('checked') : ''}><span><b>Tunjuk bilangan ubat</b><span class="sub">Bilangan ubat yang sudah diset ke rak itu</span></span></label></section>
     <section class="panel lr-p"><div class="row" style="justify-content:space-between;margin-bottom:.6rem"><b>Pratonton</b><span class="sub" id="lrN">${String(R0.length)} label${R0.length >= 500 ? ' (had 500)' : ''}</span></div><div id="lrPv">${lrPratonton()}</div></section></div>`; };
