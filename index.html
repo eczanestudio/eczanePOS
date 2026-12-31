@@ -5633,8 +5633,9 @@ const A = {
   tambah(id) { tambahItem(id); },
   simpanPeranti() { const f = $('#fperanti'), k0 = PERANTI.get().kaunter === true, k1 = !!f.kaunter?.checked; PERANTI.set({ kaunter: k1,  sentuh: f.sentuh.value, cetak: f.cetak.value, lebar: +f.lebar.value, autoCetak: f.autoCetak.checked, laci: f.laci.checked, potong: f.potong.value, tengahManual: f.tengahManual.checked, skrin: f.skrin.value, promo: f.promo.value }); siarTroli(); if (k0 !== k1) { toast(k1 ? 'Mod Kaunter dihidupkan. Memuat semula…' : 'Mod Kaunter dimatikan. Memuat semula semua data…'); return setTimeout(() => location.reload(), 900); } toast('Tetapan peranti disimpan.'); lukis(); },
   ujiCetak() { const P = PERANTI.get(), f = $('#fperanti'); if (f) PERANTI.set({ cetak: f.cetak.value, lebar: +f.lebar.value, potong: f.potong.value, tengahManual: f.tengahManual.checked });
-    if (!guna_rawbt()) { $('#cetak').innerHTML = h`<div class="resit rs"><div class="t"><b>${tetapan().nama}</b></div><div class="rs-tajuk">UJIAN CETAK</div><div class="t">${tunjukMasa(Date.now())}</div></div>`; return window.print(); }
-    const L = lajur(PERANTI.get().lebar); hantarRawBT(EP.init + EP.tengah + EP.tebal + EP.besar + 'UJIAN' + EP.normal + EP.biasa + '\n' + asc(tetapan().nama) + '\n' + tunjukMasa(Date.now()) + '\n' + EP.kiri + L.garis() + '\n' + L.pad('Kiri', 'Kanan') + '\n' + L.pad('Jumlah', 'RM123.45') + '\n' + L.garis('=') + EP.potong); },
+    const s = { no: 'UJIAN', at: Date.now(), user: S.user?.name || 'Ujian', customer: '', items: [{ name: 'Paracetamol 500mg (contoh)', strength: '', price: 490, qty: 2, u: 'papan' }], discount: 0, rounding: 0, total: 980, method: 'tunai', received: 1000, change: 20, refunds: [] };
+    if (!guna_rawbt()) { $('#cetak').innerHTML = resit(s).toString(); return window.print(); }
+    hantarRawBT(escResit(s)); },
   bukaLaciBtn() { const f = $('#fperanti'); if (f) PERANTI.set({ cetak: f.cetak.value }); bukaLaci('Ujian dari Settings'); },
   laci() { bukaLaci(`Tanpa jualan, oleh ${S.user.name}`); toast('Laci dibuka.'); },
   skrinPelanggan() { bukaSkrinPelanggan(); },
