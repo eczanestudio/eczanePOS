@@ -5806,7 +5806,7 @@ const A = {
       ${F('ingredients', 'Bahan aktif (pisah dengan koma)', ing)}
       <div class="duo">${F('strength', 'Kekuatan', p.strength, 'placeholder="cth. 500mg"')}${F('bentuk', 'Bentuk', p.bentuk, 'placeholder="cth. Tablet"')}</div>
       <div class="duo"><label class="f">Kelas racun<select name="racun"><option value="">Tiada</option>${Object.entries(RACUN).map(([k, v]) => h`<option value="${k}" ${p.racun === k ? SEL : ''}>${v}</option>`)}</select></label>${F('mal', 'No. MAL', p.mal)}</div>
-      <div class="duo">${F('simpanan', 'Simpanan', p.simpanan, 'placeholder="cth. Bawah 25°C"')}${F('unit', 'Unit', p.unit || 'unit', 'required')}</div>
+      <div class="duo">${F('simpanan', 'Simpanan', p.simpanan, 'placeholder="cth. Bawah 25°C"')}<label class="f">Unit<select name="unit" required>${[...new Set([...UNIT_JUAL, p.unit].filter(Boolean))].map(u => h`<option value="${u}" ${u === (p.unit || 'unit') ? SEL : ''}>${u}</option>`)}</select></label></div>
       ${F('min', 'Paras pesan (minimum)', String(p.min || 0), 'type="number" min="0" inputmode="numeric"')}`,
       sedia(f) { const c = () => { const bc = f.barcode.value.trim(), d = bc && semua('products').find(x => x.id !== id && x.barcode === bc), e = $('#ebDup', f); e.hidden = !d; if (d) e.textContent = `Barcode ini sudah digunakan oleh ${d.name}.`; }; f.barcode.addEventListener('input', c); },
       async buat(v) { const bc = v.barcode.trim(), d = bc && semua('products').find(x => x.id !== id && x.barcode === bc); if (d) throw Error(`Barcode ini sudah digunakan oleh ${d.name}.`); if (!v.name.trim()) throw Error('Isi nama produk.');
