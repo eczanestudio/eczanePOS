@@ -3139,6 +3139,46 @@ function ciCari(q, dariImbas) { q = (q || '').trim(); if (!q) return; if (MOD_HA
 /* Pengimbas kamera: BarcodeDetector terbina dalam, atau ZXing (vendor/zxing.min.js) sebagai sandaran */
 const KAM = { strim: null, gelung: 0, akhir: '', masa: 0, pengesan: null, zx: null };
 async function muatZX() { if (window.ZXing) return window.ZXing; await new Promise((ok, x) => { const s = document.createElement('script'); s.src = 'vendor/zxing.min.js'; s.onload = ok; s.onerror = () => x(Error('Pustaka pengimbas gagal dimuatkan.')); document.head.append(s); }); return window.ZXing; }
+/* ===== Imbas MyKad (OCR ML Kit dalam APK; gambar tidak disimpan) ===== */
+const OCR = { n: 0, tunggu: {} }; window.__ocr = (id, t) => { const f = OCR.tunggu[id]; delete OCR.tunggu[id]; f?.(t); };
+const adaOcr = () => !!window.EczaneAndroid?.adaOcr?.();
+const ocrGambar = url => new Promise(ok => { const id = 'o' + ++OCR.n, t = setTimeout(() => window.__ocr(id, null), 20000); OCR.tunggu[id] = x => { clearTimeout(t); ok(x); }; window.EczaneAndroid.ocr(id, url.split(',')[1]); });
+function bacaMyKad(teks) { const L = String(teks || '').split(/\n+/).map(x => x.trim()).filter(Boolean), o = { ic: '', name: '', alamat: { unit: '', jalan: '', taman: '', poskod: '', bandar: '', negeri: '' } };
+  let i0 = L.findIndex(x => /\d{6}\s*-\s*\d{2}\s*-\s*\d{4}/.test(x)); if (i0 < 0) i0 = L.findIndex(x => /\d{12}/.test(x.replace(/\D/g, '')) && x.replace(/\D/g, '').length === 12);
+  if (i0 >= 0) { const d = L[i0].replace(/\D/g, '').slice(0, 12); if (d.length === 12) o.ic = `${d.slice(0, 6)}-${d.slice(6, 8)}-${d.slice(8)}`; }
+  const BUANG = /KAD\s*PENGENALAN|MALAYSIA|IDENTITY|MYKAD|WARGANEGARA|LELAKI|PEREMPUAN|ISLAM|BUDDHA|HINDU|KRISTIAN|^[A-Z]?\d{6}/i;
+  const R = L.slice(i0 + 1).filter(x => !BUANG.test(x) && /[A-Z]/.test(x) && x === x.toUpperCase());
+  const ALM = /^(NO\b|NO\.|LOT\b|BLOK|BLOCK|JALAN|JLN|LORONG|LRG|TAMAN|TMN|KG\b|KAMPUNG|KAMPONG|BATU|PERSIARAN|LEBUH|\d)/;
+  let a = R.findIndex(x => ALM.test(x)); if (a < 0) a = Math.min(2, R.length); const nm = R.slice(0, Math.min(a, 2)); o.name = nm.join(' ').replace(/\s+/g, ' ').trim();
+  const al = R.slice(a), ip = al.findIndex(x => /^\d{5}\b/.test(x)), bar = ip >= 0 ? al.slice(0, ip) : al.slice(0, 3);
+  const JL = /\b(JALAN|JLN|LORONG|LRG|PERSIARAN|LEBUH|LEBUHRAYA|SOLOK|LENGKOK)\b/, TM = /^(TAMAN|TMN|KG|KAMPUNG|KAMPONG|BANDAR|DESA|FELDA|PANGSAPURI|APARTMENT|FLAT|SEKSYEN|PUSAT|BATU)\b/, U = [], J = [], T = [];
+  for (const x of bar) { const m = x.match(JL); if (TM.test(x)) T.push(x); else if (m && !J.length) { const a1 = x.slice(0, m.index).replace(/[,\s]+$/, ''); if (a1) U.push(a1); J.push(x.slice(m.index)); } else if (!J.length && !T.length) U.push(x); else T.push(x); }
+  o.alamat.unit = U.join(', '); o.alamat.jalan = J.join(', '); o.alamat.taman = T.join(', ');
+  if (ip >= 0) { const m = al[ip].match(/^(\d{5})\s*(.*)$/); o.alamat.poskod = m[1]; o.alamat.bandar = m[2].trim();
+    const ng = al.slice(ip, ip + 3).join(' ').toUpperCase(); o.alamat.negeri = NEGERI.find(n => ng.includes(n.replace(/^W\.P\.\s*/, '').toUpperCase())) || ''; }
+  const tt = x => x.toLowerCase().replace(/\b\w/g, c => c.toUpperCase()); for (const k of ['unit', 'jalan', 'taman', 'bandar']) o.alamat[k] = tt(o.alamat[k]); return o; }
+const icLahir = ic => { const d = String(ic).replace(/\D/g, ''); if (d.length !== 12) return null; const yy = +d.slice(0, 2), y = yy > new Date().getFullYear() % 100 ? 1900 + yy : 2000 + yy, t = new Date(y, +d.slice(2, 4) - 1, +d.slice(4, 6)); return isNaN(t) || t.getMonth() !== +d.slice(2, 4) - 1 ? null : t; };
+async function imbasMyKad() { if (!boleh('pelanggan')) return toast('Perlu kebenaran urus pelanggan.', true);
+  if (!adaOcr()) return toast('Imbas MyKad perlukan APK eczanePOS Cek Harga terkini.', true);
+  const g = await ambilGambar({ maks: 1600, mutu: .9 }); if (!g) return; toast('Membaca MyKad…'); const t = await ocrGambar(g); if (!t) return toast('Gagal membaca kad. Cuba lagi dengan cahaya yang lebih terang.', true);
+  const o = bacaMyKad(t); if (!o.ic) toast('No. MyKad tidak dikesan. Semak dan isi sendiri.', true); return borangMyKad(o); }
+async function borangMyKad(o) { const F = (n, l, v, x = '') => h`<label class="f">${l}<input name="${n}" value="${v || ''}" autocomplete="off" ${new Raw(x)}></label>`;
+  const ada = c => c && h`<p class="sub ralat-cd">No. MyKad ini sudah didaftarkan untuk ${c.name}. Simpan akan mengemas kini rekod itu.</p>`;
+  const c0 = o.ic && semua('customers').find(c => String(c.ic || '').replace(/\D/g, '') === o.ic.replace(/\D/g, ''));
+  await modal({ tajuk: 'Semak maklumat MyKad', hantar: c0 ? 'Kemas kini pelanggan' : 'Simpan pelanggan', batal: 'Batal', badan: h`
+    <p class="sub">Semak setiap medan dengan kad. Gambar kad tidak disimpan.</p>
+    ${F('ic', 'No. MyKad', o.ic, 'required inputmode="numeric" placeholder="000000-00-0000"')}<p class="sub" id="mkIc"></p><div id="mkAda">${ada(c0) || ''}</div>
+    ${F('name', 'Nama penuh', o.name, 'required')}${F('phone', 'No. telefon', c0?.phone || '', 'inputmode="tel" placeholder="cth. 012-345 6789"')}
+    ${F('al_unit', 'No. rumah / unit', o.alamat.unit)}${F('al_jalan', 'Jalan', o.alamat.jalan)}${F('al_taman', 'Taman / kawasan', o.alamat.taman)}
+    <div class="duo">${F('al_poskod', 'Poskod', o.alamat.poskod, 'inputmode="numeric" maxlength="5"')}${F('al_bandar', 'Bandar', o.alamat.bandar)}</div>
+    <label class="f">Negeri<select name="al_negeri"><option value="">—</option>${NEGERI.map(n => h`<option ${n === o.alamat.negeri ? SEL : ''}>${n}</option>`)}</select></label>
+    <label class="pe-cek"><input type="checkbox" name="setuju" required><span><b>Pelanggan bersetuju maklumat disimpan</b><span class="sub">Untuk rekod farmasi dan ubat, mengikut Akta Perlindungan Data Peribadi 2010</span></span></label>`,
+    sedia(f) { const c = () => { const t = icLahir(f.ic.value), d = f.ic.value.replace(/\D/g, ''); $('#mkIc', f).textContent = t ? `Lahir ${tunjukTkh(tkh(+t))} · umur ${Math.floor((Date.now() - t) / 315576e5)} · ${+d.slice(-1) % 2 ? 'Lelaki' : 'Perempuan'}` : d ? 'No. MyKad tidak sah (12 digit).' : '';
+        const cx = d.length === 12 && semua('customers').find(x => String(x.ic || '').replace(/\D/g, '') === d); $('#mkAda', f).innerHTML = cx ? ada(cx).toString() : ''; }; f.addEventListener('input', c); c(); },
+    async buat(v) { const d = v.ic.replace(/\D/g, ''); if (d.length !== 12 || !icLahir(d)) throw Error('No. MyKad tidak sah.'); if (!v.name.trim()) throw Error('Isi nama.'); if (!v.setuju) throw Error('Perlu persetujuan pelanggan.');
+      const ic = `${d.slice(0, 6)}-${d.slice(6, 8)}-${d.slice(8)}`, c = semua('customers').find(x => String(x.ic || '').replace(/\D/g, '') === d), al = alF(v);
+      const r = { ...(c || { id: uid(), at: Date.now(), allergies: [], nkda: false, note: '' }), name: v.name.trim().toUpperCase(), ic, phone: v.phone.trim() || c?.phone || '', address: alamatGabung(al), alamat: al, pdpa: { at: Date.now(), by: S.user.name, cara: 'Imbas MyKad' } };
+      await DB.commit([['customers', r], audit(c ? 'Edit pelanggan' : 'Tambah pelanggan', `${r.name}, MyKad ••••${d.slice(-4)} (imbas MyKad)`)]); toast(c ? 'Pelanggan dikemas kini.' : 'Pelanggan disimpan.'); return true; } }); }
 /* ===== eczanePOS Cek Harga ===== */
 function pecahStok(p, n) { const L = [...(p.pek || [])].sort((a, b) => b.f - a.f); let b = Math.max(0, n); const o = []; for (const k of L) { const q = Math.floor(b / k.f); if (q) { o.push(`${q} ${k.u}`); b -= q * k.f; } } if (b || !o.length) o.push(`${+b.toFixed(2)} ${p.unit || 'unit'}`); return o.join(' + '); }
 function hgUom(p, kos) { const u = p.unit || 'unit', ed = boleh('produk'), pc = (h1, c) => c && h1 ? Math.round((h1 - c) / h1 * 100) : null;
@@ -3412,6 +3452,7 @@ function lukisHarga() {
         <div class="hg-sg3"><div class="hg-sr3"><input id="hgQ" type="search" autocomplete="off" placeholder="🔍 Nama, bahan aktif, barcode…" value="${G.q}"></div><button data-a="hgKp" data-id="" aria-label="Papan nombor">⌨</button></div></header>
         <main class="hg-bd hg-sjb"><div class="hg-q4">${q4('hgKp', '⌨', 'Taip digit')}${q4('hgSj', '🕘', 'Sejarah')}${q4('hgSv', '☆', 'Disimpan', nR)}${q4('hgKira', '📋', 'Kira stok', lewat)}</div>
         ${(() => { const k = statLokasi(false); return k.belum.length ? h`<button class="hg-lkh" data-a="hgLk"><div><b>📍 Lokasi siap ${String(k.pct)}%</b><small>${String(k.belum.length)} ubat belum ada lokasi</small></div><span>Mula set lokasi ›</span><i style="--p:${String(k.pct)}%"></i></button>` : ''; })()}
+        ${boleh('pelanggan') ? h`<button class="hg-al2 w" data-a="hgMyKad"><span>🪪 Imbas MyKad pelanggan baru</span><span>Imbas ›</span></button>` : ''}
         ${(() => { const nb = barcodePendua().length; return nb ? h`<button class="hg-al2 w" data-a="hgBp"><span>▮▮ ${String(nb)} barcode pendua</span><span>Semak ›</span></button>` : ''; })()}
         ${boleh('produk') ? h`<button class="hg-al2 lr" data-a="hgLr"><span>🏷 Cetak label QR rak</span><span>Buka ›</span></button>` : ''}
         ${nR ? h`<button class="hg-al2" data-a="hgSvPerlu"><span>⚠ ${String(nR)} ubat disimpan stok rendah</span><span>Lihat ›</span></button>` : ''}
@@ -5849,6 +5890,7 @@ const A = {
       it.laras = true; await kiraSimpan(); bip('ok'); toast(`${p.name}: stok dibetulkan ke ${it.n}.`); const hidup = !!KAM.strim; lukis(); if (hidup) setTimeout(bukaKamera, 100);
     } catch (e) { toast(e.message || 'Gagal membetulkan stok.', true); } },
   hgBatch(id) { menuBatch(id); },
+  hgMyKad() { imbasMyKad(); },
   async hgHarga(id) { const p = D.products.get(id); if (!p) return; if (!boleh('produk')) return toast('Perlu kebenaran urus produk.', true);
     const u = p.unit || 'unit', kos = boleh('kos');
     const ok = await modal({ tajuk: `Harga seunit ${u}`, hantar: 'Simpan harga', batal: 'Batal', badan: h`

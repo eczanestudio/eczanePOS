@@ -60,4 +60,6 @@ android {
 dependencies {
     // Pencetak dalaman Sunmi (cetak terus, potong kertas, buka laci)
     implementation 'com.sunmi:printerlibrary:1.0.23'
+    // OCR MyKad dalam peranti (model terbina, tanpa internet)
+    implementation 'com.google.mlkit:text-recognition:16.0.1'
 }
