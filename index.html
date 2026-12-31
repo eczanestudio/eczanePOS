@@ -1360,6 +1360,10 @@ button.pos-c{cursor:pointer}.pos-c b{font-size:1.05rem;color:var(--teks,#1d1b4b)
 .pos-kat .pil select{max-width:170px;position:sticky;right:0;z-index:1;background-color:#fff!important;border:1px solid var(--garis)!important;border-radius:10px;box-shadow:-18px 0 14px -4px #ecebf5}
 @media(max-width:820px){.pos-bar{flex-wrap:wrap}.pos-bar h1{width:100%}}
 .kotak .bawah{gap:.35rem}.kotak .bawah .stk,.kotak .bawah .tag{white-space:nowrap;flex:none}.sentuh .kotak .harga{font-size:1.05rem}.sentuh .kotak .bawah .stk,.sentuh .kotak .bawah .tag{font-size:.72rem;padding:.12rem .45rem}
+.al-set{border:0;padding:0;margin:0;min-width:0}.al-set legend{padding:0;margin-bottom:.35rem;font-weight:650;font-size:.92rem}
+.al-g{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.5rem .6rem}.al-g label{display:grid;gap:.25rem;font-size:.78rem;font-weight:600;color:#6b6a8a;min-width:0}.al-g input,.al-g select{width:100%;min-width:0}
+.al-unit{grid-column:span 2}.al-jln{grid-column:span 4}.al-tmn{grid-column:span 6}.al-pos{grid-column:span 1}.al-bdr{grid-column:span 3}.al-ngr{grid-column:span 2}.al-g{grid-template-columns:1.3fr repeat(5,minmax(0,1fr))}
+@media(max-width:560px){.al-unit,.al-pos{grid-column:span 2}.al-jln,.al-bdr{grid-column:span 4}.al-ngr{grid-column:span 6}}
 </style>
 </head>
 <body>
@@ -4804,6 +4808,7 @@ function sparkBacaan(L, jenis, jt) { const P = L.filter(x => x.jenis === jenis).
   const band = Z && Z[1] > mn && Z[0] < mx ? `<rect x="0" y="${Y(Math.min(Z[1], mx))}" width="300" height="${Y(Math.max(Z[0], mn)) - Y(Math.min(Z[1], mx))}" fill="#eaf8ef"/>` : '';
   return new Raw(`<svg class="ks-spark" viewBox="0 0 300 40" aria-hidden="true">${band}<path d="${lengkung(P.map((x, i) => [X(i), Y(V[i])]))}" fill="none" stroke="#1d1b4b" stroke-width="1.8" vector-effect="non-scaling-stroke"/><circle cx="${X(P.length - 1)}" cy="${Y(V.at(-1))}" r="3.5" fill="${tk === 'ba' ? '#d93025' : tk === 'am' ? '#e0a020' : '#1d1b4b'}"/></svg>`); }
 /* PROFIL STAF (HR) – owner sahaja. Data sensitif: IC & akaun disorok separa, setiap paparan penuh/ubah direkod dalam audit */
+const alF = f => ({ unit: (f.al_unit || '').trim(), jalan: (f.al_jalan || '').trim(), taman: (f.al_taman || '').trim(), poskod: (f.al_poskod || '').trim(), bandar: (f.al_bandar || '').trim(), negeri: f.al_negeri || '' });
 const NEGERI = ['Johor', 'Kedah', 'Kelantan', 'Melaka', 'Negeri Sembilan', 'Pahang', 'Perak', 'Perlis', 'Pulau Pinang', 'Sabah', 'Sarawak', 'Selangor', 'Terengganu', 'W.P. Kuala Lumpur', 'W.P. Labuan', 'W.P. Putrajaya'];
 const BANK_MY = ['Maybank', 'CIMB', 'Public Bank', 'RHB', 'Hong Leong', 'AmBank', 'Bank Islam', 'Bank Rakyat', 'BSN', 'Affin', 'Alliance', 'Agrobank', 'Bank Muamalat', 'OCBC', 'UOB', 'HSBC', 'Standard Chartered'];
 const stafSemua = () => semua('staf').filter(x => !x.padam).sort((a, b) => (a.aktif === false) - (b.aktif === false) || a.nama.localeCompare(b.nama));
@@ -5024,6 +5029,16 @@ async function pilihPelanggan() {
   });
   lukisTroli(); return r;
 }
+/* Negeri daripada dua digit awal poskod Malaysia (anggaran) */
+const negeriPoskod = p => { const n = +String(p).slice(0, 2); if (String(p).length < 2 || isNaN(n)) return '';
+  return n <= 2 ? 'Perlis' : n <= 9 ? 'Kedah' : n <= 14 ? 'Pulau Pinang' : n <= 18 ? 'Kelantan' : n <= 24 ? 'Terengganu' : n <= 28 ? 'Pahang' : n <= 36 ? 'Perak' : n === 39 ? 'Pahang' : n <= 48 ? 'Selangor' : n === 49 ? 'Pahang' : n <= 60 ? 'W.P. Kuala Lumpur' : n === 62 ? 'W.P. Putrajaya' : n <= 68 ? (n === 62 ? 'W.P. Putrajaya' : 'Selangor') : n === 69 ? 'Pahang' : n <= 73 ? 'Negeri Sembilan' : n <= 78 ? 'Melaka' : n <= 86 ? 'Johor' : n === 87 ? 'W.P. Labuan' : n <= 91 ? 'Sabah' : n <= 98 ? 'Sarawak' : ''; };
+const alamatGabung = a => [a.unit, a.jalan, a.taman, [a.poskod, a.bandar].filter(Boolean).join(' '), a.negeri].map(x => String(x || '').trim()).filter(Boolean).join(', ');
+/* Alamat berstruktur pelanggan; alamat lama (teks bebas) dipecahkan secara anggaran */
+function alamatDari(c) { const k = { unit: '', jalan: '', taman: '', poskod: '', bandar: '', negeri: '' }; if (!c) return k; if (c.alamat) return { ...k, ...c.alamat };
+  let t = String(c.address || '').replace(/\s*\n\s*/g, ', ').trim(); if (!t) return k;
+  const ng = NEGERI.find(n => new RegExp(n.replace('W.P. ', '(W\\.?P\\.?\\s*)?').replace(/ /g, '\\s*'), 'i').test(t)); if (ng) { k.negeri = ng; t = t.replace(new RegExp('[,\\s]*' + ng.replace('W.P. ', '(W\\.?P\\.?\\s*)?').replace(/ /g, '\\s*') + '[,\\s]*$', 'i'), ''); }
+  const m = t.match(/(\d{5})\s*([^,\d][^,]*)?\s*,?\s*$/); if (m) { k.poskod = m[1]; k.bandar = (m[2] || '').trim(); t = t.slice(0, m.index).replace(/[,\s]+$/, ''); if (!k.negeri) k.negeri = negeriPoskod(m[1]); }
+  const b = t.split(/\s*,\s*/).filter(Boolean); if (b.length >= 3) { k.unit = b[0]; k.jalan = b[1]; k.taman = b.slice(2).join(', '); } else if (b.length === 2) { k.jalan = b[0]; k.taman = b[1]; } else k.jalan = b[0] || ''; return k; }
 async function borangPelanggan(id) {
   const c = D.customers.get(id), lazim = [...new Set(['Penicillin', 'Sulfonamide', 'NSAID', 'Aspirin', 'Lateks', ...semua('customers').flatMap(x => x.allergies)])].slice(0, 10);
   let alah = [...(c?.allergies || [])];
@@ -5036,7 +5051,11 @@ async function borangPelanggan(id) {
       ${c ? '' : h`<div class="pb-atas"><div class="dk-tog pb-jenis" role="radiogroup" aria-label="Jenis pelanggan"><label><input type="radio" name="jenisP" value="i" checked>${ikon('orang')}Individu</label><label><input type="radio" name="jenisP" value="s">${ikon('pembekal')}Syarikat / klinik</label></div><div class="pb-lengkap"><span class="sub" id="pbLk"></span><span class="py-pbar"><i id="pbLb"></i></span></div></div>`}
       <div class="duo pb-duo"><label class="f"><span id="pbNL">Nama penuh</span> <span class="wajib">*</span><input name="name" value="${c?.name}" required autocomplete="off" placeholder="Contoh: Siti Aminah"></label>
         <p class="sub pb-dup" id="pbDupN" hidden style="grid-column:1/-1"></p><label class="f">No. telefon<span class="pb-tel"><i>${ikon('telefon')}</i><input name="phone" inputmode="tel" value="${c?.phone}" autocomplete="off" placeholder="012-345 6789"></span><span class="sub pb-dup" id="pbDup" hidden></span></label><label class="f">No. kad pengenalan <span class="sub">(pilihan)</span><input name="ic" value="${c?.ic || ''}" inputmode="numeric" autocomplete="off" placeholder="900101-08-1234"></label></div>
-      <label class="f">Alamat <span class="sub">(pilihan · untuk penghantaran, invois dan rekod racun)</span><textarea name="address" rows="2" autocomplete="off" placeholder="No. rumah, jalan, taman, poskod, bandar">${c?.address}</textarea></label>
+      <fieldset class="f al-set"><legend>Alamat <span class="sub">(pilihan · untuk penghantaran, invois dan rekod racun)</span></legend>${(() => { const a = alamatDari(c); return h`
+        <div class="al-g"><label class="al-unit">No. rumah / unit<input name="al_unit" value="${a.unit}" autocomplete="off" placeholder="Contoh: No. 12 atau A-3-5"></label><label class="al-jln">Jalan<input name="al_jalan" value="${a.jalan}" autocomplete="off" placeholder="Contoh: Jalan Contoh 3"></label>
+        <label class="al-tmn">Taman / kawasan<input name="al_taman" value="${a.taman}" autocomplete="off" placeholder="Contoh: Taman Contoh"></label>
+        <label class="al-pos">Poskod<input name="al_poskod" value="${a.poskod}" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="31500"></label><label class="al-bdr">Bandar<input name="al_bandar" value="${a.bandar}" autocomplete="off" placeholder="Contoh: Lahat"></label>
+        <label class="al-ngr">Negeri<select name="al_negeri"><option value="">Pilih negeri</option>${NEGERI.map(n => h`<option ${n === a.negeri ? SEL : ''}>${n}</option>`)}</select></label></div><input type="hidden" name="address" value="${c?.address}">`; })()}</fieldset>
       <div class="f"><span>Alahan ubat <span class="wajib">*</span></span>
         <div class="dk-tog pb-st" role="radiogroup" aria-label="Status alahan">${[['ada', 'Ada alahan'], ['tiada', 'Tiada alahan diketahui'], ['belum', 'Belum ditanya']].map(([v, t]) => h`<label><input type="radio" name="alst" value="${v}" ${v === (c ? (c.allergies.length ? 'ada' : c.nkda ? 'tiada' : 'belum') : 'belum') ? new Raw('checked') : ''}>${t}</label>`)}</div>
         <div class="pb-adaB"><div class="pb-alah" id="pbAl"></div>
@@ -5049,6 +5068,9 @@ async function borangPelanggan(id) {
       <label class="f">Nota kesihatan (pilihan)<textarea name="note" rows="2" placeholder="Contoh: hamil, pesakit buah pinggang, ubat tetap">${c?.note}</textarea>
         <span class="pb-lazim"><span class="sub">Pantas:</span>${['Hamil', 'Menyusukan', 'Diabetes', 'Darah tinggi', 'Penyakit buah pinggang', 'Asma'].map(x => h`<button type="button" class="btn kecil" data-nota="${x}">${x}</button>`)}</span></label>${c ? h`<div class="pe-ubah" id="pcU" hidden></div>${boleh('lulus') && !semua('sales').some(x => x.customerId === c.id) && !semua('docs').some(x => x.customerId === c.id) ? h`<div class="pe-bahaya"><span class="grow"><b>Padam pelanggan</b><span class="sub">Tiada transaksi direkod, jadi pelanggan ini boleh dipadam.</span></span><button type="button" class="btn kecil bahaya" data-padamplg>Padam</button></div>` : ''}` : h`<label class="pe-cek pb-jual"><input type="checkbox" name="mulaJual" ${S.laman === 'jualan' ? new Raw('checked') : ''}><span>Terus mulakan jualan untuk pelanggan ini</span></label>`}`,
     sedia(f, d) {
+      const alK = () => { f.address.value = alamatGabung({ unit: f.al_unit.value, jalan: f.al_jalan.value, taman: f.al_taman.value, poskod: f.al_poskod.value, bandar: f.al_bandar.value, negeri: f.al_negeri.value }); };
+      f.addEventListener('input', e => { if (e.target.name === 'al_poskod') { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 5); if (e.target.value.length === 5 && !f.al_negeri.value) f.al_negeri.value = negeriPoskod(e.target.value); } if (e.target.name?.startsWith('al_')) alK(); });
+      f.addEventListener('change', e => { if (e.target.name === 'al_negeri') alK(); });
       if (!c) { const btnS = $('footer .btn.utama', d), lk = () => { const nm = f.name.value.trim(), al = f.alst.value, it = [['Nama', !!nm], ['Telefon', !!f.phone.value.trim()], ['Alahan disemak', al !== 'belum'], ['Nota', !!f.note.value.trim()]], n = it.filter(x => x[1]).length;
           $('#pbLk', d).textContent = `Lengkap ${n}/4${n < 4 ? ' · ' + it.filter(x => !x[1]).map(x => x[0].toLowerCase()).join(', ') : ''}`; $('#pbLb', d).style.width = n / 4 * 100 + '%'; $('#pbLb', d).style.background = n === 4 ? '#9ad11e' : al === 'belum' ? '#ffb020' : 'var(--teal)';
           d.querySelectorAll('[data-nota]').forEach(b => b.classList.toggle('pb-on', f.note.value.toLowerCase().includes(b.dataset.nota.toLowerCase())));
@@ -5100,7 +5122,7 @@ async function borangPelanggan(id) {
     async buat(f) {
       pecah($('#pbIn').value).forEach(v => { if (!alah.some(a => a.toLowerCase() === v.toLowerCase())) alah.push(v); });
       if (f.alst === 'ada' && !alah.length) throw Error('Masukkan sekurang-kurangnya satu alahan, atau pilih "Tiada alahan diketahui".');
-      const r = { ...(c || { id: uid(), at: Date.now() }), name: f.name.trim(), phone: f.phone.trim(), allergies: f.alst === 'ada' ? alah : [], nkda: f.alst === 'tiada', note: f.note.trim(), company: f.company.trim(), tin: f.tin.trim(), address: f.address.trim(), email: f.email.trim(), ic: (f.ic || '').trim(), terma: +f.terma, hadKredit: f.hadKredit.trim() ? sen(f.hadKredit, 'Had kredit') : 0 };
+      const r = { ...(c || { id: uid(), at: Date.now() }), name: f.name.trim(), phone: f.phone.trim(), allergies: f.alst === 'ada' ? alah : [], nkda: f.alst === 'tiada', note: f.note.trim(), company: f.company.trim(), tin: f.tin.trim(), address: alamatGabung(alF(f)), alamat: Object.values(alF(f)).some(Boolean) ? alF(f) : null, email: f.email.trim(), ic: (f.ic || '').trim(), terma: +f.terma, hadKredit: f.hadKredit.trim() ? sen(f.hadKredit, 'Had kredit') : 0 };
       const dl = c?.allergies || [], al = [...alah.filter(a => !dl.includes(a)).map(a => '+' + a), ...dl.filter(a => !alah.includes(a)).map(a => '-' + a)];
       if (!c && f.jenisP === 's' && !r.company) throw Error('Isi nama syarikat, atau pilih Individu.');
       await DB.commit([['customers', r], ...(!c && mataCfg().on && mataCfg().bonusDaftar ? [entriMata(r.id, 'bonus', mataCfg().bonusDaftar, 'Pendaftaran ahli')] : []), audit(c ? 'Edit pelanggan' : 'Tambah pelanggan', r.name + (al.length ? `, alahan ${al.join(' ')}` : ''))]); S.pbJual = !c && !!f.mulaJual; return r.id;
