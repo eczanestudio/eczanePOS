@@ -38,6 +38,10 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.EditText;
 import android.widget.Toast;
+import android.util.Base64;
+import com.sunmi.peripheral.printer.InnerPrinterCallback;
+import com.sunmi.peripheral.printer.InnerPrinterManager;
+import com.sunmi.peripheral.printer.SunmiPrinterService;
 
 import org.json.JSONObject;
 
@@ -53,6 +57,12 @@ public class MainActivity extends Activity {
     private DisplayManager dm;
     private String mesejAkhir = null;
     private final Handler ui = new Handler(Looper.getMainLooper());
+    /** Pencetak dalaman Sunmi (T2 dan lain-lain); null jika peranti bukan Sunmi */
+    private volatile SunmiPrinterService sunmi;
+    private final InnerPrinterCallback sunmiCb = new InnerPrinterCallback() {
+        @Override protected void onConnected(SunmiPrinterService s) { sunmi = s; }
+        @Override protected void onDisconnected() { sunmi = null; }
+    };
     private SharedPreferences pref;
     private PermissionRequest mintaKamera;
     private static final int KOD_KAMERA = 41, KOD_FAIL = 42, KOD_SIMPAN = 43;
@@ -61,6 +71,7 @@ public class MainActivity extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         pref = getSharedPreferences("eczane", MODE_PRIVATE);
+        try { InnerPrinterManager.getInstance().bindService(this, sunmiCb); } catch (Throwable e) { sunmi = null; }
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG);
         utama = buatWebView(this, false);
@@ -176,6 +187,17 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String versi() { return BuildConfig.VERSION_NAME; }
         /** Simpan fail teks (backup JSON, CSV) ke folder Download peranti. */
         @JavascriptInterface public boolean simpanFail(String nama, String isi, String jenis) { return tulisDownload(nama, isi, jenis); }
+        /** Ada pencetak dalaman Sunmi? */
+        @JavascriptInterface public boolean adaSunmi() { return sunmi != null; }
+        /** Hantar data ESC/POS (base64) terus ke pencetak dalaman Sunmi, kemudian potong kertas jika diminta. */
+        @JavascriptInterface public boolean cetakSunmi(String b64, boolean potong) {
+            SunmiPrinterService s = sunmi; if (s == null) return false;
+            try { s.sendRAWData(Base64.decode(b64, Base64.DEFAULT), null); if (potong) s.cutPaper(null); return true; }
+            catch (Throwable e) { return false; } }
+        /** Buka laci tunai yang disambung ke pencetak Sunmi. */
+        @JavascriptInterface public boolean laciSunmi() {
+            SunmiPrinterService s = sunmi; if (s == null) return false;
+            try { s.openDrawer(null); return true; } catch (Throwable e) { return false; } }
         /** Cetak halaman semasa melalui perkhidmatan cetak Android (A4, atau simpan sebagai PDF). */
         @JavascriptInterface public void cetak(String tajuk) { ui.post(() -> {
             try {
@@ -291,6 +313,7 @@ public class MainActivity extends Activity {
         if (tahap >= TRIM_MEMORY_RUNNING_LOW) { utama.freeMemory(); if (pelanggan != null && pelanggan.web != null) pelanggan.web.freeMemory(); }
     }
     @Override protected void onDestroy() {
+        try { InnerPrinterManager.getInstance().unBindService(this, sunmiCb); } catch (Throwable e) { }
         dm.unregisterDisplayListener(dengar);
         if (pelanggan != null) pelanggan.dismiss();
         utama.destroy();
