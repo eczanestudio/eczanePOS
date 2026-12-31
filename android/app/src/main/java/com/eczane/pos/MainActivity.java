@@ -94,8 +94,11 @@ public class MainActivity extends Activity {
     private boolean modCek() { return !BuildConfig.MOD.isEmpty(); }
 
     private String urlPelanggan() {
+        // Halaman ringan (21 KB) dan bukan keseluruhan aplikasi, supaya WebView kedua tidak membebankan Sunmi T2
         String u = url().split("[#?]")[0];
-        return u + "?paparan=pelanggan";
+        if (u.endsWith("index.html")) u = u.substring(0, u.length() - "index.html".length());
+        if (!u.endsWith("/")) u = u.substring(0, u.lastIndexOf('/') + 1);
+        return u + "paparan.html";
     }
 
     @SuppressLint({"SetJavaScriptEnabled", "JavascriptInterface"})
