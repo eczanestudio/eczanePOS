@@ -1801,6 +1801,7 @@ const AWAN = {
   async kiraAwan() { const fs = this.fs, o = {}; for (const t of ['sales', 'products', 'users']) o[t] = (await fs.getCountFromServer(this.col(t))).data().count; return o; }
 };
 const GUNA_SEMULA = new Set(['settings', 'held', 'users']);
+const barcodePendua = () => { const m = new Map(); for (const p of semua('products')) { const b = String(p.barcode || '').trim(); if (b) m.set(b, [...(m.get(b) || []), p]); } return [...m].filter(([, v]) => v.length > 1).sort((a, b) => a[0].localeCompare(b[0])); };
 const tetapan = () => D.settings.get('kedai') || { ...KEDAI, demo: false };
 const chipAwan = () => { const a = AWAN; return a.status === 'aktif' ? (a.tunggu ? 'Syncing…' : navigator.onLine ? 'Synced' : 'Offline') : a.status === 'logmasuk' ? 'Sync: log masuk' : a.status === 'sambung' ? 'Sync: menyambung…' : a.status === 'ralat' ? 'Sync error' : 'Sync off'; };
 document.addEventListener('awan', () => { const c = document.getElementById('awSt'); if (c) { c.className = `aw-st ${AWAN.status}${AWAN.tunggu ? ' tg' : ''}`; c.textContent = chipAwan(); } if (S.laman === 'tetapan' && !document.querySelector('dialog[open]') && !document.activeElement?.closest?.('#awPanel input,#awPanel textarea')) { const p = document.getElementById('awPanel'); if (p) p.outerHTML = panelAwan(); } });
@@ -3280,6 +3281,12 @@ function lukisHarga() {
       <section class="hg-sek"><h3>Butiran${boleh('produk') ? h`<button data-a="hgButiran" data-id="${p.id}">✎ Edit</button>` : ''}</h3>${kv('SKU', p.sku)}${kv('Barcode', p.barcode)}${kv('Bahan aktif', [p.ingredients || ''].flat().join(', '))}${kv('Kekuatan', p.strength)}${kv('Bentuk', p.bentuk)}${kv('Kelas racun', rc && RACUN[rc])}${kv('No. MAL', p.mal)}${kv('Simpanan', p.simpanan)}${kv('Unit', [unit, ...pk.map(k => `${k.u} = ${k.f}`)].join(' · '))}</section>
       ${alt.length ? h`<div class="hg-lb">Pilihan lain (bahan sama)</div>${alt.map(x => h`<button class="hg-pk2 hg-alt" data-a="hgLihat" data-id="${x.id}"><div><b>${x.name} ${x.strength || ''}</b><small>${[x.lokasi, `stok ${baki(x.id)}`].filter(Boolean).join(' · ')}</small></div><b>${rm(x.price)}</b></button>`)}` : ''}</main>
       <div class="hg-fx"><button data-a="hgKp" data-id="">⌨ Cari</button><button class="u" data-a="hgScan">▦ Scan lagi</button></div>`;
+  } else if (G.bp) { const L = barcodePendua(), n = jumlah(L, ([, v]) => v.length);
+    isi = h`<header class="hg-top hg-krh"><div class="hg-sjr"><button class="hg-kbk" data-a="hgBpX" aria-label="Kembali">‹</button><b class="hg-jn2">Barcode pendua</b><span></span></div></header>
+      <main class="hg-bd hg-pad hg-pd">${L.length ? h`<p class="sub" style="margin:0 0 .4rem">${String(L.length)} barcode dikongsi oleh ${String(n)} produk. Ketik produk, kemudian Butiran → ✎ Edit untuk betulkan barcode.</p>
+        ${L.map(([bc, ps]) => h`<section class="hg-sek"><h3>▮▮ ${bc}<span>${String(ps.length)} produk</span></h3>${ps.map(x => h`<button class="hg-pk2 hg-alt" data-a="hgLihat" data-id="${x.id}"><div><b>${x.name} ${x.strength || ''}</b><small>${[x.sku && `SKU ${x.sku}`, x.lokasi, x.servis ? '' : `stok ${baki(x.id)}`].filter(Boolean).join(' · ')}</small></div><b>${rm(x.price)}</b></button>`)}</section>`)}`
+        : h`<div class="hg-sek" style="text-align:center;padding:1.4rem">✓ Tiada barcode pendua.</div>`}</main>
+      <div class="hg-fx"><button data-a="hgKp" data-id="">⌨ Cari</button><button class="u" data-a="hgScan">▦ Scan</button></div>`;
   } else if (G.kp !== '' && G.kp != null) {
     const c = G.kp.trim(), mod = G.kpM || 'akhir', L = c.length >= 2 ? hgPadan(c, mod) : [], n = Math.max(4, c.length + (c.length < 13 ? 1 : 0));
     const tl = x => { const k = String((mod === 'akhir' ? [x.barcode, x.sku] : [x.sku, x.barcode]).find(v => v && String(v).toLowerCase().includes(c)) || x.barcode || x.sku || ''), at = k.toLowerCase().lastIndexOf(c), a = Math.max(0, Math.min(at, k.length - 5));
@@ -3378,6 +3385,7 @@ function lukisHarga() {
         <div class="hg-sg3"><div class="hg-sr3"><input id="hgQ" type="search" autocomplete="off" placeholder="🔍 Nama, bahan aktif, barcode…" value="${G.q}"></div><button data-a="hgKp" data-id="" aria-label="Papan nombor">⌨</button></div></header>
         <main class="hg-bd hg-sjb"><div class="hg-q4">${q4('hgKp', '⌨', 'Taip digit')}${q4('hgSj', '🕘', 'Sejarah')}${q4('hgSv', '☆', 'Disimpan', nR)}${q4('hgKira', '📋', 'Kira stok', lewat)}</div>
         ${(() => { const k = statLokasi(false); return k.belum.length ? h`<button class="hg-lkh" data-a="hgLk"><div><b>📍 Lokasi siap ${String(k.pct)}%</b><small>${String(k.belum.length)} ubat belum ada lokasi</small></div><span>Mula set lokasi ›</span><i style="--p:${String(k.pct)}%"></i></button>` : ''; })()}
+        ${(() => { const nb = barcodePendua().length; return nb ? h`<button class="hg-al2 w" data-a="hgBp"><span>▮▮ ${String(nb)} barcode pendua</span><span>Semak ›</span></button>` : ''; })()}
         ${boleh('produk') ? h`<button class="hg-al2 lr" data-a="hgLr"><span>🏷 Cetak label QR rak</span><span>Buka ›</span></button>` : ''}
         ${nR ? h`<button class="hg-al2" data-a="hgSvPerlu"><span>⚠ ${String(nR)} ubat disimpan stok rendah</span><span>Lihat ›</span></button>` : ''}
         ${sdg ? h`<button class="hg-al2 w" data-a="hgKira"><span>📋 ${String(sdg)} kiraan belum dihantar</span><span>Sambung ›</span></button>` : lewat ? h`<button class="hg-al2 w" data-a="hgKira"><span>📋 ${String(lewat)} kawasan lewat dikira</span><span>Kira ›</span></button>` : ''}
@@ -5858,6 +5866,8 @@ const A = {
     cetakA4(h`<div class="a4 lr-a4${S.lr.saiz === 'q' ? ' lr-a4q' : ''}"><div class="lr-g lr-${S.lr.saiz === 'q' ? 'q4' : S.lr.saiz}">${R0.map(r => lrLabel(r, S.lr))}</div></div>`.toString(), 'Label QR rak'); },
   hgLr() { tutupKamera(); S.hg.lr = true; S.lr ||= { teks: '', fmt: 'rak', saiz: 'q', kira: false, tajuk: 'LOKASI RAK' }; lukis(); },
   hgLrX() { S.hg.lr = false; lukis(); },
+  hgBp() { tutupKamera(); S.hg.bp = true; S.hg.id = null; lukis(); },
+  hgBpX() { S.hg.bp = false; lukis(); },
   hgKiraTab(k) { S.hg.kT = k; const hidup = !!KAM.strim; lukis(); if (hidup) setTimeout(bukaKamera, 100); },
   hgKiraBalik() { tutupKamera(); S.hg.kP = null; if (S.kira && !Object.keys(S.kira.items).length) S.kira = null; else S.kira = null; S.hg.kr.lang = 'pilih'; lukis(); },
   hgKiraRingkas() { tutupKamera(); S.hg.kP = null; S.hg.kr.lang = 'ringkas'; lukis(); },
@@ -5883,7 +5893,7 @@ const A = {
   hgNext() { S.hg.hit = null; KAM.akhir = ''; const k = $('#hgHit'); if (k) k.innerHTML = ''; $('#hgBx')?.classList.remove('ok', 'no'); const t = $('#hgHint'); if (t) t.hidden = false; if (!KAM.strim) { S.hg.kamCuba = false; lukis(); } },
   hgCariNama() { tutupKamera(); S.hg.scan = false; S.hg.fokus = true; lukis(); },
   hgBunyi() { localStorage.setItem('ecz-hgb', localStorage.getItem('ecz-hgb') === '0' ? '1' : '0'); const b = $('[data-a=hgBunyi]'), on = localStorage.getItem('ecz-hgb') !== '0'; if (b) { b.textContent = on ? '🔊' : '🔇'; b.classList.toggle('on', on); } },
-  hgScan() { S.hg.sv = false; S.hg.sjD = null; S.hg.sj = false; S.hg.scan = true; S.hg.hit = null; S.hg.kp = null; S.hg.id = null; S.hg.imbas = null; S.hg.q = ''; S.hg.kpL = null; S.hg.kamCuba = false; lukis(); },
+  hgScan() { S.hg.sv = false; S.hg.bp = false; S.hg.sjD = null; S.hg.sj = false; S.hg.scan = true; S.hg.hit = null; S.hg.kp = null; S.hg.id = null; S.hg.imbas = null; S.hg.q = ''; S.hg.kpL = null; S.hg.kamCuba = false; lukis(); },
   hgLihat(id) { tutupKamera(); if (id && S.hg.q) hgCari.tambah(S.hg.q); if (id) S.hg.tab = 'harga'; if (!id) S.hg.kamCuba = false; S.hg.imbas = null; if (id) S.hg.kpLp = S.hg.kpL; else S.hg.kpL = S.hg.kpLp || null, S.hg.kpLp = null; S.hg.id = id || null; S.hg.fokus = false; if (id) hgBaru.tambah(id); lukis(); window.scrollTo(0, 0); },
   hgKp(k) { const G = S.hg; tutupKamera(); if (k === 'x') { G.kp = null; G.kamCuba = false; return lukis(); } let c = (G.kp || '').trim();
     if (k === '' ) c = ''; else if (k === 'Padam') c = ''; else if (k === '⌫') c = c.slice(0, -1); else if (c.length < 20) c += k; G.kp = c || ' '; lukis(); },
