@@ -5,3 +5,6 @@
 # Perpustakaan pencetak Sunmi (AIDL)
 -keep class com.sunmi.peripheral.printer.** { *; }
 -dontwarn com.sunmi.**
+
+# ML Kit
+-dontwarn com.google.mlkit.**
