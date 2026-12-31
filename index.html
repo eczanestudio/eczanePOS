@@ -1324,6 +1324,12 @@ dialog footer{display:flex;gap:.6rem;justify-content:flex-end;padding:.9rem 1.3r
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @page a4{size:A4;margin:12mm}body.cetak-a4 #cetak .a4{page:a4}@media print{@page{size:80mm auto;margin:0}body{background:#fff}body>*:not(#cetak){display:none!important}#cetak{display:block}}
 html.ringan *,html.ringan *::before,html.ringan *::after{animation:none!important;transition:none!important;box-shadow:none!important;backdrop-filter:none!important;text-shadow:none!important}.kaunter-nota{padding:.6rem .9rem;font-size:.72rem;color:#d4f53c}
+.lr-w{display:grid;grid-template-columns:minmax(280px,360px) 1fr;gap:1rem;align-items:start}.lr-bor{display:grid;gap:.8rem}.lr-bor textarea{width:100%;font-family:ui-monospace,monospace;font-size:.9rem}.lr-p{overflow:auto;max-height:75vh;background:#f4f5fa}@media(max-width:860px){.lr-w{grid-template-columns:1fr}}
+.lr-g{display:grid;gap:4mm;color:#000}.lr-l{background:#fff;border:.3mm dashed #999;border-radius:2mm;display:flex;align-items:center;gap:3mm;padding:3mm;break-inside:avoid;page-break-inside:avoid;overflow:hidden}.lr-q svg{display:block;width:100%;height:100%}.lr-t{min-width:0}.lr-t small{display:block;font-size:7pt;letter-spacing:.12em;font-weight:700;color:#555}.lr-t b{display:block;font-weight:800;line-height:1.05;word-break:break-word}.lr-t span{display:block;font-size:8pt;color:#444;margin-top:1mm}
+.lr-k{grid-template-columns:repeat(3,1fr)}.lr-k .lr-l{height:30mm}.lr-k .lr-q{width:23mm;height:23mm;flex:none}.lr-k .lr-t b{font-size:14pt}
+.lr-s{grid-template-columns:repeat(2,1fr)}.lr-s .lr-l{height:48mm}.lr-s .lr-q{width:38mm;height:38mm;flex:none}.lr-s .lr-t b{font-size:22pt}
+.lr-g.lr-b{grid-template-columns:1fr}.lr-g.lr-b .lr-l{height:125mm;flex-direction:column;justify-content:center;gap:5mm}.lr-g.lr-b .lr-q{width:80mm;height:80mm}.lr-g.lr-b .lr-t{text-align:center}.lr-g.lr-b .lr-t b{font-size:48pt}.lr-g.lr-b .lr-t small{font-size:11pt}
+@media print{body.cetak-a4 #cetak .lr-a4{padding:0}.lr-l{border-color:#bbb}}
 </style>
 </head>
 <body>
@@ -2639,7 +2645,7 @@ const IKON = {
 const ikon = n => new Raw(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IKON[n]}</svg>`);
 /* Sidebar bertingkat: menu utama sentiasa kelihatan, selebihnya dalam kumpulan yang boleh dibuka/tutup */
 const MENU = [['utama', '', '', ['dashboard', 'jualan']], ['tunai', 'Cash Management', 'tunai', ['syif', 'akaun', 'harian', 'lapsyif', 'belanja']], ['jual', 'Jualan', 'resit', ['transaksi', 'pelanggan', 'kesihatan', 'refill', 'sapa', 'promo', 'sasaran', 'dokumen']],
-  ['inv', 'Inventori', 'kotak', ['produk', 'kategori', 'luput', 'racun', 'inventori', 'stok', 'cekitem', 'sejkira']], ['beli', 'Pembelian', 'lori', ['belian', 'pembekal']],
+  ['inv', 'Inventori', 'kotak', ['produk', 'kategori', 'luput', 'racun', 'inventori', 'stok', 'cekitem', 'sejkira', 'labelRak']], ['beli', 'Pembelian', 'lori', ['belian', 'pembekal']],
   ['lapor', 'Reports', 'laporan', ['laporan', 'rUntung', 'rProduk', 'rAbc', 'rMargin', 'rAkaun', 'rBayaran']], ['operasi', 'Operasi harian', 'suhu', ['semak', 'suhu']], ['hr', 'Pekerja', 'orang', ['staf', 'roster', 'hadir', 'tugasan', 'gaji', 'gajiThn', 'caruman']], ['admin', 'Pentadbiran', 'perisai', ['syarikat', 'pengguna', 'audit']], ['tetap', 'Settings', 'gear', ['tetapan', 'tPeranti', 'tMata', 'tNotif', 'tData']]];
 const kumpLaman = l => MENU.find(m => m[3].includes(l));
 const MENU_KEY = 'ecz-menu', menuBuka = () => { try { return new Set(JSON.parse(localStorage.getItem(MENU_KEY))); } catch { return new Set(['inv']); } };
@@ -2655,7 +2661,7 @@ const KUMPULAN = { overview: 'Overview', inventori: 'Product & Inventory', belia
 const LAMAN = {
   dashboard: ['overview', 'Dashboard', 'dashboard', 'dashboard'], jualan: ['overview', 'Point of Sale', 'jualan', 'pos'], transaksi: ['overview', 'Sales & Transactions', 'transaksi', 'resit'],
   produk: ['inventori', 'Products', 'produk', 'kotak'], kategori: ['inventori', 'Categories', 'produk', 'tag'], luput: ['inventori', 'Batch & Expiry', 'luput', 'kalendar'], racun: ['inventori', 'Daftar Racun', 'luput', 'perisai'], sejkira: ['inventori', 'Sejarah Kiraan', 'urusstok', 'laporan'],
-  inventori: ['inventori', 'Stock Movement', 'urusstok', 'gerak'], cekitem: ['inventori', 'Item Check', 'stok', 'cari'], stok: ['inventori', 'Stock Check', 'stok', 'stok'],
+  inventori: ['inventori', 'Stock Movement', 'urusstok', 'gerak'], labelRak: ['inventori', 'Label QR rak', 'produk', 'tag'], cekitem: ['inventori', 'Item Check', 'stok', 'cari'], stok: ['inventori', 'Stock Check', 'stok', 'stok'],
   pembekal: ['belian', 'Suppliers', 'belian', 'lori'], belian: ['belian', 'Purchase Orders / GRN', 'belian', 'po'],
   pelanggan: ['kewangan', 'Customers', 'pelanggan', 'orang'], dokumen: ['kewangan', 'Quotations & Invoices', 'pelanggan', 'po'], belanja: ['kewangan', 'Expenses', 'belanja', 'belanja'], syif: ['kewangan', 'Syif semasa', 'syif', 'tunai'], akaun: ['kewangan', 'Akaun & aliran wang', 'lulus', 'gerak'], harian: ['kewangan', 'Rekod harian', 'lulus', 'kalendar'], lapsyif: ['kewangan', 'Laporan syif', 'lulus', 'laporan'], laporan: ['kewangan', 'Ringkasan jualan', 'laporan', 'laporan'], rUntung: ['kewangan', 'Untung & rugi', 'kos', 'tunai'], rProduk: ['kewangan', 'Produk terlaris', 'laporan', 'kotak'], rAbc: ['kewangan', 'Analisis ABC & stok mati', 'kos', 'kotak'], rMargin: ['kewangan', 'Analisis margin produk', 'kos', 'tag'], rAkaun: ['kewangan', 'Perakaunan', 'kos', 'tunai'], rBayaran: ['kewangan', 'Bayaran & staf', 'laporan', 'orang'],
   syarikat: ['admin', 'Company details', 'syarikat', 'kotak'], suhu: ['operasi', 'Log suhu', 'jualan', 'suhu'], semak: ['operasi', 'Senarai semak harian', 'jualan', 'semak'], roster: ['operasi', 'Jadual syif', 'jualan', 'kalendar'], hadir: ['operasi', 'Kehadiran staf', 'jualan', 'jam'], refill: ['jual', 'Ulang ubat (refill)', 'pelanggan', 'loceng'], sapa: ['jual', 'Hari jadi & pelanggan lama', 'pelanggan', 'mesej'], kesihatan: ['jual', 'Bacaan kesihatan', 'pelanggan', 'perisai'], promo: ['jual', 'Promosi bundle', 'produk', 'tag'], sasaran: ['jual', 'Sasaran & komisen', 'jualan', 'laporan'],
@@ -3345,7 +3351,7 @@ document.addEventListener('change', e => { if (e.target.id === 'kiraN') kiraTeta
       else if (k === 'cost') { const c = Math.round(parseFloat(v.replace(',', '.')) * 100); if (c >= 0) x.cost = c; } else x[k] = v; }
     trSimpan(); ciSegar(); } });
 document.addEventListener('keydown', e => { if (e.target.classList?.contains('tr-in') && e.key === 'Enter') { e.preventDefault(); e.target.dispatchEvent(new Event('change', { bubbles: true })); } });
-document.addEventListener('input', e => { const t = e.target; if (t.id === 'hgLkQ') { S.hg.lk.q = t.value; hgLkSegar(); const j = $('#hgLkQ'); j?.focus(); j?.setSelectionRange(j.value.length, j.value.length); return; } if (t.id === 'hgKq') { S.hg.kCari = t.value; lukisHarga(); const j = $('#hgKq'); j?.focus(); j?.setSelectionRange(j.value.length, j.value.length); return; } if (t.id === 'hgSvQ') { S.hg.svQ = t.value; S.hg.fokusSv = true; lukisHarga(); const j = $('#hgSvQ'); j?.focus(); j?.setSelectionRange(j.value.length, j.value.length); return; } if (t.id === 'hgQ') { S.hg.q = t.value; S.hg.kpL = null; S.hg.fl = 'semua'; if (!t.value) S.hg.kamCuba = false; S.hg.fokus = true; return lukisHarga(); }
+document.addEventListener('input', e => { const t = e.target; if (t.id === 'lrT' || t.id === 'lrTj') { S.lr[t.id === 'lrT' ? 'teks' : 'tajuk'] = t.value; clearTimeout(S.lrT); S.lrT = setTimeout(() => { const v = $('#lrPv'); if (v) v.innerHTML = lrPratonton(); const b = $('[data-a=lrCetak]'); if (b) { const n = lrSenarai(S.lr.teks).length; b.disabled = !n; b.lastChild.textContent = `Cetak ${n} label`; } const c = $('#lrN'); if (c) c.textContent = `${lrSenarai(S.lr.teks).length} label`; }, 250); return; } if (t.id === 'hgLkQ') { S.hg.lk.q = t.value; hgLkSegar(); const j = $('#hgLkQ'); j?.focus(); j?.setSelectionRange(j.value.length, j.value.length); return; } if (t.id === 'hgKq') { S.hg.kCari = t.value; lukisHarga(); const j = $('#hgKq'); j?.focus(); j?.setSelectionRange(j.value.length, j.value.length); return; } if (t.id === 'hgSvQ') { S.hg.svQ = t.value; S.hg.fokusSv = true; lukisHarga(); const j = $('#hgSvQ'); j?.focus(); j?.setSelectionRange(j.value.length, j.value.length); return; } if (t.id === 'hgQ') { S.hg.q = t.value; S.hg.kpL = null; S.hg.fl = 'semua'; if (!t.value) S.hg.kamCuba = false; S.hg.fokus = true; return lukisHarga(); }
   if (t.id === 'ciQ') { S.ciQ = t.value; const q = t.value.trim(); clearTimeout(KAM.tq); if (/^\d+$/.test(q)) return; KAM.tq = setTimeout(() => { if (q.length >= 2) ciCari(q); else { const c = $('#ciCadang'); if (c) c.innerHTML = ''; } }, 180); }
   if (t.id === 'ciKait') { const q = t.value.trim(), el = $('#ciKaitH'); if (!el) return; const c = q.length < 2 ? [] : cariProduk(q).filter(p => p.active).slice(0, 8);
     el.innerHTML = h`<div class="ci-cad">${c.map(p => h`<button data-a="ciKaitkan" data-id="${p.id}"><b>${p.name} <span class="sub">${p.strength || ''}</span></b><span class="sub">${p.barcode ? 'Barcode sekarang: ' + p.barcode : 'Tiada barcode'}</span></button>`)}</div>`; } });
@@ -5707,6 +5713,13 @@ const A = {
   hgLkKosong() { S.hg.lk.pilih = []; hgLkSegar(); },
   async hgLkSetPilih() { const L = S.hg.lk; if (!L.rak) return; const ps = L.pilih.map(id => D.products.get(id)).filter(Boolean); try { const n = await hgLkSet(ps, L.rak, 'senarai'); L.pilih = []; bip('ok'); toast(`${n} ubat → ${L.rak}`); } catch (e) { toast(e.message || 'Gagal.', true); } hgLkSegar(); },
   async hgLkUndo(id) { const L = S.hg.lk, x = (L.log || []).find(y => y.id === id), p = D.products.get(id); if (!x || !p) return; await DB.commit([['products', { ...p, lokasi: x.lama || '' }], audit('Tetapkan lokasi', `${p.name}: ${x.rak} → ${x.lama || '(tiada)'} (undo, cek harga)`)]); L.log = L.log.filter(y => y.id !== id); L.n = Math.max(0, (L.n || 1) - 1); toast(`${p.name}: dibatalkan.`); hgLkSegar(); },
+  lrSet(_, el) { S.lr[el.name] = el.value; lukisLaman(); },
+  lrKira(_, el) { S.lr.kira = el.checked; lukisLaman(); },
+  lrContoh() { S.lr.teks = 'F-R-{1-3}-{1-4}'; lukisLaman(); },
+  lrAda() { S.lr.teks = [...lokasiDikenali().values()].sort(susunAsli).join('\n'); lukisLaman(); },
+  lrKosong() { S.lr.teks = ''; lukisLaman(); },
+  lrCetak() { if (!window.ZXing) return toast('Penjana QR belum dimuat.', true); const R0 = lrSenarai(S.lr.teks); if (!R0.length) return;
+    cetakA4(h`<div class="a4 lr-a4"><div class="lr-g lr-${S.lr.saiz}">${R0.map(r => lrLabel(r, S.lr))}</div></div>`.toString()); },
   hgKiraTab(k) { S.hg.kT = k; const hidup = !!KAM.strim; lukis(); if (hidup) setTimeout(bukaKamera, 100); },
   hgKiraBalik() { tutupKamera(); S.hg.kP = null; if (S.kira && !Object.keys(S.kira.items).length) S.kira = null; else S.kira = null; S.hg.kr.lang = 'pilih'; lukis(); },
   hgKiraRingkas() { tutupKamera(); S.hg.kP = null; S.hg.kr.lang = 'ringkas'; lukis(); },
@@ -8114,6 +8127,30 @@ function grnHtml(po, rc) {
     <div class="a4-tt"><div><span></span>Diterima oleh: ${rc.by}</div><div><span></span>Disemak oleh (ahli farmasi)</div><div><span></span>Dihantar oleh (pembekal)</div></div>
     ${t.cop ? h`<div class="a4x-cop"><img src="${t.cop}" alt=""><span>Cop dan tandatangan</span></div>` : ''}<div class="a4x-kaki"><span>Stok telah dikemas kini dalam sistem.</span><span>Dijana oleh komputer · ${tunjukMasa(Date.now())}</span></div></div>`;
 }
+/* Label QR rak: senarai rak (sokong julat {1-5}), QR mengandungi RAK:nama atau nama sahaja */
+function lrKembang(b) { const m = b.match(/\{(\d+)-(\d+)\}/); if (!m) return [b]; const a = +m[1], z = +m[2], o = [], w = m[1].length > 1 && m[1][0] === '0' ? m[1].length : 0;
+  for (let i = Math.min(a, z); i <= Math.max(a, z) && o.length < 500; i++) o.push(...lrKembang(b.replace(m[0], String(i).padStart(w, '0')))); return o; }
+const lrSenarai = t => [...new Set(String(t || '').split('\n').map(x => x.trim()).filter(Boolean).flatMap(lrKembang).map(x => x.trim()).filter(Boolean))].slice(0, 500);
+function qrSvg(teks) { const Z = window.ZXing; const hint = new Map([[Z.EncodeHintType.MARGIN, 0], [Z.EncodeHintType.ERROR_CORRECTION, Z.QRCodeDecoderErrorCorrectionLevel ? Z.QRCodeDecoderErrorCorrectionLevel.M : 'M']]);
+  let m; try { m = new Z.QRCodeWriter().encode(teks, Z.BarcodeFormat.QR_CODE, 1, 1, hint); } catch { m = new Z.QRCodeWriter().encode(teks, Z.BarcodeFormat.QR_CODE, 1, 1); }
+  const n = m.getWidth(); let d = ''; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (m.get(x, y)) d += `M${x} ${y}h1v1h-1z`;
+  return `<svg viewBox="-2 -2 ${n + 4} ${n + 4}" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg"><rect x="-2" y="-2" width="${n + 4}" height="${n + 4}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`; }
+function lrLabel(nama, L) { const isi = L.fmt === 'nama' ? nama : `RAK:${nama}`, n = L.kira ? semua('products').filter(p => p.active && (p.lokasi || '').trim().toLowerCase() === nama.toLowerCase()).length : 0;
+  return h`<div class="lr-l"><div class="lr-q">${new Raw(qrSvg(isi))}</div><div class="lr-t"><small>${L.tajuk || 'LOKASI RAK'}</small><b>${nama}</b>${L.kira && n ? h`<span>${String(n)} ubat</span>` : ''}</div></div>`; }
+function lrPratonton() { const L = S.lr, R0 = lrSenarai(L.teks); if (!window.ZXing) return h`<p class="sub">Memuat penjana QR…</p>`;
+  return R0.length ? h`<div class="lr-g lr-${L.saiz}">${R0.map(r => lrLabel(r, L))}</div>` : h`<p class="sub" style="padding:2rem;text-align:center">Taip nama rak di sebelah kiri untuk melihat label.</p>`; }
+PAPAR.labelRak = function () { const L = S.lr ||= { teks: '', fmt: 'rak', saiz: 's', kira: false, tajuk: 'LOKASI RAK' };
+  if (!window.ZXing) muatZX().then(() => S.laman === 'labelRak' && lukisLaman()).catch(e => toast('Gagal memuat penjana QR: ' + e.message, true));
+  const R0 = lrSenarai(L.teks), ada = [...lokasiDikenali().values()].sort(susunAsli), op = (n, v, t) => h`<label><input type="radio" name="${n}" value="${v}" data-a="lrSet" ${L[n] === v ? new Raw('checked') : ''}>${t}</label>`;
+  return h`${kepala('Label QR rak', h`<button class="btn utama" data-a="lrCetak" ${R0.length ? '' : new Raw('disabled')}>${ikon('cetak')}Cetak ${String(R0.length)} label</button>`)}
+    <div class="lr-w"><section class="panel lr-bor"><label class="f">Senarai rak <span class="sub">satu baris satu rak</span><textarea id="lrT" rows="9" placeholder="F-R-1-1&#10;F-R-1-2&#10;Kabinet 1">${L.teks}</textarea></label>
+      <p class="sub" style="margin:0">Julat: <code>F-R-{1-5}-{1-4}</code> menjana F-R-1-1 hingga F-R-5-4 (20 label).</p>
+      <div class="row"><button class="btn kecil" data-a="lrContoh">Contoh julat</button>${ada.length ? h`<button class="btn kecil" data-a="lrAda">Rak sedia ada (${String(ada.length)})</button>` : ''}<button class="btn kecil" data-a="lrKosong">Kosongkan</button></div>
+      <div class="f"><span>Isi QR</span><div class="dk-tog">${op('fmt', 'rak', 'RAK:nama (disyorkan)')}${op('fmt', 'nama', 'Nama sahaja')}</div><span class="sub">${L.fmt === 'rak' ? 'Dikenali terus sebagai rak oleh semua aplikasi eczanePOS, termasuk rak baru.' : 'Rak baru akan ditanya sekali semasa scan pertama.'}</span></div>
+      <div class="f"><span>Saiz label (A4)</span><div class="dk-tog">${op('saiz', 'k', 'Kecil · 24')}${op('saiz', 's', 'Sederhana · 10')}${op('saiz', 'b', 'Besar · 2')}</div></div>
+      <label class="f">Tajuk kecil<input id="lrTj" value="${L.tajuk}" maxlength="24"></label>
+      <label class="pe-cek"><input type="checkbox" data-a="lrKira" ${L.kira ? new Raw('checked') : ''}><span><b>Tunjuk bilangan ubat</b><span class="sub">Bilangan ubat yang sudah diset ke rak itu</span></span></label></section>
+    <section class="panel lr-p"><div class="row" style="justify-content:space-between;margin-bottom:.6rem"><b>Pratonton</b><span class="sub" id="lrN">${String(R0.length)} label${R0.length >= 500 ? ' (had 500)' : ''}</span></div><div id="lrPv">${lrPratonton()}</div></section></div>`; };
 function cetakA4(html) { $('#cetak').innerHTML = html; document.body.classList.add('cetak-a4'); window.print(); setTimeout(() => document.body.classList.remove('cetak-a4'), 500); }
 
 PAPAR.dokumen = function () {
