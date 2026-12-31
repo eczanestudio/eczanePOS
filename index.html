@@ -1323,6 +1323,7 @@ dialog footer{display:flex;gap:.6rem;justify-content:flex-end;padding:.9rem 1.3r
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @page a4{size:A4;margin:12mm}body.cetak-a4 #cetak .a4{page:a4}@media print{@page{size:80mm auto;margin:0}body{background:#fff}body>*:not(#cetak){display:none!important}#cetak{display:block}}
+html.ringan *,html.ringan *::before,html.ringan *::after{animation:none!important;transition:none!important;box-shadow:none!important;backdrop-filter:none!important;text-shadow:none!important}.kaunter-nota{padding:.6rem .9rem;font-size:.72rem;color:#d4f53c}
 </style>
 </head>
 <body>
@@ -1381,6 +1382,11 @@ const KAT_IKON = ['kotak', 'perisai', 'orang', 'gear', 'tag', 'troli', 'kalendar
    Untuk tukar kepada backend, ganti objek DB sahaja. commit() mesti
    kekal atomik: semua operasi berjaya, atau tiada satu pun.
    ============================================================ */
+/* Mod Kaunter (Sunmi T2): hanya data kaunter dimuat dan disegerakkan, sejarah besar tidak dimuat ke memori */
+const KAUNTER = (() => { const q = new URLSearchParams(location.search).get('mod'); if (q === 'cek' || q === 'harga' || new URLSearchParams(location.search).get('paparan')) return false; if (q === 'kaunter') return true; try { return JSON.parse(localStorage.getItem('ecz-peranti') || '{}').kaunter === true; } catch { return false; } })();
+const KAUNTER_LANGKAU = new Set(['movements', 'audit', 'docs', 'vault', 'gambar', 'nota', 'jurnal', 'suhu', 'hadir', 'semak', 'roster', 'bacaan', 'staf', 'gaji', 'purchases', 'kiraan']), KAUNTER_HARI = 3;
+const kaunterMula = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime() - (KAUNTER_HARI - 1) * 864e5; };
+const kaunterSimpan = (t, x) => !KAUNTER || (!KAUNTER_LANGKAU.has(t) && (t !== 'sales' || (x.at || 0) >= kaunterMula()));
 const JADUAL = ['products', 'batches', 'sales', 'customers', 'users', 'shifts', 'movements', 'audit', 'held', 'settings', 'suppliers', 'purchases', 'expenses', 'docs', 'vault', 'mata', 'kiraan', 'gambar', 'nota', 'jurnal', 'suhu', 'hadir', 'semak', 'roster', 'bacaan', 'staf', 'gaji'];
 const D = Object.fromEntries(JADUAL.map(t => [t, new Map()]));
 const DB = {
@@ -1398,8 +1404,9 @@ const DB = {
   load() {
     return new Promise((ok, no) => {
       const tx = this.db.transaction(JADUAL), hasil = {};
-      JADUAL.forEach(t => tx.objectStore(t).getAll().onsuccess = e => hasil[t] = e.target.result);
-      tx.oncomplete = () => { DB.ver++; JADUAL.forEach(t => D[t] = new Map(hasil[t].map(x => [x.id, x]))); ok(); };
+      const L = KAUNTER ? JADUAL.filter(t => !KAUNTER_LANGKAU.has(t)) : JADUAL;
+      L.forEach(t => tx.objectStore(t).getAll().onsuccess = e => hasil[t] = e.target.result);
+      tx.oncomplete = () => { DB.ver++; JADUAL.forEach(t => D[t] = new Map((hasil[t] || []).filter(x => kaunterSimpan(t, x)).map(x => [x.id, x]))); ok(); };
       tx.onerror = () => no(tx.error);
     });
   },
@@ -1601,6 +1608,7 @@ function panelPeranti() { const P = PERANTI.get(), on = sentuhAktif();
   const opt = (n, v, t) => h`<label><input type="radio" name="${n}" value="${v}" ${String(P[n]) === String(v) ? new Raw('checked') : ''}>${t}</label>`;
   return h`<section class="panel pr-set" id="prPanel" style="margin:0"><div class="row" style="flex-wrap:nowrap;margin-bottom:.3rem"><span class="lam" style="display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#eeecff;color:#6c5ce7">${ikon('pos')}</span><div class="grow"><h2 style="margin:0">Peranti kaunter</h2><span class="sub">Tetapan untuk peranti ini sahaja (contoh Sunmi T2) · ${window.EczaneAndroid ? `aplikasi Android ${EczaneAndroid.versi()} · ` : ''}${innerWidth}×${innerHeight} · ${on ? 'mod sentuh aktif' : 'mod tetikus'}</span></div></div>
     <form id="fperanti" style="display:grid;gap:.75rem" onchange="this.querySelector('.pr-promo').hidden=!/promo|campur/.test(this.skrin.value)">
+      <label class="f" style="display:flex;gap:.6rem;align-items:flex-start;background:#f6f4ff;border-radius:12px;padding:.7rem .8rem"><input type="checkbox" name="kaunter" ${P.kaunter ? new Raw('checked') : ''} style="margin-top:.2rem"><span><b>⚡ Mod Kaunter (ringan, untuk Sunmi T2)</b><span class="sub" style="display:block">Hanya Point of Sale, pelanggan, syif dan staf. Jualan ${KAUNTER_HARI} hari terakhir sahaja dimuat; sejarah stok, audit, laporan, gaji dan lain-lain tidak dimuat. Aplikasi dimuat semula selepas disimpan.</span></span></label>
       <div class="f"><span>Mod kaunter sentuh</span><div class="dk-tog">${opt('sentuh', 'auto', 'Automatik')}${opt('sentuh', 'on', 'Sentiasa')}${opt('sentuh', 'off', 'Mati')}</div><span class="sub">Butang, teks dan pad nombor dibesarkan. Automatik: aktif pada skrin sentuh.</span></div>
       <div class="f"><span>Cetak resit</span><div class="dk-tog">${opt('cetak', 'pelayar', 'Dialog pelayar')}${opt('cetak', 'rawbt', 'Terus ke pencetak (RawBT)')}</div><span class="sub">Untuk Sunmi T2: pasang aplikasi <b>RawBT</b>, pilih pencetak dalaman Sunmi di RawBT, kemudian pilih "Terus ke pencetak".</span></div>
       <div class="duo"><label class="f">Lebar kertas<select name="lebar"><option value="48" ${P.lebar == 48 ? SEL : ''}>80mm (48 aksara)</option><option value="32" ${P.lebar == 32 ? SEL : ''}>58mm (32 aksara)</option></select></label><div style="display:grid;gap:.4rem">
@@ -1702,10 +1710,11 @@ const AWAN = {
   col(t) { return this.fs.collection(this.db, 'kedai', this.cfg.kedai, t); },
   dengar() {
     this.set('aktif'); let kali = null;
-    for (const t of JADUAL) this.unsub.push(this.fs.onSnapshot(this.col(t), { includeMetadataChanges: true }, sn => {
+    const fs = this.fs, sumber = t => !KAUNTER ? this.col(t) : t === 'sales' ? fs.query(this.col(t), fs.where('t', '>=', fs.Timestamp.fromMillis(kaunterMula()))) : this.col(t);
+    for (const t of JADUAL.filter(t => !KAUNTER || !KAUNTER_LANGKAU.has(t))) this.unsub.push(this.fs.onSnapshot(sumber(t), { includeMetadataChanges: !KAUNTER }, sn => {
       const ops = [];
       for (const c of sn.docChanges()) { if (c.doc.metadata.hasPendingWrites) continue;
-        if (c.type === 'removed') { if (D[t].has(c.doc.id)) ops.push([t, null, c.doc.id]); continue; }
+        if (c.type === 'removed') { if (KAUNTER && t === 'sales') continue; if (D[t].has(c.doc.id)) ops.push([t, null, c.doc.id]); continue; }
         let rec; try { rec = JSON.parse(c.doc.data().d); } catch { continue; } if (JSON.stringify(D[t].get(rec.id)) !== c.doc.data().d) ops.push([t, rec]); }
       this.tunggu = sn.metadata.hasPendingWrites ? 1 : 0; if (!sn.metadata.fromCache) this.tanda();
       if (ops.length) { DB.commit(ops, false, true).then(() => DB.siaran.onmessage?.()).catch(e => this.set('ralat', e.message)); clearTimeout(kali); kali = setTimeout(() => document.dispatchEvent(new Event('awan')), 300); }
@@ -1721,8 +1730,8 @@ const AWAN = {
       this.tunggu = 0; this.tanda(); document.dispatchEvent(new Event('awan'));
     } catch (e) { this.set('ralat', e.code === 'permission-denied' ? 'Akses ditolak oleh Security Rules Firestore.' : 'Sync gagal: ' + e.message); }
   },
-  async muatNaik() { const ops = JADUAL.flatMap(t => semua(t).map(r => [t, r])); await this.hantar(ops); return ops.length; },
-  async tarik() { const fs = this.fs, ops = [];
+  async muatNaik() { if (KAUNTER) throw Error('Mod Kaunter tidak memuat semua data. Muat naik dari peranti lain.'); const ops = JADUAL.flatMap(t => semua(t).map(r => [t, r])); await this.hantar(ops); return ops.length; },
+  async tarik() { if (KAUNTER) throw Error('Matikan Mod Kaunter dahulu untuk menarik semua data.'); const fs = this.fs, ops = [];
     for (const t of JADUAL) (await fs.getDocs(this.col(t))).forEach(d => { try { ops.push([t, JSON.parse(d.data().d)]); } catch {} });
     if (!ops.some(([t]) => t === 'users')) throw Error('Tiada data pengguna dalam awan. Muat naik data dahulu dari peranti utama.');
     await DB.commit(ops, true, true); this.tanda(); return ops.length; },
@@ -2636,6 +2645,7 @@ const kumpLaman = l => MENU.find(m => m[3].includes(l));
 const MENU_KEY = 'ecz-menu', menuBuka = () => { try { return new Set(JSON.parse(localStorage.getItem(MENU_KEY))); } catch { return new Set(['inv']); } };
 function navMenu(lencana) { const B = menuBuka(), sekarang = kumpLaman(S.laman)?.[0];
   const item = k => { const v = LAMAN[k]; return h`<button data-a="pergi" data-id="${k}" ${S.laman === k ? new Raw('aria-current="page"') : ''}>${ikon(v[3])}<span>${v[1]}</span>${lencana[k] ? h`<i>${lencana[k]}</i>` : ''}</button>`; };
+  if (KAUNTER) { const a = [...KAUNTER_LAMAN].filter(k => LAMAN[k] && boleh(LAMAN[k][2])); return h`<div class="nav-utama">${a.map(item)}</div><p class="sub kaunter-nota">⚡ Mod Kaunter · data ${KAUNTER_HARI} hari</p>`; }
   return MENU.map(([g, nama, ik, ls]) => { const a = ls.filter(k => LAMAN[k] && boleh(LAMAN[k][2])); if (!a.length) return '';
     if (!nama) return h`<div class="nav-utama">${a.map(item)}</div>`;
     const buka = B.has(g) || g === sekarang, jum = a.reduce((t, k) => t + (+lencana[k] || 0), 0);
@@ -2652,17 +2662,20 @@ const LAMAN = {
   pengguna: ['admin', 'Staff & Permissions', 'pengguna', 'perisai'], staf: ['admin', 'Profil staf', 'syarikat', 'orang'], gaji: ['admin', 'Slip gaji bulanan', 'syarikat', 'tunai'], gajiThn: ['admin', 'Laporan tahunan & EA', 'syarikat', 'laporan'], caruman: ['admin', 'KWSP & PERKESO', 'syarikat', 'perisai'], tugasan: ['admin', 'Tugasan Staf', 'lulus', 'laporan'], audit: ['admin', 'Audit Log', 'audit', 'audit'], tetapan: ['admin', 'Kedai & resit', 'tetapan', 'resit'], tPeranti: ['admin', 'Peranti & cetakan', 'tetapan', 'pos'], tMata: ['admin', 'Mata ganjaran', 'tetapan', 'tag'], tNotif: ['admin', 'Ringkasan telefon', 'tetapan', 'loceng'], tData: ['admin', 'Data, sync & backup', 'tetapan', 'kotak']
 };
 const inisial = n => n.split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
+const KAUNTER_LAMAN = new Set(['jualan', 'pelanggan', 'syif', 'lapsyif', 'pengguna', 'tPeranti']);
 function pergi(l) {
+  if (KAUNTER && !KAUNTER_LAMAN.has(l)) return toast('Mod Kaunter: fungsi ini dibuka di peranti lain, atau matikan Mod Kaunter di Peranti & cetakan.');
   if (l !== 'cekitem') { S.lok = null; S.lokBaru = null; S.kira = S.kiraLihat = S.kiraSenarai = S.lp = S.tr = null; }
   if (MOD_CEK && l !== 'cekitem') return toast('Fungsi ini ada dalam aplikasi eczanePOS penuh.');
   if (!boleh(LAMAN[l][2])) return; if (l !== 'cekitem') tutupKamera();
   S.laman = l; S.ruang = LAMAN[l][0]; S.q = ''; S.had = {}; lukis(); $('.isi')?.scrollTo(0, 0);
 }
 function lukis() {
+  if (KAUNTER) document.documentElement.classList.add('ringan');
   if (!S.user) return lukisLogin();
   if (MOD_HARGA) return lukisHarga();
   if (MOD_CEK) setTimeout(semakTugasBaru, 0);
-  const lencana = { inventori: new Set([...stokRendah().map(p => p.id), ...produkNeg().map(x => x.p.id)]).size, belian: semua('purchases').filter(menungguPO).length, luput: batchLuput(tetapan().luputHari).length, suhu: suhuPerlu().length, semak: semakBelum().length, refill: refillSenarai().filter(x => x.d <= 7 && !x.hub).length, sapa: hariJadi(7).filter(x => !x.dah).length };
+  const lencana = KAUNTER ? {} : { inventori: new Set([...stokRendah().map(p => p.id), ...produkNeg().map(x => x.p.id)]).size, belian: semua('purchases').filter(menungguPO).length, luput: batchLuput(tetapan().luputHari).length, suhu: suhuPerlu().length, semak: semakBelum().length, refill: refillSenarai().filter(x => x.d <= 7 && !x.hub).length, sapa: hariJadi(7).filter(x => !x.dah).length };
   const u = S.user, peranan = PERANAN[u.role] + (u.pharmacist ? ', ahli farmasi' : '');
   $('#root').innerHTML = h`<div class="app">
     <div class="tirai" data-a="menu" aria-hidden="true"></div><div class="sisi"><div class="jenama"><span>${LOGO}</span>eczanePOS</div>
@@ -5062,7 +5075,7 @@ const SALINAN = { db: null,
     return m; },
   async ambil(id) { const db = await this.buka(); return new Promise(ok => { const q = db.transaction('data').objectStore('data').get(id); q.onsuccess = () => ok(q.result?.isi); }); },
   async auto() { try { if (!S.user || !D.settings?.get('kedai') || tetapan().demo) return; const L = await this.senarai(); if (L.some(x => x.jenis === 'auto' && tkh(x.at) === tkh())) return; await this.simpan('auto'); } catch (e) { console.warn('Salinan automatik gagal', e); } } };
-setInterval(() => SALINAN.auto(), 15 * 6e4); setTimeout(() => SALINAN.auto(), 20000);
+if (!KAUNTER) { setInterval(() => SALINAN.auto(), 15 * 6e4); setTimeout(() => SALINAN.auto(), 20000); }
 const saizFail = n => n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
 async function panelSalinan() { const L = await SALINAN.senarai().catch(() => []), el = $('#salinanSen'); if (!el) return;
   el.innerHTML = L.length ? L.map(x => `<div class="cd-br"><div class="grow"><b>${esc(tunjukMasa(x.at))}</b><span class="sub">${x.jenis === 'auto' ? 'Automatik' : 'Manual · ' + esc(x.by)} · ${x.kira.jualan} jualan · ${x.kira.produk} produk · ${x.kira.pelanggan} pelanggan · ${saizFail(x.saiz)}</span></div><div class="cd-bt"><button class="btn kecil" data-a="salinanMuat" data-id="${x.id}">Muat turun</button><button class="btn kecil bahaya" data-a="salinanPulih" data-id="${x.id}">Pulihkan</button></div></div>`).join('') : '<p class="sub">Belum ada salinan. Salinan automatik dibuat sekali sehari semasa aplikasi dibuka.</p>'; }
@@ -5467,7 +5480,7 @@ const A = {
   pergi: id => pergi(id), ruang: id => pergi(id), keluar: () => logKeluar(),
   kat(id) { S.kat = id; document.querySelectorAll('[data-a=kat]').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === id)); document.querySelectorAll('select[data-pil=kat]').forEach(x => { const ada = [...x.options].some(o => o.value && o.value === id); x.classList.toggle('on', ada); if (!ada) x.value = ''; }); lukisGrid(); },
   tambah(id) { tambahItem(id); },
-  simpanPeranti() { const f = $('#fperanti'); PERANTI.set({ sentuh: f.sentuh.value, cetak: f.cetak.value, lebar: +f.lebar.value, autoCetak: f.autoCetak.checked, laci: f.laci.checked, skrin: f.skrin.value, promo: f.promo.value }); siarTroli(); toast('Tetapan peranti disimpan.'); lukis(); },
+  simpanPeranti() { const f = $('#fperanti'), k0 = PERANTI.get().kaunter === true, k1 = !!f.kaunter?.checked; PERANTI.set({ kaunter: k1,  sentuh: f.sentuh.value, cetak: f.cetak.value, lebar: +f.lebar.value, autoCetak: f.autoCetak.checked, laci: f.laci.checked, skrin: f.skrin.value, promo: f.promo.value }); siarTroli(); if (k0 !== k1) { toast(k1 ? 'Mod Kaunter dihidupkan. Memuat semula…' : 'Mod Kaunter dimatikan. Memuat semula semua data…'); return setTimeout(() => location.reload(), 900); } toast('Tetapan peranti disimpan.'); lukis(); },
   ujiCetak() { const P = PERANTI.get(), f = $('#fperanti'); if (f) PERANTI.set({ cetak: f.cetak.value, lebar: +f.lebar.value });
     if (!guna_rawbt()) { $('#cetak').innerHTML = h`<div class="resit rs"><div class="t"><b>${tetapan().nama}</b></div><div class="rs-tajuk">UJIAN CETAK</div><div class="t">${tunjukMasa(Date.now())}</div></div>`; return window.print(); }
     const L = lajur(PERANTI.get().lebar); hantarRawBT(EP.init + EP.tengah + EP.tebal + EP.besar + 'UJIAN' + EP.normal + EP.biasa + '\n' + asc(tetapan().nama) + '\n' + tunjukMasa(Date.now()) + '\n' + EP.kiri + L.garis() + '\n' + L.pad('Kiri', 'Kanan') + '\n' + L.pad('Jumlah', 'RM123.45') + '\n' + L.garis('=') + EP.potong); },
@@ -7570,6 +7583,7 @@ const A = {
     await SALINAN.simpan('manual'); await DB.commit([...JADUAL.flatMap(t => j.data[t].map(x => [t, x])), audit('Pulihkan salinan peranti', tunjukMasa(j.at))], true);
     S.troli = trolibaru(); simpanTroli(); S.user = null; lukis(); toast('Salinan dipulihkan.'); },
   async backup() {
+    if (KAUNTER) return toast('Mod Kaunter tidak memuat semua data. Buat backup dari peranti lain.', true);
     wajib('tetapan'); await DB.commit([['settings', { ...tetapan(), backupAkhir: Date.now() }], audit('Backup', 'Fail backup dimuat turun')]);
     muatTurun(`eczanepos-backup-${tkh()}.json`, JSON.stringify({ app: 'eczanePOS', versi: 2, at: Date.now(), data: Object.fromEntries(JADUAL.map(t => [t, semua(t)])) }), 'application/json'); lukisLaman();
   },
@@ -8635,7 +8649,7 @@ async function benih() {
     if (new URLSearchParams(location.search).get('paparan') === 'pelanggan') return mulaPaparan();
     modSentuh(); matchMedia('(pointer:coarse)').addEventListener?.('change', modSentuh);
     if (!crypto.subtle) throw Error('Buka fail ini terus dari komputer atau melalui HTTPS. PIN tidak dapat disemak pada sambungan HTTP biasa.');
-    const tunggu = new Promise(r => setTimeout(r, 2500));
+    const tunggu = new Promise(r => setTimeout(r, KAUNTER ? 600 : 2500));
     await DB.open(); await DB.load(); if (!D.users.size) await benih(); AWAN.mula();
     navigator.storage?.persist?.();
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
