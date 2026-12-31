@@ -1597,7 +1597,7 @@ function sesuaiCetak(data, P = PERANTI.get()) { let d = data.split(EP.potong).jo
 const SUNMI = () => !!window.EczaneAndroid?.adaSunmi?.();
 function hantarRawBT(data) {
   if (PERANTI.get().cetak === 'sunmi') { if (!SUNMI()) return toast('Pencetak dalaman Sunmi tidak dijumpai. Guna APK eczanePOS terkini pada peranti Sunmi, atau pilih RawBT.', true);
-    const P = PERANTI.get(), potong = data.includes(EP.potong) && P.potong !== 'X', d = sesuaiCetak(data.split(EP.potong).join('\n\n\n\n'), { ...P, potong: 'X' });
+    const P = PERANTI.get(), potong = data.includes(EP.potong) && P.potong !== 'X', d = sesuaiCetak(data.split(EP.potong).join(potong ? '\n' : '\n\n\n\n'), { ...P, potong: 'X' });
     if (!window.EczaneAndroid.cetakSunmi(btoa(d.replace(/[^\x00-\xff]/g, '?')), potong)) toast('Gagal mencetak ke pencetak Sunmi.', true); return; }
   data = sesuaiCetak(data); const b64 = btoa(data.replace(/[^\x00-\xff]/g, '?'));
   const url = /android/i.test(navigator.userAgent) ? `intent:base64,${b64}#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;` : `rawbt:base64,${b64}`;
