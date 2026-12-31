@@ -1334,6 +1334,22 @@ html.ringan *,html.ringan *::before,html.ringan *::after{animation:none!importan
 @media print{body.cetak-a4 #cetak .lr-a4{padding:0}.lr-l{border-color:#bbb}}
 .hg-lrm{padding:.8rem}.hg-lrm .kepala{margin:0 0 .6rem}.hg-lrm .kepala h1,.hg-lrm .kepala .jejak{display:none}.hg-lrm .kepala .btn{width:100%;justify-content:center}.hg-lrm .lr-w{grid-template-columns:1fr}.hg-lrm .lr-p{max-height:none}.hg-lrm .lr-p .lr-g{zoom:.5}.hg-al2.lr{background:#eef0ff;color:#1d1b4b;border-color:#d9dcff}
 .pl-alm{display:block;max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.76rem}
+.jenama b{font-weight:inherit;white-space:nowrap}.sisi-pin{margin-left:auto;display:grid;place-items:center;width:32px;height:32px;border:0;border-radius:9px;background:none;color:#a3a1c2;cursor:pointer;flex:none}.sisi-pin:hover{background:#ffffff12;color:#fff}
+@media(max-width:820px){.sisi-pin{display:none}}
+@media(min-width:821px){
+.app.sk{grid-template-columns:76px minmax(0,1fr)}
+.app.sk .sisi{width:76px;position:relative;z-index:40;overflow-x:hidden;padding-left:.6rem;padding-right:.6rem;transition:width .16s ease,box-shadow .16s ease}
+.app.sk .sisi:is(:hover,.luas){width:256px;box-shadow:14px 0 36px #0d0b2a59}
+.app.sk .sisi nav button span,.app.sk .sisi .ak-isi b,.app.sk .sisi .ak-isi .sub{white-space:nowrap}
+.app.sk .sisi:not(:hover):not(.luas) :is(.jenama b,.sisi-pin,nav button>span,.nav-panah,.nav-sub,.ak-isi,.akaun>button,.kaunter-nota small){display:none}
+.app.sk .sisi:not(:hover):not(.luas) .jenama{justify-content:center;padding:0 0 1.2rem}
+.app.sk .sisi:not(:hover):not(.luas) nav button{justify-content:center;padding:.4rem 0}
+.app.sk .sisi:not(:hover):not(.luas) nav i{position:absolute;top:3px;right:4px;margin:0;padding:0 .3rem;font-size:.6rem;line-height:1.35;background:#6c5ce7}
+.app.sk .sisi:not(:hover):not(.luas) nav button[aria-current=page]::after{position:absolute;right:3px;top:50%;margin:-3px 0 0;width:6px;height:6px}
+.app.sk .sisi:not(:hover):not(.luas) .nav-k.semasa>.nav-kt{background:#ffffff14;color:#fff}
+.app.sk .sisi:not(:hover):not(.luas) .akaun{padding:.45rem;justify-content:center}
+.app.sk .sisi:not(:hover):not(.luas) .kaunter-nota{font-size:0;align-items:center!important;padding:.5rem 0;width:100%;margin:.4rem 0}.app.sk .sisi:not(:hover):not(.luas) .kaunter-nota::before{content:"⚡";font-size:1rem}
+}
 </style>
 </head>
 <body>
@@ -2653,6 +2669,8 @@ const MENU = [['utama', '', '', ['dashboard', 'jualan']], ['tunai', 'Cash Manage
   ['lapor', 'Reports', 'laporan', ['laporan', 'rUntung', 'rProduk', 'rAbc', 'rMargin', 'rAkaun', 'rBayaran']], ['operasi', 'Operasi harian', 'suhu', ['semak', 'suhu']], ['hr', 'Pekerja', 'orang', ['staf', 'roster', 'hadir', 'tugasan', 'gaji', 'gajiThn', 'caruman']], ['admin', 'Pentadbiran', 'perisai', ['syarikat', 'pengguna', 'audit']], ['tetap', 'Settings', 'gear', ['tetapan', 'tPeranti', 'tMata', 'tNotif', 'tData']]];
 const kumpLaman = l => MENU.find(m => m[3].includes(l));
 const MENU_KEY = 'ecz-menu', menuBuka = () => { try { return new Set(JSON.parse(localStorage.getItem(MENU_KEY))); } catch { return new Set(['inv']); } };
+document.addEventListener('click', e => { const sisi = e.target.closest?.('.app.sk .sisi'); if (!sisi) { document.querySelector('.app.sk .sisi.luas')?.classList.remove('luas'); return; }
+  if (matchMedia('(hover:hover)').matches || innerWidth <= 820 || sisi.classList.contains('luas')) return; e.preventDefault(); e.stopPropagation(); sisi.classList.add('luas'); }, true);
 function navMenu(lencana) { const B = menuBuka(), sekarang = kumpLaman(S.laman)?.[0];
   const item = k => { const v = LAMAN[k]; return h`<button data-a="pergi" data-id="${k}" ${S.laman === k ? new Raw('aria-current="page"') : ''}>${ikon(v[3])}<span>${v[1]}</span>${lencana[k] ? h`<i>${lencana[k]}</i>` : ''}</button>`; };
   if (KAUNTER) { const a = [...KAUNTER_LAMAN].filter(k => LAMAN[k] && boleh(LAMAN[k][2])); return h`<div class="nav-utama">${a.map(item)}</div><button type="button" class="kaunter-nota" data-a="kaunterMati">⚡ Mod Kaunter · data ${KAUNTER_HARI} hari<small>Ketik untuk buka semua fungsi</small></button>`; }
@@ -2687,8 +2705,9 @@ function lukis() {
   if (MOD_CEK) setTimeout(semakTugasBaru, 0);
   const lencana = KAUNTER ? {} : { inventori: new Set([...stokRendah().map(p => p.id), ...produkNeg().map(x => x.p.id)]).size, belian: semua('purchases').filter(menungguPO).length, luput: batchLuput(tetapan().luputHari).length, suhu: suhuPerlu().length, semak: semakBelum().length, refill: refillSenarai().filter(x => x.d <= 7 && !x.hub).length, sapa: hariJadi(7).filter(x => !x.dah).length };
   const u = S.user, peranan = PERANAN[u.role] + (u.pharmacist ? ', ahli farmasi' : '');
-  $('#root').innerHTML = h`<div class="app">
-    <div class="tirai" data-a="menu" aria-hidden="true"></div><div class="sisi"><div class="jenama"><span>${LOGO}</span>eczanePOS</div>
+  const sk = localStorage.getItem('ecz-sisi') !== 'penuh';
+  $('#root').innerHTML = h`<div class="app ${sk ? 'sk' : ''}">
+    <div class="tirai" data-a="menu" aria-hidden="true"></div><div class="sisi"><div class="jenama"><span>${LOGO}</span><b>eczanePOS</b><button type="button" class="sisi-pin" data-a="sisiPin" title="${sk ? 'Kekalkan sidebar terbuka' : 'Kecilkan sidebar (ikon sahaja)'}" aria-label="${sk ? 'Kekalkan sidebar terbuka' : 'Kecilkan sidebar'}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/>${new Raw(sk ? '<path d="m13 10 2 2-2 2"/>' : '<path d="m15 10-2 2 2 2"/>')}</svg></button></div>
       <nav aria-label="Menu utama">${navMenu(lencana)}</nav>
       <div class="akaun"><span class="avatar">${inisial(u.name)}</span><div class="ak-isi" title="${u.name}"><b>${u.name}</b><div class="sub">${PERANAN[u.role]} · Online</div></div><button data-a="keluar" aria-label="Log keluar" title="Log keluar">${ikon('keluar')}</button></div>
     </div><div class="kolum"><header class="atas">${MOD_CEK ? h`<span class="cek-jenama"><span>${LOGO}</span><b>eczanePOS <i>Cek</i></b>${tugasSaya().length ? h`<button class="cek-tgb ${tugasSaya().some(t => t.utama === 'Segera') ? 'seg' : ''}" data-a="keTugas" aria-label="${tugasSaya().length} tugasan">${ikon('laporan')}<i>${String(tugasSaya().length)}</i></button>` : ''}</span>` : ''}<button class="ikon menu-btn" data-a="menu" aria-label="Menu">${ikon('menu')}</button>
@@ -5401,6 +5420,7 @@ const PO_AKSI = {
 const A = {
   grnPO: id => terimaPO(id),
   menu() { $('.app').classList.toggle('buka'); },
+  sisiPin() { localStorage.setItem('ecz-sisi', localStorage.getItem('ecz-sisi') === 'penuh' ? 'kecil' : 'penuh'); lukis(); },
   scTapis: id => { S.sc = id; S.had = {}; lukisLaman(); },
   keKategori: id => { pergi('produk'); S.pk = id; lukisLaman(); },
   bkTapis: id => { S.bk = id; lukisLaman(); },
