@@ -3153,6 +3153,7 @@ function bacaMyKad(teks) { const L = String(teks || '').split(/\n+/).map(x => x.
   const al = R.slice(a), ip = al.findIndex(x => /^\d{5}\b/.test(x)), bar = ip >= 0 ? al.slice(0, ip) : al.slice(0, 3);
   const JL = /\b(JALAN|JLN|LORONG|LRG|PERSIARAN|LEBUH|LEBUHRAYA|SOLOK|LENGKOK)\b/, TM = /^(TAMAN|TMN|KG|KAMPUNG|KAMPONG|BANDAR|DESA|FELDA|PANGSAPURI|APARTMENT|FLAT|SEKSYEN|PUSAT|BATU)\b/, U = [], J = [], T = [];
   for (const x of bar) { const m = x.match(JL); if (TM.test(x)) T.push(x); else if (m && !J.length) { const a1 = x.slice(0, m.index).replace(/[,\s]+$/, ''); if (a1) U.push(a1); J.push(x.slice(m.index)); } else if (!J.length && !T.length) U.push(x); else T.push(x); }
+  if (!J.length && T.length > 1) J.push(T.shift());
   o.alamat.unit = U.join(', '); o.alamat.jalan = J.join(', '); o.alamat.taman = T.join(', ');
   if (ip >= 0) { const m = al[ip].match(/^(\d{5})\s*(.*)$/); o.alamat.poskod = m[1]; o.alamat.bandar = m[2].trim();
     const ng = al.slice(ip, ip + 3).join(' ').toUpperCase(); o.alamat.negeri = NEGERI.find(n => ng.includes(n.replace(/^W\.P\.\s*/, '').toUpperCase())) || ''; }
