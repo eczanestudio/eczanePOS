@@ -3076,7 +3076,7 @@ function hgLkSegar() { const hidup = !!KAM.strim; lukis(); if (hidup && !KAM.str
 const rakMungkin = q => { const t = String(q || '').trim(); return t.length >= 2 && t.length <= 24 && !/^\d+$/.test(t) && /^[A-Za-z0-9]+(?:[-./ ][A-Za-z0-9]+)*$/.test(t); };
 async function hgRakBaru(q) { if (S.hg.tanyaRak) return null; S.hg.tanyaRak = true; const t = String(q).trim();
   try { return await sahkan(`Guna "${t}" sebagai rak baru?`, 'Kod ini belum dikenali sebagai lokasi. Selepas ini, QR yang sama dikenali terus.', 'Ya, rak baru') ? t : null; } finally { S.hg.tanyaRak = false; } }
-async function hgLkImbas(q, pr) { const L = S.hg.lk; let rak = lokasiDari(q); KAM.akhir = '';
+async function hgLkImbas(q, pr) { const L = S.hg.lk; if (S.hg.tanyaRak || L.tanya || document.querySelector('dialog[open]')) return; let rak = lokasiDari(q);
   if (!rak && !pr && rakMungkin(q)) { rak = await hgRakBaru(q); if (!rak) return; }
   if (rak && !pr) { L.rak = rak; ingatRak(rak); bip('ok'); toast(`Rak aktif: ${rak}. Scan ubat di rak ini.`); return hgLkSegar(); }
   if (!pr) { bip('tiada'); return toast(`Tiada produk atau rak untuk ${q}`, true); }
@@ -3087,9 +3087,9 @@ async function hgLkImbas(q, pr) { const L = S.hg.lk; let rak = lokasiDari(q); KA
   bip('ok'); try { navigator.vibrate?.([30, 40, 30]); } catch { } toast(`${pr.name} → ${L.rak}`); hgLkSegar(); }
 async function hgSetLok(p, rak) { rak = String(rak).trim(); S.hg.lokFor = null; const lama = (p.lokasi || '').trim();
   try { await DB.commit([['products', { ...p, lokasi: rak }], audit('Tetapkan lokasi', `${p.name}: ${lama || '(tiada)'} → ${rak} (cek harga, imbas QR)`)]); } catch (e) { return toast(e.message || 'Gagal menetapkan lokasi.', true); }
-  ingatRak(rak); bip('ok'); try { navigator.vibrate?.([30, 40, 30]); } catch { } toast(`${p.name} ditetapkan ke ${rak}`); KAM.akhir = '';
+  ingatRak(rak); bip('ok'); try { navigator.vibrate?.([30, 40, 30]); } catch { } toast(`${p.name} ditetapkan ke ${rak}`);
   const kad = $('#hgHit'); if (S.hg.scan && kad) { const t = $('#hgHint'); if (t) t.innerHTML = 'Halakan ke barcode<small>Imbas automatik · tiada butang perlu ditekan</small>'; kad.hidden = false; kad.innerHTML = h`<div class="hg-hc"><span class="hg-okb">✓ Lokasi ditetapkan</span><div class="hg-hr"><div><b>${p.name} ${p.strength || ''}</b><small>📍 ${rak}</small></div><div class="hg-hp">${rm(p.price)}</div></div><div class="hg-ha"><button data-a="hgNext">Scan seterusnya</button><button class="u" data-a="hgLihat" data-id="${p.id}">Butiran ›</button></div></div>`.toString(); } else lukis(); }
-function hgImbas(q) { const { p } = gs1(q) ? produkDariKod(q) : {}, pr = p || semua('products').find(x => x.barcode === q || x.sku === q || x.plu === q);
+function hgImbas(q) { const { p } = produkDariKod(q), pr = p || semua('products').find(x => x.barcode === q || x.sku === q || x.plu === q);
   if (S.hg?.lk) return hgLkImbas(q, pr);
   if (S.hg?.lokFor) { const rak = lokasiDari(q), lp = D.products.get(S.hg.lokFor); if (rak && lp) { hgSetLok(lp, rak); return; }
     if (!rak && !pr && lp && rakMungkin(q)) { hgRakBaru(q).then(r => r && hgSetLok(lp, r)); return; } if (!rak && !pr) { bip('tiada'); return toast('Bukan QR rak. Scan QR yang dilekat pada rak.', true); } if (pr) S.hg.lokFor = null; }
@@ -3309,10 +3309,10 @@ function lukisHarga() {
   }
   $('#root').innerHTML = h`<div class="hg">${isi}</div>`.toString();
   const i = $('#hgQ'); if (i && G.fokus) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
-  if (KAM.strim && $('#ciVid')) $('#ciVid').srcObject = KAM.strim;
+  if (KAM.strim && $('#ciVid')) { const v = $('#ciVid'); v.srcObject = KAM.strim; v.play().catch(() => {}); }
 }
 async function bukaKamera() {
-  const w = $('#ciKam'), v = $('#ciVid'), st = $('#ciKamSt'); if (!w) return;
+  const w = $('#ciKam'), v = $('#ciVid'), st = $('#ciKamSt'), w0 = w, v0 = v; if (!w) return;
   if (!navigator.mediaDevices?.getUserMedia) return toast('Kamera tidak disokong pada pelayar ini. Gunakan HTTPS atau pengimbas USB.', true);
   w.hidden = false; st.textContent = 'Membuka kamera…';
   try {
@@ -3321,8 +3321,8 @@ async function bukaKamera() {
     if ('BarcodeDetector' in window) { try { const f = await BarcodeDetector.getSupportedFormats(); KAM.pengesan = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'itf', 'qr_code', 'data_matrix'].filter(x => f.includes(x)) }); } catch { KAM.pengesan = null; } }
     if (!KAM.pengesan) { st.textContent = 'Memuatkan pengimbas…'; const Z = await muatZX(), hint = new Map(); hint.set(Z.DecodeHintType.POSSIBLE_FORMATS, [Z.BarcodeFormat.EAN_13, Z.BarcodeFormat.EAN_8, Z.BarcodeFormat.UPC_A, Z.BarcodeFormat.UPC_E, Z.BarcodeFormat.CODE_128, Z.BarcodeFormat.CODE_39, Z.BarcodeFormat.ITF, Z.BarcodeFormat.QR_CODE, Z.BarcodeFormat.DATA_MATRIX]); hint.set(Z.DecodeHintType.TRY_HARDER, true); KAM.zx = new Z.MultiFormatReader(); KAM.zx.setHints(hint); }
     st.textContent = 'Halakan kamera ke barcode'; cekLabel(); const kanvas = document.createElement('canvas'), cx = kanvas.getContext('2d', { willReadFrequently: true }); const id = ++KAM.gelung;
-    const imbas = async () => { if (id !== KAM.gelung || !KAM.strim) return; let kod = null;
-      try { if (v.readyState >= 2) {
+    const imbas = async () => { if (id !== KAM.gelung || !KAM.strim) return; let kod = null; const v = $('#ciVid') || v0, w = $('#ciKam') || w0;
+      try { if (v.isConnected && v.paused && v.srcObject) v.play().catch(() => {}); if (v.readyState >= 2 && !v.paused) {
         if (KAM.pengesan) { const r = await KAM.pengesan.detect(v); kod = r[0]?.rawValue; }
         else { const W = v.videoWidth, H = v.videoHeight, cw = Math.round(W * .8), ch = Math.round(H * .5); kanvas.width = cw; kanvas.height = ch; cx.drawImage(v, (W - cw) / 2, (H - ch) / 2, cw, ch, 0, 0, cw, ch);
           const Z = window.ZXing; try { kod = KAM.zx.decode(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(kanvas)))).getText(); } catch { } } } } catch { }
