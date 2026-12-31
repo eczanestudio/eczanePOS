@@ -23,6 +23,8 @@ import android.os.Build;
 import android.os.Environment;
 import android.provider.MediaStore;
 import android.webkit.JavascriptInterface;
+import android.print.PrintAttributes;
+import android.print.PrintManager;
 import android.webkit.ValueCallback;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -174,6 +176,14 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String versi() { return BuildConfig.VERSION_NAME; }
         /** Simpan fail teks (backup JSON, CSV) ke folder Download peranti. */
         @JavascriptInterface public boolean simpanFail(String nama, String isi, String jenis) { return tulisDownload(nama, isi, jenis); }
+        /** Cetak halaman semasa melalui perkhidmatan cetak Android (A4, atau simpan sebagai PDF). */
+        @JavascriptInterface public void cetak(String tajuk) { ui.post(() -> {
+            try {
+                PrintManager pm = (PrintManager) getSystemService(Context.PRINT_SERVICE);
+                String t = tajuk == null || tajuk.isEmpty() ? "eczanePOS" : tajuk;
+                pm.print(t, utama.createPrintDocumentAdapter(t), new PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4).build());
+            } catch (Exception e) { Toast.makeText(MainActivity.this, "Gagal membuka cetakan", Toast.LENGTH_SHORT).show(); }
+        }); }
     }
 
     private void hantarKePelanggan(String json) {

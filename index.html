@@ -1332,6 +1332,7 @@ html.ringan *,html.ringan *::before,html.ringan *::after{animation:none!importan
 @page lr4{size:A4;margin:5mm}body.cetak-a4 #cetak .a4.lr-a4q{page:lr4}
 .lr-g.lr-q4{grid-template-columns:repeat(5,40mm);column-gap:0;row-gap:1mm;width:200mm}.lr-q4 .lr-l{box-sizing:border-box;width:40mm;height:40mm;flex-direction:column;justify-content:center;gap:1mm;padding:2mm;border-radius:0}.lr-q4 .lr-q{width:28mm;height:28mm;flex:none}.lr-q4 .lr-t{text-align:center;width:100%}.lr-q4 .lr-t small{font-size:5pt;letter-spacing:.08em}.lr-q4 .lr-t b{font-size:10.5pt;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lr-q4 .lr-t span{font-size:6pt;margin:0}
 @media print{body.cetak-a4 #cetak .lr-a4{padding:0}.lr-l{border-color:#bbb}}
+.hg-lrm{padding:.8rem}.hg-lrm .kepala{margin:0 0 .6rem}.hg-lrm .kepala h1,.hg-lrm .kepala .jejak{display:none}.hg-lrm .kepala .btn{width:100%;justify-content:center}.hg-lrm .lr-w{grid-template-columns:1fr}.hg-lrm .lr-p{max-height:none}.hg-lrm .lr-p .lr-g{zoom:.5}.hg-al2.lr{background:#eef0ff;color:#1d1b4b;border-color:#d9dcff}
 </style>
 </head>
 <body>
@@ -3161,7 +3162,8 @@ function lukisHarga() {
   const kam = h`<div id="ciKam" class="ci-kam hg-kam" ${KAM.strim ? '' : new Raw('hidden')}><video id="ciVid" playsinline muted></video><div class="ci-bingkai"><i></i></div><div class="ci-kam-b"><span id="ciKamSt" class="sub">Halakan kamera ke barcode</span><button type="button" class="kam-torch" data-a="kamTorch" aria-label="Lampu">🔦</button><button type="button" class="btn kecil" data-a="ciTutupKamera">Tutup</button></div></div>`;
   const baris = x => h`<button class="hg-it" data-a="hgLihat" data-id="${x.id}"><span class="hg-d4">${String(x.barcode || x.sku || '—').slice(-4)}</span><div><b>${x.name} ${x.strength || ''}</b><small>${[x.plu || x.sku, x.lokasi].filter(Boolean).join(' · ') || x.category || ''}</small></div>${racunOf(x) ? h`<span class="hg-rc">${racunOf(x) === 'PS' ? 'PSIKO' : `POISON ${racunOf(x)}`}</span>` : ''}<span class="hg-p">${rm(x.price)}</span></button>`;
   let isi;
-  if (G.lk) isi = hgLokHtml(G);
+  if (G.lr) isi = h`<header class="hg-top hg-krh"><div class="hg-sjr"><button class="hg-kbk" data-a="hgLrX" aria-label="Kembali">‹</button><b class="hg-jn2">Label QR rak</b><span></span></div></header><main class="hg-bd hg-lrm">${new Raw(PAPAR.labelRak())}</main>`;
+  else if (G.lk) isi = hgLokHtml(G);
   else if (G.kr) isi = hgKiraHtml(G);
   else if (p) { const st = baki(p.id), rc = racunOf(p), now = Date.now(), unit = p.unit || 'unit';
     const bs = batchOf(p.id).slice().sort((a, b) => String(a.expiry || '9').localeCompare(String(b.expiry || '9')));
@@ -3287,6 +3289,7 @@ function lukisHarga() {
         <div class="hg-sg3"><div class="hg-sr3"><input id="hgQ" type="search" autocomplete="off" placeholder="🔍 Nama, bahan aktif, barcode…" value="${G.q}"></div><button data-a="hgKp" data-id="" aria-label="Papan nombor">⌨</button></div></header>
         <main class="hg-bd hg-sjb"><div class="hg-q4">${q4('hgKp', '⌨', 'Taip digit')}${q4('hgSj', '🕘', 'Sejarah')}${q4('hgSv', '☆', 'Disimpan', nR)}${q4('hgKira', '📋', 'Kira stok', lewat)}</div>
         ${(() => { const k = statLokasi(false); return k.belum.length ? h`<button class="hg-lkh" data-a="hgLk"><div><b>📍 Lokasi siap ${String(k.pct)}%</b><small>${String(k.belum.length)} ubat belum ada lokasi</small></div><span>Mula set lokasi ›</span><i style="--p:${String(k.pct)}%"></i></button>` : ''; })()}
+        ${boleh('produk') ? h`<button class="hg-al2 lr" data-a="hgLr"><span>🏷 Cetak label QR rak</span><span>Buka ›</span></button>` : ''}
         ${nR ? h`<button class="hg-al2" data-a="hgSvPerlu"><span>⚠ ${String(nR)} ubat disimpan stok rendah</span><span>Lihat ›</span></button>` : ''}
         ${sdg ? h`<button class="hg-al2 w" data-a="hgKira"><span>📋 ${String(sdg)} kiraan belum dihantar</span><span>Sambung ›</span></button>` : lewat ? h`<button class="hg-al2 w" data-a="hgKira"><span>📋 ${String(lewat)} kawasan lewat dikira</span><span>Kira ›</span></button>` : ''}
         ${CQ.length ? h`<div class="hg-lb"><span>Carian terkini</span></div><div class="hg-ch">${CQ.map(c => h`<button data-a="hgCQ" data-id="${c}">${c}</button>`)}</div>` : ''}
@@ -5715,13 +5718,15 @@ const A = {
   hgLkKosong() { S.hg.lk.pilih = []; hgLkSegar(); },
   async hgLkSetPilih() { const L = S.hg.lk; if (!L.rak) return; const ps = L.pilih.map(id => D.products.get(id)).filter(Boolean); try { const n = await hgLkSet(ps, L.rak, 'senarai'); L.pilih = []; bip('ok'); toast(`${n} ubat → ${L.rak}`); } catch (e) { toast(e.message || 'Gagal.', true); } hgLkSegar(); },
   async hgLkUndo(id) { const L = S.hg.lk, x = (L.log || []).find(y => y.id === id), p = D.products.get(id); if (!x || !p) return; await DB.commit([['products', { ...p, lokasi: x.lama || '' }], audit('Tetapkan lokasi', `${p.name}: ${x.rak} → ${x.lama || '(tiada)'} (undo, cek harga)`)]); L.log = L.log.filter(y => y.id !== id); L.n = Math.max(0, (L.n || 1) - 1); toast(`${p.name}: dibatalkan.`); hgLkSegar(); },
-  lrSet(_, el) { S.lr[el.name] = el.value; lukisLaman(); },
-  lrKira(_, el) { S.lr.kira = el.checked; lukisLaman(); },
-  lrContoh() { S.lr.teks = 'F-R-{1-3}-{1-4}'; lukisLaman(); },
-  lrAda() { S.lr.teks = [...lokasiDikenali().values()].sort(susunAsli).join('\n'); lukisLaman(); },
-  lrKosong() { S.lr.teks = ''; lukisLaman(); },
+  lrSet(_, el) { S.lr[el.name] = el.value; lrLukis(); },
+  lrKira(_, el) { S.lr.kira = el.checked; lrLukis(); },
+  lrContoh() { S.lr.teks = 'F-R-{1-3}-{1-4}'; lrLukis(); },
+  lrAda() { S.lr.teks = [...lokasiDikenali().values()].sort(susunAsli).join('\n'); lrLukis(); },
+  lrKosong() { S.lr.teks = ''; lrLukis(); },
   lrCetak() { if (!window.ZXing) return toast('Penjana QR belum dimuat.', true); const R0 = lrSenarai(S.lr.teks); if (!R0.length) return;
-    cetakA4(h`<div class="a4 lr-a4${S.lr.saiz === 'q' ? ' lr-a4q' : ''}"><div class="lr-g lr-${S.lr.saiz === 'q' ? 'q4' : S.lr.saiz}">${R0.map(r => lrLabel(r, S.lr))}</div></div>`.toString()); },
+    cetakA4(h`<div class="a4 lr-a4${S.lr.saiz === 'q' ? ' lr-a4q' : ''}"><div class="lr-g lr-${S.lr.saiz === 'q' ? 'q4' : S.lr.saiz}">${R0.map(r => lrLabel(r, S.lr))}</div></div>`.toString(), 'Label QR rak'); },
+  hgLr() { tutupKamera(); S.hg.lr = true; S.lr ||= { teks: '', fmt: 'rak', saiz: 'q', kira: false, tajuk: 'LOKASI RAK' }; lukis(); },
+  hgLrX() { S.hg.lr = false; lukis(); },
   hgKiraTab(k) { S.hg.kT = k; const hidup = !!KAM.strim; lukis(); if (hidup) setTimeout(bukaKamera, 100); },
   hgKiraBalik() { tutupKamera(); S.hg.kP = null; if (S.kira && !Object.keys(S.kira.items).length) S.kira = null; else S.kira = null; S.hg.kr.lang = 'pilih'; lukis(); },
   hgKiraRingkas() { tutupKamera(); S.hg.kP = null; S.hg.kr.lang = 'ringkas'; lukis(); },
@@ -8139,12 +8144,14 @@ function qrSvg(teks) { const Z = window.ZXing; const hint = new Map([[Z.EncodeHi
   return `<svg viewBox="-2 -2 ${n + 4} ${n + 4}" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg"><rect x="-2" y="-2" width="${n + 4}" height="${n + 4}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`; }
 function lrLabel(nama, L) { const isi = L.fmt === 'nama' ? nama : `RAK:${nama}`, n = L.kira ? semua('products').filter(p => p.active && (p.lokasi || '').trim().toLowerCase() === nama.toLowerCase()).length : 0;
   return h`<div class="lr-l"><div class="lr-q">${new Raw(qrSvg(isi))}</div><div class="lr-t"><small>${L.tajuk || 'LOKASI RAK'}</small><b>${nama}</b>${L.kira && n ? h`<span>${String(n)} ubat</span>` : ''}</div></div>`; }
+const lrLukis = () => MOD_HARGA ? lukis() : lukisLaman();
 function lrPratonton() { const L = S.lr, R0 = lrSenarai(L.teks); if (!window.ZXing) return h`<p class="sub">Memuat penjana QR…</p>`;
   return R0.length ? h`<div class="lr-g lr-${L.saiz === 'q' ? 'q4' : L.saiz}">${R0.map(r => lrLabel(r, L))}</div>` : h`<p class="sub" style="padding:2rem;text-align:center">Taip nama rak di sebelah kiri untuk melihat label.</p>`; }
 PAPAR.labelRak = function () { const L = S.lr ||= { teks: '', fmt: 'rak', saiz: 's', kira: false, tajuk: 'LOKASI RAK' };
-  if (!window.ZXing) muatZX().then(() => S.laman === 'labelRak' && lukisLaman()).catch(e => toast('Gagal memuat penjana QR: ' + e.message, true));
+  if (!window.ZXing) muatZX().then(() => (MOD_HARGA ? S.hg?.lr : S.laman === 'labelRak') && lrLukis()).catch(e => toast('Gagal memuat penjana QR: ' + e.message, true));
   const R0 = lrSenarai(L.teks), ada = [...lokasiDikenali().values()].sort(susunAsli), op = (n, v, t) => h`<label><input type="radio" name="${n}" value="${v}" data-a="lrSet" ${L[n] === v ? new Raw('checked') : ''}>${t}</label>`;
-  return h`${kepala('Label QR rak', h`<button class="btn utama" data-a="lrCetak" ${R0.length ? '' : new Raw('disabled')}>${ikon('cetak')}Cetak ${String(R0.length)} label</button>`)}
+  const bc = h`<button class="btn utama" data-a="lrCetak" ${R0.length ? '' : new Raw('disabled')}>${ikon('cetak')}Cetak ${String(R0.length)} label</button>`;
+  return h`${MOD_HARGA ? h`<div class="kepala">${bc}</div>` : kepala('Label QR rak', bc)}
     <div class="lr-w"><section class="panel lr-bor"><label class="f">Senarai rak <span class="sub">satu baris satu rak</span><textarea id="lrT" rows="9" placeholder="F-R-1-1&#10;F-R-1-2&#10;Kabinet 1">${L.teks}</textarea></label>
       <p class="sub" style="margin:0">Julat: <code>F-R-{1-5}-{1-4}</code> menjana F-R-1-1 hingga F-R-5-4 (20 label).</p>
       <div class="row"><button class="btn kecil" data-a="lrContoh">Contoh julat</button>${ada.length ? h`<button class="btn kecil" data-a="lrAda">Rak sedia ada (${String(ada.length)})</button>` : ''}<button class="btn kecil" data-a="lrKosong">Kosongkan</button></div>
@@ -8153,7 +8160,9 @@ PAPAR.labelRak = function () { const L = S.lr ||= { teks: '', fmt: 'rak', saiz: 
       <label class="f">Tajuk kecil<input id="lrTj" value="${L.tajuk}" maxlength="24"></label>
       <label class="pe-cek"><input type="checkbox" data-a="lrKira" ${L.kira ? new Raw('checked') : ''}><span><b>Tunjuk bilangan ubat</b><span class="sub">Bilangan ubat yang sudah diset ke rak itu</span></span></label></section>
     <section class="panel lr-p"><div class="row" style="justify-content:space-between;margin-bottom:.6rem"><b>Pratonton</b><span class="sub" id="lrN">${String(R0.length)} label${R0.length >= 500 ? ' (had 500)' : ''}</span></div><div id="lrPv">${lrPratonton()}</div></section></div>`; };
-function cetakA4(html) { $('#cetak').innerHTML = html; document.body.classList.add('cetak-a4'); window.print(); setTimeout(() => document.body.classList.remove('cetak-a4'), 500); }
+function cetakA4(html, tajuk) { $('#cetak').innerHTML = html; document.body.classList.add('cetak-a4');
+  if (window.EczaneAndroid) { if (!EczaneAndroid.cetak) { document.body.classList.remove('cetak-a4'); return toast('Kemas kini APK untuk mencetak dari aplikasi ini.', true); } EczaneAndroid.cetak(tajuk || 'eczanePOS'); setTimeout(() => document.body.classList.remove('cetak-a4'), 4000); return; }
+  window.print(); setTimeout(() => document.body.classList.remove('cetak-a4'), 500); }
 
 PAPAR.dokumen = function () {
   S.dk ||= 'inv'; S.dks ||= 'semua';
