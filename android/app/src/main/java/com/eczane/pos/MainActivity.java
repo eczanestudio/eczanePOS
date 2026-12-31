@@ -41,9 +41,6 @@ import android.widget.Toast;
 import android.util.Base64;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
-import com.google.mlkit.vision.common.InputImage;
-import com.google.mlkit.vision.text.TextRecognition;
-import com.google.mlkit.vision.text.latin.TextRecognizerOptions;
 import com.sunmi.peripheral.printer.InnerPrinterCallback;
 import com.sunmi.peripheral.printer.InnerPrinterManager;
 import com.sunmi.peripheral.printer.SunmiPrinterService;
@@ -193,11 +190,10 @@ public class MainActivity extends Activity {
         /** Simpan fail teks (backup JSON, CSV) ke folder Download peranti. */
         @JavascriptInterface public boolean simpanFail(String nama, String isi, String jenis) { return tulisDownload(nama, isi, jenis); }
         /** OCR dalam peranti (ML Kit). Hasil dihantar ke window.__ocr(id, teks|null). Gambar tidak disimpan. */
-        @JavascriptInterface public boolean adaOcr() { return true; }
+        @JavascriptInterface public boolean adaOcr() { return Ocr.ADA; }
         @JavascriptInterface public void ocr(String id, String b64) {
             try { byte[] d = Base64.decode(b64, Base64.DEFAULT); Bitmap bm = BitmapFactory.decodeByteArray(d, 0, d.length); if (bm == null) { balasOcr(id, null); return; }
-                TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS).process(InputImage.fromBitmap(bm, 0))
-                    .addOnSuccessListener(t -> balasOcr(id, t.getText())).addOnFailureListener(e -> balasOcr(id, null));
+                Ocr.baca(bm, t -> balasOcr(id, t));
             } catch (Throwable e) { balasOcr(id, null); } }
         /** Ada pencetak dalaman Sunmi? */
         @JavascriptInterface public boolean adaSunmi() { return sunmi != null; }
