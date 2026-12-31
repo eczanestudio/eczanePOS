@@ -940,7 +940,7 @@ body.paparan{background:#1d1b4b;color:#fff;margin:0;font-family:inherit;overflow
 .pc-l{display:flex;justify-content:space-between;font-size:1.2rem;color:#646a82}.pc-jum{font-size:1.2rem;font-weight:700;color:#646a82}.pc-jum b{display:block;font-size:4.2rem;color:#1d1b4b;line-height:1.05;font-variant-numeric:tabular-nums}
 .pc-mata{background:#f3fbd2;color:#5d7a00;border-radius:14px;padding:.8rem 1rem;font-size:1.1rem;font-weight:600}
 .pc-penuh{grid-column:1/-1;display:grid;place-items:center;text-align:center;gap:.6rem;padding:2rem}.pc-penuh .pc-nama{font-size:3rem}.pc-penuh .pc-besar{font-size:5rem;font-weight:800;color:#d4f53c}.pc-penuh .pc-sub{font-size:1.5rem}
-.masuk-awan{margin-top:1.2rem;width:100%;justify-content:center;gap:.45rem;display:inline-flex;align-items:center;background:transparent;color:#d4f53c;border:1px dashed #ffffff40;white-space:nowrap;font-size:.92rem}.masuk-awan:active{background:#ffffff12}
+.masuk-awan{margin-top:1.2rem;width:100%;justify-content:center;gap:.45rem;display:inline-flex;align-items:center;background:transparent;color:#d4f53c;border:1px dashed #ffffff40;white-space:nowrap;font-size:.92rem}.masuk-awan:active{background:#ffffff12}.lupa-pin{display:block;margin:.9rem auto 0;background:none;border:0;color:#ffffffa6;font-size:.85rem;text-decoration:underline;text-underline-offset:3px;padding:.4rem .8rem;cursor:pointer}
 body.paparan{font-size:min(1.5625vw,2.667vh)}html:has(body.paparan){font-size:min(1.5625vw,2.667vh)}.pp{width:100vw;height:100vh;overflow:hidden;position:relative}.pp-d1,.pp-d1i,.pp-d2 .tr{color:#1d1b4b}.pp-d2 .kad .tg{width:fit-content}.pp-d2 .kad{width:100%}.pp-d2i .kad{width:auto}.pp .R{font-variant-numeric:tabular-nums}.pp-d2 .kad{transition:opacity .4s}.pp-d2 .it{min-width:0}.pp-d2 .tr{min-height:0;overflow:hidden}.pp-d1 .kertas{min-height:0;overflow:hidden}
 /* 1 RESIT */
 .pp-d1{background:#f4f3fa;display:grid;grid-template-columns:1fr 22.5rem}
@@ -2785,6 +2785,28 @@ function tagLuput(s) {
   return n < 0 ? h`<span class="tag ba">Sudah luput</span>` : n <= tetapan().luputHari ? h`<span class="tag am">Luput ${n} hari</span>` : '';
 }
 
+/* Lupa PIN owner: sahkan dengan akaun awan (Firebase) yang mengawal data kedai, kemudian tetapkan PIN baharu. */
+async function lupaPin() {
+  const owners = semua('users').filter(u => u.active && u.role === 'owner');
+  if (!AWAN.cfg?.on) return modal({ tajuk: 'Lupa PIN owner', hantar: '', batal: 'Tutup', badan: h`<p>Peranti ini tidak disambung ke awan, jadi PIN tidak dapat ditetapkan semula di sini.</p><p class="sub">Gunakan peranti lain yang disambung ke awan, atau pada peranti baharu tekan <b>Ambil data dari awan</b> dahulu.</p>` });
+  if (!owners.length) return toast('Tiada akaun owner dalam peranti ini.', true);
+  await modal({ tajuk: 'Lupa PIN owner', hantar: 'Tetapkan PIN baharu',
+    badan: h`<p class="sub" style="margin:0 0 .6rem">Sahkan dengan e-mel dan kata laluan <b>akaun awan kedai</b> (Firebase, yang digunakan semasa Sync awan). PIN baharu akan di-sync ke semua peranti.</p>
+      <label class="f">E-mel akaun kedai<input name="e" type="email" autocomplete="username" required></label>
+      <label class="f">Kata laluan akaun kedai<input name="p" type="password" autocomplete="current-password" required></label>
+      ${owners.length > 1 ? h`<label class="f">Owner<select name="u">${owners.map(u => h`<option value="${u.id}">${u.name}</option>`)}</select></label>` : h`<input type="hidden" name="u" value="${owners[0].id}"><p class="sub">Owner: <b>${owners[0].name}</b></p>`}
+      <label class="f">PIN baharu, 4 digit<input name="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" required></label>
+      <label class="f">Ulang PIN baharu<input name="pin2" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" required></label>`,
+    buat: async v => {
+      if (!/^\d{4}$/.test(v.pin)) throw Error('PIN mesti 4 digit nombor.'); if (v.pin !== v.pin2) throw Error('PIN dan Ulang PIN tidak sama.');
+      if (!navigator.onLine) throw Error('Perlu internet untuk mengesahkan akaun awan.');
+      if (!AWAN.sedia) await AWAN.mula(); if (!AWAN.sedia) throw Error(AWAN.ralat || 'Firebase tidak dapat dimuatkan.');
+      try { await AWAN.au.signInWithEmailAndPassword(AWAN.auth, v.e.trim(), v.p); }
+      catch (e) { throw Error(/invalid-credential|wrong-password|user-not-found/.test(e.code) ? 'E-mel atau kata laluan akaun kedai salah.' : e.code === 'auth/too-many-requests' ? 'Terlalu banyak cubaan. Cuba lagi sebentar.' : e.message); }
+      const u = { ...D.users.get(v.u) }; await setPin(u, v.pin);
+      await DB.commit([['users', u], audit('Tetapkan semula PIN owner', `${u.name}, disahkan dengan akaun awan ${v.e.trim()}`)]); toast(`PIN ${u.name} ditukar. Log masuk dengan PIN baharu.`); return true;
+    } });
+}
 /* Peranti baharu: sambung Firestore dan muat turun data kedai terus dari skrin log masuk */
 async function ambilDariAwan() {
   const ok = await modal({ tajuk: 'Ambil data dari awan', hantar: 'Sambung & muat turun',
@@ -3425,8 +3447,8 @@ function lukisLogin() {
   let pin = '', sibuk = false;
   $('#root').innerHTML = h`<div class="masuk"><div class="masuk-isi"><div class="splash-logo kecil">${LOGO}</div><h1>eczanePOS${MOD_CEK ? h` <span style="color:#d4f53c">Cek</span>` : MOD_HARGA ? h` <span style="color:#d4f53c">Harga</span>` : ''}</h1><p class="sub">${t.nama} · Masukkan PIN 4 digit</p>
     <div class="titik-pin" aria-hidden="true">${Array.from({ length: 4 }, () => h`<i></i>`)}</div><p id="lr" role="alert" aria-live="assertive"></p>
-    <div class="numpad" role="group" aria-label="Papan nombor PIN">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => h`<button type="button" data-n="${n}">${n}</button>`)}<button type="button" data-n="c" aria-label="Kosongkan">C</button><button type="button" data-n="0">0</button><button type="button" data-n="x" aria-label="Padam satu digit">⌫</button></div>${!AWAN.cfg?.on ? h`<button type="button" class="btn masuk-awan" id="ambilAwan">${ikon('gerak')}Peranti baharu? Ambil data dari awan</button>` : ''}</div></div>`;
-  $('#ambilAwan')?.addEventListener('click', ambilDariAwan);
+    <div class="numpad" role="group" aria-label="Papan nombor PIN">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => h`<button type="button" data-n="${n}">${n}</button>`)}<button type="button" data-n="c" aria-label="Kosongkan">C</button><button type="button" data-n="0">0</button><button type="button" data-n="x" aria-label="Padam satu digit">⌫</button></div>${!AWAN.cfg?.on ? h`<button type="button" class="btn masuk-awan" id="ambilAwan">${ikon('gerak')}Peranti baharu? Ambil data dari awan</button>` : ''}<button type="button" class="lupa-pin" id="lupaPin">Lupa PIN owner?</button></div></div>`;
+  $('#ambilAwan')?.addEventListener('click', ambilDariAwan); $('#lupaPin')?.addEventListener('click', lupaPin);
   const titik = [...document.querySelectorAll('.titik-pin i')], lr = $('#lr');
   const papar = () => titik.forEach((x, i) => x.classList.toggle('pn', i < pin.length));
   const salah = m => { lr.textContent = m; const t2 = $('.titik-pin'); t2.classList.remove('goyang'); void t2.offsetWidth; t2.classList.add('goyang'); pin = ''; papar(); };
@@ -7740,8 +7762,8 @@ const A = {
     const awan = AWAN.aktif; if (awan && !navigator.onLine) return toast('Tiada internet. Data dalam awan perlu dipadam serentak, jadi sambung internet dahulu.', true);
     const ok = await modal({ tajuk: 'Padam semua data?', hantar: 'Padam dan mula semula', bahaya: true, badan: h`<p>Semua produk, stok, batch, transaksi, syif, pelanggan, pembekal, pesanan, staf dan pengguna akan dipadam${awan ? h` <b>dalam peranti ini dan dalam awan (semua peranti lain)</b>` : ''}. Tindakan ini tidak boleh diundur tanpa fail backup.</p>
       <label class="pe-cek"><input type="checkbox" name="bk" checked><span><b>Muat turun fail backup dahulu</b><span class="sub">Disyorkan. Fail boleh dipulihkan di Data & backup jika perlu.</span></span></label>
-      <label class="f">Nama farmasi<input name="kedai" required value="${tetapan().nama || ''}"></label><label class="f">Nama owner<input name="nama" required></label><label class="f">PIN owner, 4 digit<input name="pin" type="password" inputmode="numeric" maxlength="4" required></label><label class="f">Taip PADAM untuk sahkan<input name="sah" autocomplete="off" required></label><p class="sub ralat-cd" id="rsSt" hidden></p>`, async buat(f, form) {
-      if (f.sah !== 'PADAM') throw Error('Taip PADAM dengan huruf besar.'); if (!/^\d{4}$/.test(f.pin)) throw Error('PIN mesti 4 digit.');
+      <label class="f">Nama farmasi<input name="kedai" required value="${tetapan().nama || ''}"></label><label class="f">Nama owner<input name="nama" required></label><label class="f">PIN owner, 4 digit<input name="pin" type="password" inputmode="numeric" pattern="\d{4}" maxlength="4" autocomplete="new-password" required><span class="sub">Taip sendiri. Jangan biarkan pelayar mengisi kata laluan tersimpan.</span></label><label class="f">Ulang PIN owner<input name="pin2" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" required></label><label class="f">Taip PADAM untuk sahkan<input name="sah" autocomplete="off" required></label><p class="sub ralat-cd" id="rsSt" hidden></p>`, async buat(f, form) {
+      if (f.sah !== 'PADAM') throw Error('Taip PADAM dengan huruf besar.'); if (!/^\d{4}$/.test(f.pin)) throw Error('PIN mesti 4 digit nombor.'); if (f.pin !== f.pin2) throw Error('PIN dan Ulang PIN tidak sama.');
       const u = { id: uid(), name: f.nama.trim(), role: 'owner', pharmacist: false, regNo: '', active: true }; await setPin(u, f.pin, true); if (!u.name || !f.kedai.trim()) throw Error('Isi nama farmasi dan nama owner.');
       if (f.bk) muatTurun(`eczanepos-backup-sebelum-reset-${tkh()}.json`, JSON.stringify({ app: 'eczanePOS', versi: 2, at: Date.now(), data: Object.fromEntries(JADUAL.map(t => [t, semua(t)])) }), 'application/json');
       if (awan) { const st = form.querySelector('#rsSt'); st.hidden = false; st.textContent = 'Memadam data dalam awan…';
