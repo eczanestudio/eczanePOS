@@ -66,7 +66,25 @@ public class MainActivity extends Activity {
         utama.loadUrl(urlUtama());
         dm = (DisplayManager) getSystemService(Context.DISPLAY_SERVICE);
         dm.registerDisplayListener(dengar, ui);
-        tunjukPelanggan();
+        // Skrin pelanggan dimuat selepas halaman utama siap, supaya dua WebView tidak memuat serentak (Sunmi T2 perlahan)
+        ui.postDelayed(() -> { utamaSiap = true; tunjukPelanggan(); }, 15000);
+        if (!modCek()) ui.postDelayed(this::semakWebView, 8000);
+    }
+    private boolean utamaSiap = false;
+
+    /** WebView lama pada Android 7 sangat perlahan: cadang kemas kini sekali sahaja. */
+    private void semakWebView() {
+        if (pref.getBoolean("wvDitanya", false)) return;
+        int v = 0;
+        try { java.util.regex.Matcher m = java.util.regex.Pattern.compile("Chrome/(\\d+)").matcher(WebSettings.getDefaultUserAgent(this)); if (m.find()) v = Integer.parseInt(m.group(1)); } catch (Exception e) { return; }
+        if (v == 0 || v >= 100) return;
+        pref.edit().putBoolean("wvDitanya", true).apply();
+        new AlertDialog.Builder(this).setTitle("Android System WebView lama (versi " + v + ")")
+            .setMessage("eczanePOS berjalan di dalam WebView. Versi lama menyebabkan aplikasi perlahan atau tersekat. Kemas kini Android System WebView di Play Store.")
+            .setPositiveButton("Buka Play Store", (x, y) -> {
+                try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=com.google.android.webview"))); }
+                catch (ActivityNotFoundException e) { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=com.google.android.webview"))); }
+            }).setNegativeButton("Nanti", null).show();
     }
 
     private String url() { return pref.getString("url", BuildConfig.URL_LALAI); }
@@ -93,11 +111,13 @@ public class MainActivity extends Activity {
         s.setTextZoom(100);
         s.setUserAgentString(s.getUserAgentString() + " EczanePOS-Android/" + BuildConfig.VERSION_NAME + (paparan ? " Paparan" : ""));
         w.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        w.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+        if (paparan) { s.setCacheMode(WebSettings.LOAD_DEFAULT); w.setVerticalScrollBarEnabled(false); }
         w.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return bukaLuar(r.getUrl().toString()); }
             @SuppressWarnings("deprecation")
             @Override public boolean shouldOverrideUrlLoading(WebView v, String u) { return bukaLuar(u); }
-            @Override public void onPageFinished(WebView v, String u) { if (paparan && mesejAkhir != null) hantarKePelanggan(mesejAkhir); }
+            @Override public void onPageFinished(WebView v, String u) { if (paparan && mesejAkhir != null) hantarKePelanggan(mesejAkhir); if (!paparan && !utamaSiap) ui.postDelayed(() -> { if (!utamaSiap) { utamaSiap = true; tunjukPelanggan(); } }, 2500); }
         });
         w.setWebChromeClient(new WebChromeClient() {
             /** Input type=file (contoh: pulihkan backup) membuka pemilih fail Android. */
@@ -164,7 +184,7 @@ public class MainActivity extends Activity {
     }
 
     private void tunjukPelanggan() {
-        if (modCek()) return;
+        if (modCek() || !utamaSiap) return;
         Display d = cariSkrinKedua();
         if (d == null) { if (pelanggan != null) { pelanggan.dismiss(); pelanggan = null; } return; }
         if (pelanggan != null && pelanggan.getDisplay().getDisplayId() == d.getDisplayId()) return;
@@ -250,7 +270,13 @@ public class MainActivity extends Activity {
     }
 
     @Override public void onBackPressed() { if (utama.canGoBack()) utama.goBack(); }
-    @Override protected void onResume() { super.onResume(); tunjukPelanggan(); }
+    @Override protected void onResume() { super.onResume(); utama.onResume(); tunjukPelanggan(); }
+    /** Jeda WebView bila aplikasi di latar belakang supaya CPU dan memori dibebaskan. */
+    @Override protected void onPause() { utama.onPause(); super.onPause(); }
+    @Override public void onTrimMemory(int tahap) {
+        super.onTrimMemory(tahap);
+        if (tahap >= TRIM_MEMORY_RUNNING_LOW) { utama.freeMemory(); if (pelanggan != null && pelanggan.web != null) pelanggan.web.freeMemory(); }
+    }
     @Override protected void onDestroy() {
         dm.unregisterDisplayListener(dengar);
         if (pelanggan != null) pelanggan.dismiss();
