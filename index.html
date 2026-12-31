@@ -1770,6 +1770,11 @@ const AWAN = {
       this.tunggu = 0; this.tanda(); document.dispatchEvent(new Event('awan'));
     } catch (e) { this.set('ralat', e.code === 'permission-denied' ? 'Akses ditolak oleh Security Rules Firestore.' : 'Sync gagal: ' + e.message); }
   },
+  /* Padam semua dokumen jadual dalam awan (untuk Mula semula). Peranti lain menerima 'removed' dan memadam data tempatan. */
+  async kosongkan(lapor) { const fs = this.fs; let n = 0;
+    for (const t of JADUAL) { const snap = await fs.getDocs(this.col(t)), ids = []; snap.forEach(d => ids.push(d.id));
+      for (let i = 0; i < ids.length; i += 400) { const b = fs.writeBatch(this.db); ids.slice(i, i + 400).forEach(id => b.delete(fs.doc(this.col(t), id))); await b.commit(); n += Math.min(400, ids.length - i); lapor?.(t, n); } }
+    return n; },
   async muatNaik() { if (KAUNTER) throw Error('Mod Kaunter tidak memuat semua data. Muat naik dari peranti lain.'); const ops = JADUAL.flatMap(t => semua(t).map(r => [t, r])); await this.hantar(ops); return ops.length; },
   async tarik() { if (KAUNTER) throw Error('Matikan Mod Kaunter dahulu untuk menarik semua data.'); const fs = this.fs, ops = [];
     for (const t of JADUAL) (await fs.getDocs(this.col(t))).forEach(d => { try { ops.push([t, JSON.parse(d.data().d)]); } catch {} });
@@ -1947,9 +1952,9 @@ async function cariPin(pin, kecuali) {
   for (const u of semua('users')) if (u.active && u.id !== kecuali && u.hash && await cincang(pin, u.salt) === u.hash) return u;
   return null;
 }
-async function setPin(u, pin) {
+async function setPin(u, pin, semuaBaru = false) {
   if (!/^\d{4}$/.test(pin)) throw Error('PIN mesti tepat 4 digit.');
-  if (await cariPin(pin, u.id)) throw Error('PIN ini sudah digunakan oleh pengguna lain. Pilih PIN lain.');
+  if (!semuaBaru && await cariPin(pin, u.id)) throw Error('PIN ini sudah digunakan oleh pengguna lain. Pilih PIN lain.');
   u.salt = uid(); u.hash = await cincang(pin, u.salt); u.pinLen = 4;
 }
 const cubaan = {};
@@ -4278,7 +4283,7 @@ const TROLI_BASI = 3 * 3600e3;
 let TR_T = 0, TR_AKHIR = '';
 function siarTroliAwan() { if (MOD_CEK || !S.user) return; clearTimeout(TR_T); TR_T = setTimeout(() => {
   const bil = [S.troli, ...(S.bilLain || [])].filter(b => b?.items?.length).map(b => ({ no: b.no || 1, items: b.items.map(i => ({ pid: i.productId, q: qB(i) })) })), sig = JSON.stringify(bil);
-  if (sig === TR_AKHIR) return; TR_AKHIR = sig; DB.commit([['held', { id: 'troli-' + DEV_ID, jenis: 'troli', user: S.user.name, at: Date.now(), bil }]]).catch(() => { }); }, 1500); }
+  if (sig === TR_AKHIR || !S.user) return; TR_AKHIR = sig; DB.commit([['held', { id: 'troli-' + DEV_ID, jenis: 'troli', user: S.user.name, at: Date.now(), bil }]]).catch(() => { }); }, 1500); }
 function dlmTroli(pid) { let n = 0; const B = []; for (const r of D.held.values()) { if (r.jenis !== 'troli' || Date.now() - r.at > TROLI_BASI) continue; for (const b of r.bil || []) { const q = jumlah(b.items.filter(i => i.pid === pid), i => i.q); if (q) { n += q; B.push(`${r.user} · Bil ${b.no}`); } } } return { n, bil: B }; }
 /* Tab bil: beberapa bil serentak (bil lain disimpan dalam S.bilLain) */
 const BIL_MAKS = 5;
@@ -7712,10 +7717,17 @@ const A = {
   },
   async reset() {
     wajib('tetapan');
-    const ok = await modal({ tajuk: 'Padam semua data?', hantar: 'Padam dan mula semula', bahaya: true, badan: h`<p>Produk, stok, transaksi, pelanggan dan pengguna akan dipadam. Tindakan ini tidak boleh diundur tanpa fail backup.</p><label class="f">Nama farmasi<input name="kedai" required></label><label class="f">Nama owner<input name="nama" required></label><label class="f">PIN owner, 4 digit<input name="pin" type="password" inputmode="numeric" maxlength="4" required></label><label class="f">Taip PADAM untuk sahkan<input name="sah" autocomplete="off" required></label>`, async buat(f) {
-      if (f.sah !== 'PADAM') throw Error('Taip PADAM dengan huruf besar.');
-      const u = { id: uid(), name: f.nama.trim(), role: 'owner', pharmacist: false, regNo: '', active: true }; await setPin(u, f.pin);
-      await DB.commit([['users', u], ['settings', { ...KEDAI, nama: f.kedai.trim(), alamat: '', telefon: '', ssm: '', demo: false }], audit('Mula semula', 'Semua data dipadam')], true); return true;
+    if (KAUNTER) return toast('Matikan Mod Kaunter dahulu. Mod Kaunter tidak memuat semua data.', true);
+    const awan = AWAN.aktif; if (awan && !navigator.onLine) return toast('Tiada internet. Data dalam awan perlu dipadam serentak, jadi sambung internet dahulu.', true);
+    const ok = await modal({ tajuk: 'Padam semua data?', hantar: 'Padam dan mula semula', bahaya: true, badan: h`<p>Semua produk, stok, batch, transaksi, syif, pelanggan, pembekal, pesanan, staf dan pengguna akan dipadam${awan ? h` <b>dalam peranti ini dan dalam awan (semua peranti lain)</b>` : ''}. Tindakan ini tidak boleh diundur tanpa fail backup.</p>
+      <label class="pe-cek"><input type="checkbox" name="bk" checked><span><b>Muat turun fail backup dahulu</b><span class="sub">Disyorkan. Fail boleh dipulihkan di Data & backup jika perlu.</span></span></label>
+      <label class="f">Nama farmasi<input name="kedai" required value="${tetapan().nama || ''}"></label><label class="f">Nama owner<input name="nama" required></label><label class="f">PIN owner, 4 digit<input name="pin" type="password" inputmode="numeric" maxlength="4" required></label><label class="f">Taip PADAM untuk sahkan<input name="sah" autocomplete="off" required></label><p class="sub ralat-cd" id="rsSt" hidden></p>`, async buat(f, form) {
+      if (f.sah !== 'PADAM') throw Error('Taip PADAM dengan huruf besar.'); if (!/^\d{4}$/.test(f.pin)) throw Error('PIN mesti 4 digit.');
+      const u = { id: uid(), name: f.nama.trim(), role: 'owner', pharmacist: false, regNo: '', active: true }; await setPin(u, f.pin, true); if (!u.name || !f.kedai.trim()) throw Error('Isi nama farmasi dan nama owner.');
+      if (f.bk) muatTurun(`eczanepos-backup-sebelum-reset-${tkh()}.json`, JSON.stringify({ app: 'eczanePOS', versi: 2, at: Date.now(), data: Object.fromEntries(JADUAL.map(t => [t, semua(t)])) }), 'application/json');
+      if (awan) { const st = form.querySelector('#rsSt'); st.hidden = false; st.textContent = 'Memadam data dalam awan…';
+        try { await AWAN.kosongkan((t, n) => { st.textContent = `Memadam data dalam awan… ${n} rekod (${t})`; }); } catch (e) { throw Error('Gagal memadam data awan: ' + (e.code === 'permission-denied' ? 'akses ditolak oleh Security Rules.' : e.message) + ' Tiada data tempatan dipadam.'); } }
+      await DB.commit([['users', u], ['settings', { ...KEDAI, nama: f.kedai.trim(), alamat: '', telefon: '', ssm: '', demo: false, ...(tetapan().cld ? { cld: tetapan().cld } : {}) }], audit('Mula semula', `Semua data dipadam${awan ? ' (termasuk awan)' : ''}`)], true); return true;
     } });
     if (ok) { S.troli = trolibaru(); simpanTroli(); S.user = null; lukis(); }
   }
