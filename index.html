@@ -1339,16 +1339,16 @@ html.ringan *,html.ringan *::before,html.ringan *::after{animation:none!importan
 @media(min-width:821px){
 .app.sk{grid-template-columns:76px minmax(0,1fr)}
 .app.sk .sisi{width:76px;position:relative;z-index:40;overflow-x:hidden;padding-left:.6rem;padding-right:.6rem;transition:width .16s ease,box-shadow .16s ease}
-.app.sk .sisi:is(:hover,.luas){width:256px;box-shadow:14px 0 36px #0d0b2a59}
+.app.sk .sisi.luas{width:256px;box-shadow:14px 0 36px #0d0b2a59}
 .app.sk .sisi nav button span,.app.sk .sisi .ak-isi b,.app.sk .sisi .ak-isi .sub{white-space:nowrap}
-.app.sk .sisi:not(:hover):not(.luas) :is(.jenama b,.sisi-pin,nav button>span,.nav-panah,.nav-sub,.ak-isi,.akaun>button,.kaunter-nota small,.kaunter-nota>span){display:none}
-.app.sk .sisi:not(:hover):not(.luas) .jenama{justify-content:center;padding:0 0 1.2rem}
-.app.sk .sisi:not(:hover):not(.luas) nav button{justify-content:center;padding:.4rem 0}
-.app.sk .sisi:not(:hover):not(.luas) nav i{position:absolute;top:3px;right:4px;margin:0;padding:0 .3rem;font-size:.6rem;line-height:1.35;background:#6c5ce7}
-.app.sk .sisi:not(:hover):not(.luas) nav button[aria-current=page]::after{position:absolute;right:3px;top:50%;margin:-3px 0 0;width:6px;height:6px}
-.app.sk .sisi:not(:hover):not(.luas) .nav-k.semasa>.nav-kt{background:#ffffff14;color:#fff}
-.app.sk .sisi:not(:hover):not(.luas) .akaun{padding:.45rem;justify-content:center}
-.app.sk .sisi:not(:hover):not(.luas) .kaunter-nota{font-size:0;align-items:center!important;padding:.5rem 0;width:100%;margin:.4rem 0}.app.sk .sisi:not(:hover):not(.luas) .kaunter-nota::before{content:"⚡";font-size:1rem}
+.app.sk .sisi:not(.luas) :is(.jenama b,.sisi-pin,nav button>span,.nav-panah,.nav-sub,.ak-isi,.akaun>button,.kaunter-nota small,.kaunter-nota>span){display:none}
+.app.sk .sisi:not(.luas) .jenama{justify-content:center;padding:0 0 1.2rem}
+.app.sk .sisi:not(.luas) nav button{justify-content:center;padding:.4rem 0}
+.app.sk .sisi:not(.luas) nav i{position:absolute;top:3px;right:4px;margin:0;padding:0 .3rem;font-size:.6rem;line-height:1.35;background:#6c5ce7}
+.app.sk .sisi:not(.luas) nav button[aria-current=page]::after{position:absolute;right:3px;top:50%;margin:-3px 0 0;width:6px;height:6px}
+.app.sk .sisi:not(.luas) .nav-k.semasa>.nav-kt{background:#ffffff14;color:#fff}
+.app.sk .sisi:not(.luas) .akaun{padding:.45rem;justify-content:center}
+.app.sk .sisi:not(.luas) .kaunter-nota{font-size:0;align-items:center!important;padding:.5rem 0;width:100%;margin:.4rem 0}.app.sk .sisi:not(.luas) .kaunter-nota::before{content:"⚡";font-size:1rem}
 }
 .kolum{min-width:0;overflow-x:hidden}
 .pos-bar{display:flex;align-items:center;gap:.5rem;margin:0 0 .75rem;min-width:0}.pos-bar h1{font-size:1.25rem;margin:0 auto 0 0;white-space:nowrap;letter-spacing:-.02em}
@@ -2679,7 +2679,9 @@ const MENU = [['utama', '', '', ['dashboard', 'jualan']], ['tunai', 'Cash Manage
 const kumpLaman = l => MENU.find(m => m[3].includes(l));
 const MENU_KEY = 'ecz-menu', menuBuka = () => { try { return new Set(JSON.parse(localStorage.getItem(MENU_KEY))); } catch { return new Set(['inv']); } };
 document.addEventListener('click', e => { const sisi = e.target.closest?.('.app.sk .sisi'); if (!sisi) { document.querySelector('.app.sk .sisi.luas')?.classList.remove('luas'); return; }
-  if (matchMedia('(hover:hover)').matches || innerWidth <= 820 || sisi.classList.contains('luas')) return; e.preventDefault(); e.stopPropagation(); sisi.classList.add('luas'); }, true);
+  if (innerWidth <= 820 || sisi.classList.contains('luas')) return; e.preventDefault(); e.stopPropagation(); sisi.classList.add('luas'); }, true);
+/* Tetikus sahaja: hover membuka sidebar kecil. Sentuhan tidak guna :hover (melekat pada Android). */
+document.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || innerWidth <= 820) return; const sisi = document.querySelector('.app.sk .sisi'); if (!sisi) return; const dlm = sisi.contains(e.target); if (dlm !== sisi.classList.contains('luas')) sisi.classList.toggle('luas', dlm); }, { passive: true });
 function navMenu(lencana) { const B = menuBuka(), sekarang = kumpLaman(S.laman)?.[0];
   const item = k => { const v = LAMAN[k]; return h`<button data-a="pergi" data-id="${k}" ${S.laman === k ? new Raw('aria-current="page"') : ''}>${ikon(v[3])}<span>${v[1]}</span>${lencana[k] ? h`<i>${lencana[k]}</i>` : ''}</button>`; };
   if (KAUNTER) { const a = [...KAUNTER_LAMAN].filter(k => LAMAN[k] && boleh(LAMAN[k][2])); return h`<div class="nav-utama">${a.map(item)}</div><button type="button" class="kaunter-nota" data-a="kaunterMati"><span>⚡ Mod Kaunter · data ${KAUNTER_HARI} hari</span><small>Ketik untuk buka semua fungsi</small></button>`; }
