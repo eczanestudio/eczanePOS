@@ -1815,7 +1815,7 @@ const AWAN = {
   async muatNaik() { if (KAUNTER) throw Error('Mod Kaunter tidak memuat semua data. Muat naik dari peranti lain.'); const ops = JADUAL.flatMap(t => semua(t).filter(r => !demoMasih(t, r)).map(r => [t, r])); await this.hantar(ops); return ops.length; },
   async tarik() { if (KAUNTER) throw Error('Matikan Mod Kaunter dahulu untuk menarik semua data.'); const fs = this.fs, ops = [];
     for (const t of JADUAL) (await fs.getDocs(this.col(t))).forEach(d => { try { ops.push([t, JSON.parse(d.data().d)]); } catch {} });
-    if (!ops.some(([t]) => t === 'users')) throw Error('Tiada data pengguna dalam awan. Muat naik data dahulu dari peranti utama.');
+    if (!ops.some(([t]) => t === 'users')) throw Error(ops.length ? `Tiada data pengguna dalam awan (ada ${ops.length} rekod lain). Di peranti utama: buka semula app, tunggu sync hijau, kemudian Tetapan → Sync awan → Muat naik semua data.` : `Awan kosong untuk akaun ini (projek ${this.cfg?.projectId || '?'}). Di peranti utama: log masuk akaun kedai yang sama, kemudian Tetapan → Sync awan → Muat naik semua data.`);
     await DB.commit(ops, true, true); this.tanda(); return ops.length; },
   async kiraAwan() { const fs = this.fs, o = {}; for (const t of ['sales', 'products', 'users']) o[t] = (await fs.getCountFromServer(this.col(t))).data().count; return o; }
 };
