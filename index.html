@@ -2617,10 +2617,10 @@ function kiraSyif(sy) {
 }
 /* Refund dikira pada tarikh refund, bukan tarikh jualan asal */
 /* Rancang padam jualan & syif dalam julat: syif dibuka dalam julat, serta semua jualannya; jualan dalam julat walaupun syifnya di luar */
-function rancangUjian(dari, hingga) {
-  const dlm = t => { const d = tkh(t); return d >= dari && d <= hingga; };
-  const syif = semua('shifts').filter(y => dlm(y.openedAt)), sid = new Set(syif.map(y => y.id));
-  const jual = semua('sales').filter(j => dlm(j.at) || sid.has(j.shiftId)), no = new Set(jual.map(j => j.no)), jid = new Set(jual.map(j => j.id));
+function rancangUjian(dari, hingga, awalan = '') {
+  const dlm = t => { const d = tkh(t); return d >= dari && d <= hingga; }, aw = String(awalan || '').trim().toUpperCase();
+  const syif = aw ? [] : semua('shifts').filter(y => dlm(y.openedAt)), sid = new Set(syif.map(y => y.id));
+  const jual = semua('sales').filter(j => aw ? dlm(j.at) && String(j.no).toUpperCase().startsWith(aw) : dlm(j.at) || sid.has(j.shiftId)), no = new Set(jual.map(j => j.no)), jid = new Set(jual.map(j => j.id));
   const gerak = semua('movements').filter(m => no.has(m.ref) && ['Jualan', 'Refund', 'Batal jualan'].includes(m.jenis)), batch = {}; let unit = 0;
   for (const m of gerak) { const b0 = D.batches.get(m.batchId); if (!b0) continue; const b = batch[m.batchId] ??= salin(b0); b.qty -= m.qty; unit -= m.qty; }
   const mata = semua('mata').filter(m => no.has(String(m.ref || '').split(' ')[0]));
@@ -7994,13 +7994,14 @@ const A = {
     const ok = await modal({ tajuk: 'Padam jualan & syif ujian', hantar: 'Padam rekod ini', bahaya: true,
       badan: h`<p class="sub" style="margin-top:0">Produk, pelanggan, pembekal, PO dan tetapan <b>tidak disentuh</b>. Stok yang dijual dipulangkan ke batch asal dan mata pelanggan dari jualan ini dibuang.</p>
         <div class="duo"><label class="f">Dari<input type="date" name="dari" value="${hari}" required></label><label class="f">Hingga<input type="date" name="hingga" value="${hari}" required></label></div>
+        <label class="f">Hanya resit bermula dengan <span class="sub">(pilihan, contoh R)</span><input name="awalan" autocomplete="off" placeholder="Kosongkan untuk semua jualan dan syif"><span class="sub">Jika diisi, hanya jualan dengan no. resit itu dipadam. Syif dan jualan lain tidak disentuh.</span></label>
         <div id="puRing" class="nota" style="margin:.6rem 0"></div>
         <label class="f">Taip PADAM untuk sahkan<input name="sah" autocomplete="off" required></label>`,
-      sedia: d => { const kemas = () => { const x = rancangUjian($('[name=dari]', d).value, $('[name=hingga]', d).value);
+      sedia: d => { const kemas = () => { const x = rancangUjian($('[name=dari]', d).value, $('[name=hingga]', d).value, $('[name=awalan]', d).value);
           $('#puRing', d).innerHTML = h`<b>${x.jual.length} jualan</b> (${rm(jumlah(x.jual, j => j.total))}) · <b>${x.syif.length} syif</b> · ${x.unit} unit stok dipulangkan · ${x.mata.length} entri mata · ${x.vault.length} entri akaun tunai/bank${x.buka ? h`<br>Syif yang sedang dibuka juga akan dipadam.` : ''}`; };
         d.addEventListener('input', kemas); kemas(); },
       buat: async f => { if (f.sah !== 'PADAM') throw Error('Taip PADAM dengan huruf besar.');
-        const x = rancangUjian(f.dari, f.hingga); if (!x.jual.length && !x.syif.length) throw Error('Tiada jualan atau syif dalam tempoh ini.');
+        const x = rancangUjian(f.dari, f.hingga, f.awalan); if (!x.jual.length && !x.syif.length) throw Error('Tiada jualan atau syif dalam tempoh ini.');
         const ops = [...Object.values(x.batch).map(b => ['batches', b]), ...x.gerak.map(m => ['movements', null, m.id]), ...x.mata.map(m => ['mata', null, m.id]), ...x.vault.map(v => ['vault', null, v.id]),
           ...x.jual.map(j => ['sales', null, j.id]), ...x.syif.map(y => ['shifts', null, y.id])];
         const tinggal = semua('sales').length - x.jual.length; if (!tinggal) ops.push(['settings', { ...tetapan(), resit: 1, resitBln: '', resitN: 0 }]);
