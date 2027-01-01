@@ -1822,10 +1822,10 @@ function salinanPendua() { const nm = x => String(x || '').toUpperCase().replace
   for (const s of semua('sales')) for (const i of s.items || []) jual.set(i.productId, (jual.get(i.productId) || 0) + 1);
   for (const m of semua('movements')) if (!/pembukaan/i.test(m.jenis || '')) grk.set(m.productId, (grk.get(m.productId) || 0) + 1);
   const skor = p => (jual.get(p.id) || 0) * 1000 + (grk.get(p.id) || 0) * 10 + (p.lokasi ? 5 : 0) + (p.pek?.length ? 3 : 0) + ([p.ingredients].flat().filter(Boolean).length ? 1 : 0);
-  const out = { kumpulan: 0, padam: [], langkau: 0 };
+  const out = { kumpulan: 0, padam: [], langkau: 0, gabung: [] };
   for (const [, ps] of barcodePendua()) { const g = new Map(); for (const p of ps) { const k = nm(p.name) + '|' + nm(p.strength); g.set(k, [...(g.get(k) || []), p]); }
     for (const v of g.values()) { if (v.length < 2) continue; out.kumpulan++; const [utama, ...lain] = [...v].sort((a, b) => skor(b) - skor(a));
-      for (const p of lain) if (!jual.get(p.id) && !grk.get(p.id)) out.padam.push({ p, utama }); else out.langkau++; } }
+      for (const p of lain) if (!jual.get(p.id) && !grk.get(p.id)) out.padam.push({ p, utama }); else { out.langkau++; out.gabung.push({ p, utama }); } } }
   return out; }
 document.addEventListener('click', e => { const b = e.target.closest?.('[data-plg]'); if (!b) return; e.preventDefault(); e.stopPropagation(); A.sejarahPelanggan(b.dataset.plg); }, true);
 /* Pengimbas barcode menghantar Enter: dalam borang dialog, Enter pada medan barcode tidak menghantar borang, cuma pindah ke medan seterusnya */
@@ -1845,6 +1845,9 @@ function pelangganPendua() { const nm = x => String(x || '').toUpperCase().repla
   const guna = new Map(); for (const t of JADUAL) if (t !== 'customers') for (const r of semua(t)) if (r?.customerId) guna.set(r.customerId, (guna.get(r.customerId) || 0) + 1);
   const skor = c => (guna.get(c.id) || 0) * 100 + ['phone', 'ic', 'address', 'email', 'gelaran', 'note'].filter(k => c[k]).length + (c.allergies?.length ? 2 : 0) + (c.nkda ? 1 : 0);
   return g.filter(v => v.length > 1).map(v => { const [utama, ...lain] = [...v].sort((a, b) => skor(b) - skor(a) || (a.at || 0) - (b.at || 0)); return { utama, lain }; }); }
+/* Ganti id (nilai string tepat) di mana-mana kedalaman rekod, termasuk items[] jualan dan baris dokumen */
+const gantiDalam = (v, peta) => typeof v === 'string' ? (peta.has(v) ? peta.get(v) : v) : Array.isArray(v) ? v.map(x => gantiDalam(x, peta)) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, gantiDalam(x, peta)])) : v;
+const gantiRujukDalam = (peta, kecuali = []) => { const ops = [], ids = [...peta.keys()]; for (const t of JADUAL) if (!kecuali.includes(t)) for (const r of semua(t)) { if (!r) continue; const js = JSON.stringify(r); if (!ids.some(i => js.includes('"' + i + '"'))) continue; ops.push([t, gantiDalam(r, peta)]); } return ops; };
 /* Rujukan kepada pengguna dalam semua jadual (nilai medan === id) */
 const rujukUser = id => { let n = 0; for (const t of JADUAL) if (t !== 'users') for (const r of semua(t)) if (r && Object.values(r).includes(id)) n++; return n; };
 const gantiRujuk = (peta) => { const ops = []; for (const t of JADUAL) if (t !== 'users') for (const r of semua(t)) { if (!r) continue; let ub = null; for (const [k, v] of Object.entries(r)) if (typeof v === 'string' && peta.has(v)) (ub ||= { ...r })[k] = peta.get(v); if (ub) ops.push([t, ub]); } return ops; };
@@ -5970,17 +5973,20 @@ const A = {
     const ops = [['products', null, id], ...B.map(b => ['batches', null, b.id]), ...M.map(m => ['movements', null, m.id])]; ops.tanpaImbang = true;
     ops.push(audit('Padam produk', `${p.name}, barcode ${p.barcode || '—'}, stok ${st} (Cek Harga)`)); await DB.commit(ops); toast('Produk dipadam.'); S.hg.id = null; lukis(); },
   async gabungPendua() { if (!boleh('lulus')) return toast('Hanya manager atau owner boleh gabung salinan pendua.', true);
-    const X = salinanPendua(); if (!X.padam.length) return toast(X.kumpulan ? `Tiada salinan selamat untuk dipadam (${X.langkau} ada jualan atau pergerakan stok). Betulkan secara manual.` : 'Tiada salinan dengan nama dan barcode yang sama. Baki pendua ialah produk berbeza: betulkan barcode secara manual.', true);
+    const X = salinanPendua(); if (!X.padam.length && !X.gabung.length) return toast(X.kumpulan ? `Tiada salinan selamat untuk dipadam (${X.langkau} ada jualan atau pergerakan stok). Betulkan secara manual.` : 'Tiada salinan dengan nama dan barcode yang sama. Baki pendua ialah produk berbeza: betulkan barcode secara manual.', true);
     const bt = new Set(X.padam.map(x => x.p.id)), B = semua('batches').filter(b => bt.has(b.productId)), M = semua('movements').filter(m => bt.has(m.productId));
-    const ok = await modal({ tajuk: 'Gabung salinan pendua', hantar: `Padam ${X.padam.length} salinan`, batal: 'Batal', badan: h`
+    const ok = await modal({ tajuk: 'Gabung salinan pendua', hantar: 'Gabung salinan', batal: 'Batal', badan: h`
       <p>Produk dengan <b>barcode dan nama yang sama</b> dianggap salinan. Satu disimpan (yang ada jualan, pergerakan stok, lokasi atau pek), dan salinan lain dipadam bersama batch stok pembukaannya.</p>
-      <div class="hg-kira"><span>Kumpulan salinan</span><b>${String(X.kumpulan)}</b><span>Salinan akan dipadam</span><b>${String(X.padam.length)}</b><span>Batch stok pembukaan dipadam</span><b>${String(B.length)}</b><span>Dilangkau (ada jualan / pergerakan)</span><b>${String(X.langkau)}</b></div>
+      <div class="hg-kira"><span>Kumpulan salinan</span><b>${String(X.kumpulan)}</b><span>Salinan akan dipadam</span><b>${String(X.padam.length)}</b><span>Batch stok pembukaan dipadam</span><b>${String(B.length)}</b><span>Ada jualan / pergerakan</span><b>${String(X.gabung.length)}</b><span>Barcode sama, nama berbeza</span><b>${String(Math.max(0, barcodePendua().length - X.kumpulan))}</b></div>
+      ${X.gabung.length ? h`<label class="pe-cek"><input type="checkbox" name="gb" checked><span><b>Gabung juga ${String(X.gabung.length)} salinan yang ada jualan atau pergerakan</b><span class="sub">Jualan, batch, stok dan rekod lain dipindahkan ke produk utama, kemudian salinan dipadam. Buat stock take produk ini selepas itu jika baki stok nampak berganda.</span></span></label>` : ''}
       <p class="sub">Contoh: ${X.padam.slice(0, 3).map(x => x.p.name).join(', ')}${X.padam.length > 3 ? '…' : ''}</p>
       <p class="sub">Produk dengan barcode sama tetapi nama berbeza tidak disentuh. Stok produk yang disimpan tidak berubah.</p>
       <label class="pe-cek"><input type="checkbox" name="bk" checked><span><b>Muat turun backup dahulu</b><span class="sub">Disyorkan</span></span></label>`,
       async buat(v) { if (v.bk) muatTurun(`eczanepos-backup-sebelum-gabung-${tkh()}.json`, JSON.stringify({ app: 'eczanePOS', versi: 2, at: Date.now(), data: Object.fromEntries(JADUAL.map(t => [t, semua(t)])) }), 'application/json');
-        const ops = [...X.padam.map(x => ['products', null, x.p.id]), ...B.map(b => ['batches', null, b.id]), ...M.map(m => ['movements', null, m.id])]; ops.tanpaImbang = true;
-        ops.push(audit('Gabung salinan pendua', `${X.padam.length} salinan produk dipadam (${B.length} batch), ${X.langkau} dilangkau`)); await DB.commit(ops); toast(`${X.padam.length} salinan dipadam.`); return true; } });
+        const ops = [...X.padam.map(x => ['products', null, x.p.id]), ...B.map(b => ['batches', null, b.id]), ...M.map(m => ['movements', null, m.id])];
+        const G = v.gb ? X.gabung : []; if (G.length) { const peta = new Map(G.map(x => [x.p.id, x.utama.id])); ops.push(...gantiRujukDalam(peta, ['products']).filter(([t, r]) => !(t === 'batches' && bt.has(r.productId)) && !(t === 'movements' && bt.has(r.productId))), ...G.map(x => ['products', null, x.p.id])); }
+        ops.tanpaImbang = true;
+        ops.push(audit('Gabung salinan pendua', `${X.padam.length} salinan dipadam (${B.length} batch), ${G.length} salinan bersejarah digabung, ${X.gabung.length - G.length} dilangkau`)); await DB.commit(ops); toast(`${X.padam.length + G.length} salinan digabung.`); return true; } });
     if (ok) lukis(); },
   async hgHarga(id) { const p = D.products.get(id); if (!p) return; if (!boleh('produk')) return toast('Perlu kebenaran urus produk.', true);
     const u = p.unit || 'unit', kos = boleh('kos');
