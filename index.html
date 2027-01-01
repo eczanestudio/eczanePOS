@@ -1830,6 +1830,16 @@ function salinanPendua() { const nm = x => String(x || '').toUpperCase().replace
 const GELARAN = ['Encik', 'Puan', 'Cik', 'Tuan', 'Haji', 'Hajah', 'Dr.', 'Datuk', "Dato'", 'Datin', 'Mr', 'Ms'];
 const namaG = c => [c?.gelaran, c?.name].filter(Boolean).join(' ');
 const pilihGelaran = v => h`<select name="gelaran" class="gl-sel" aria-label="Gelaran"><option value="">Gelaran</option>${[...new Set([...GELARAN, v].filter(Boolean))].map(g => h`<option value="${g}" ${g === v ? SEL : ''}>${g}</option>`)}</select>`;
+/* Pelanggan pendua: nama sama DAN (MyKad / telefon / alamat sama). Rekod lain dipindahkan ke rekod utama. */
+function pelangganPendua() { const nm = x => String(x || '').toUpperCase().replace(/[^A-Z0-9@ ]/g, '').replace(/\s+/g, ' ').trim(), dg = x => String(x || '').replace(/\D/g, '');
+  const byN = new Map(); for (const c of semua('customers')) { const n = nm(c.name); if (n) byN.set(n, [...(byN.get(n) || []), c]); }
+  const g = []; for (const L of byN.values()) { if (L.length < 2) continue; const tk = c => { const ic = dg(c.ic), ph = dg(c.phone).slice(-9), al = nm(c.address); return [ic.length === 12 && 'i' + ic, ph.length >= 7 && 'p' + ph, al.length >= 8 && 'a' + al].filter(Boolean); };
+    const ind = L.map((_, i) => i), cari = i => ind[i] === i ? i : (ind[i] = cari(ind[i])), mil = new Map();
+    L.forEach((c, i) => tk(c).forEach(t => { if (mil.has(t)) ind[cari(i)] = cari(mil.get(t)); else mil.set(t, i); }));
+    const kl = new Map(); L.forEach((c, i) => { if (!tk(c).length) return; const r = cari(i); kl.set(r, [...(kl.get(r) || []), c]); }); for (const v of kl.values()) g.push(v); }
+  const guna = new Map(); for (const t of JADUAL) if (t !== 'customers') for (const r of semua(t)) if (r?.customerId) guna.set(r.customerId, (guna.get(r.customerId) || 0) + 1);
+  const skor = c => (guna.get(c.id) || 0) * 100 + ['phone', 'ic', 'address', 'email', 'gelaran', 'note'].filter(k => c[k]).length + (c.allergies?.length ? 2 : 0) + (c.nkda ? 1 : 0);
+  return g.filter(v => v.length > 1).map(v => { const [utama, ...lain] = [...v].sort((a, b) => skor(b) - skor(a) || (a.at || 0) - (b.at || 0)); return { utama, lain }; }); }
 const barcodePendua = () => { const m = new Map(); for (const p of semua('products')) { const b = String(p.barcode || '').trim(); if (b) m.set(b, [...(m.get(b) || []), p]); } return [...m].filter(([, v]) => v.length > 1).sort((a, b) => a[0].localeCompare(b[0])); };
 const tetapan = () => D.settings.get('kedai') || { ...KEDAI, demo: false };
 const chipAwan = () => { const a = AWAN; return a.status === 'aktif' ? (a.tunggu ? 'Syncing…' : navigator.onLine ? 'Synced' : 'Offline') : a.status === 'logmasuk' ? 'Sync: log masuk' : a.status === 'sambung' ? 'Sync: menyambung…' : a.status === 'ralat' ? 'Sync error' : 'Sync off'; };
@@ -3828,7 +3838,7 @@ const PAPAR = {
     const kpi = (ik, bg, wr, t, v, bw, k) => h`<button type="button" class="dk-kpi" data-a="plTapis" data-id="${k}"><span class="lam" style="background:${bg};color:${wr}">${ikon(ik)}</span><div><span class="sub">${t}</span><b>${v}</b><span class="sub">${bw}</span></div></button>`;
     const AV = ['#c8f03c', '#b9b1fb', '#8fe3d8', '#ffc78a', '#ffb3cf'], serlah = x => { const q = (S.q || '').trim(); if (!q || !x) return x || ''; const i = x.toLowerCase().indexOf(q.toLowerCase()); return i < 0 ? x : h`${x.slice(0, i)}<mark>${x.slice(i, i + q.length)}</mark>${x.slice(i + q.length)}`; };
     const lalu = t => { const d = Math.floor((now - t) / 864e5); return d <= 0 ? 'Hari ini' : d === 1 ? 'Semalam' : d < 30 ? `${d} hari lalu` : d < 365 ? `${Math.floor(d / 30)} bulan lalu` : `${Math.floor(d / 365)} tahun lalu`; };
-    return h`${kepala('Customers', h`<button class="btn" data-a="importPelanggan">Import CSV</button><button class="btn utama" data-a="borangPelanggan">${ikon('tambah')}Tambah pelanggan</button>`)}
+    return h`${kepala('Customers', h`${boleh('lulus') ? h`<button class="btn" data-a="gabungPelanggan">Gabung pendua</button>` : ''}<button class="btn" data-a="importPelanggan">Import CSV</button><button class="btn utama" data-a="borangPelanggan">${ikon('tambah')}Tambah pelanggan</button>`)}
       ${jumLewat ? h`<div class="dk-banner pl-amaran">${ikon('amaran')}<span class="grow"><b>${rm(jumLewat)} lewat bayar</b> daripada ${hutangC.filter(c => st[c.id].lewat).length} pelanggan.</span><button class="btn kecil" data-a="plTapis" data-id="hutang">Lihat</button></div>` : ''}
       <div class="kpi empat-kpi pl-kpi">${kpi('orang', '#eeecff', '#6c5ce7', 'Jumlah pelanggan', semuaC.length, baruBulan ? `+${baruBulan} bulan ini` : 'berdaftar', 'semua')}${kpi('resit', '#e3f8d2', '#3f8a17', 'Aktif bulan ini', aktifBulan, `${pctD.toFixed(0)}% bil berdaftar`, 'aktif')}
         ${kpi('tunai', '#fff0d2', '#8a4b00', 'Tertunggak', rm(jumHutang), `${hutangC.length} pelanggan`, 'hutang')}${kpi('amaran', '#fde7e4', '#b3261e', 'Ada alahan', alah.length, 'disemak semasa jualan', 'alahan')}</div>
@@ -5906,6 +5916,21 @@ const A = {
     } catch (e) { toast(e.message || 'Gagal membetulkan stok.', true); } },
   hgBatch(id) { menuBatch(id); },
   hgMyKad() { imbasMyKad(); },
+  async gabungPelanggan() { if (!boleh('lulus')) return toast('Hanya manager atau owner boleh gabung pelanggan pendua.', true);
+    const G = pelangganPendua(), n = jumlah(G, x => x.lain.length); if (!n) return toast('Tiada pelanggan pendua (nama sama dengan MyKad, telefon atau alamat sama).');
+    const ids = new Map(G.flatMap(x => x.lain.map(c => [c.id, x.utama.id]))), pindah = []; for (const t of JADUAL) if (t !== 'customers') for (const r of semua(t)) if (r?.customerId && ids.has(r.customerId)) pindah.push([t, { ...r, customerId: ids.get(r.customerId) }]);
+    const ok = await modal({ tajuk: 'Gabung pelanggan pendua', hantar: `Gabung ${n} rekod`, batal: 'Batal', badan: h`
+      <p>Rekod dianggap pendua jika <b>nama sama</b> dan <b>MyKad, telefon atau alamat sama</b>. Nama sama sahaja tidak digabung, kerana mungkin orang yang berbeza.</p>
+      <div class="hg-kira"><span>Kumpulan pendua</span><b>${String(G.length)}</b><span>Rekod akan digabung dan dipadam</span><b>${String(n)}</b><span>Jualan / mata / rekod lain dipindahkan</span><b>${String(pindah.length)}</b></div>
+      <p class="sub">Maklumat yang tiada pada rekod utama (telefon, MyKad, alamat, e-mel, gelaran, alahan, nota) disalin dari rekod pendua. Sejarah jualan dan mata ganjaran dipindahkan ke rekod utama.</p>
+      <p class="sub">Contoh: ${G.slice(0, 3).map(x => `${x.utama.name} (${x.lain.length + 1})`).join(', ')}${G.length > 3 ? '…' : ''}</p>
+      <label class="pe-cek"><input type="checkbox" name="bk" checked><span><b>Muat turun backup dahulu</b><span class="sub">Disyorkan</span></span></label>`,
+      async buat(v) { if (v.bk) muatTurun(`eczanepos-backup-sebelum-gabung-pelanggan-${tkh()}.json`, JSON.stringify({ app: 'eczanePOS', versi: 2, at: Date.now(), data: Object.fromEntries(JADUAL.map(t => [t, semua(t)])) }), 'application/json');
+        const ops = [...pindah]; for (const { utama, lain } of G) { const r = { ...utama }; for (const c of lain) { for (const k of ['phone', 'ic', 'address', 'email', 'gelaran', 'company', 'tin']) if (!r[k] && c[k]) r[k] = c[k]; if (!r.alamat && c.alamat) r.alamat = c.alamat;
+            r.allergies = [...new Set([...(r.allergies || []), ...(c.allergies || [])])]; if (r.allergies.length) r.nkda = false; else r.nkda = r.nkda || c.nkda; if (c.note && !String(r.note || '').includes(c.note)) r.note = [r.note, c.note].filter(Boolean).join(' · '); ops.push(['customers', null, c.id]); }
+          ops.push(['customers', r]); }
+        ops.tanpaImbang = true; ops.push(audit('Gabung pelanggan pendua', `${n} rekod digabung ke ${G.length} pelanggan, ${pindah.length} rekod berkaitan dipindahkan`)); await DB.commit(ops); toast(`${n} rekod pelanggan digabung.`); return true; } });
+    if (ok) lukis(); },
   async hgPadamProduk(id) { const p = D.products.get(id); if (!p) return; if (!boleh('lulus')) return toast('Hanya manager atau owner boleh padam produk.', true);
     const nj = semua('sales').filter(s => (s.items || []).some(i => i.productId === id)).length, M = semua('movements').filter(m => m.productId === id), ng = M.filter(m => !/pembukaan/i.test(m.jenis || '')).length, B = semua('batches').filter(b => b.productId === id), st = bakiBersih(id);
     if (nj || ng) { if (!await sahkan(`${p.name} tidak boleh dipadam`, `Produk ini ada ${nj} jualan dan ${ng} pergerakan stok, jadi rekodnya perlu dikekalkan. Nyahaktifkan supaya ia tidak dipaparkan di kaunter?`, 'Nyahaktifkan')) return;
