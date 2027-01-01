@@ -1757,7 +1757,7 @@ const AWAN = {
     if (!this.cfg?.on || this.sedia) return; this.set('sambung');
     try {
       const [app, au, fs] = await Promise.all(['app', 'auth', 'firestore'].map(n => import(FB_URL(n))));
-      this.fs = fs; this.au = au; const a = app.initializeApp(this.cfg.firebase, 'ecz-' + this.cfg.firebase.projectId + '-' + Date.now());
+      this.fs = fs; this.au = au; const nm = 'ecz-' + this.cfg.firebase.projectId + '-' + (this.cfg.firebase.apiKey || '').slice(-6), a = app.getApps().find(x => x.name === nm) || app.initializeApp(this.cfg.firebase, nm);
       try { this.db = fs.initializeFirestore(a, { localCache: fs.persistentLocalCache({ tabManager: fs.persistentMultipleTabManager() }) }); } catch { this.db = fs.getFirestore(a); }
       this.auth = au.getAuth(a); this.sedia = true;
       au.onAuthStateChanged(this.auth, u => { this.user = u; this.unsub.forEach(f => f()); this.unsub = []; if (u) this.dengar(); else this.set('logmasuk'); });
