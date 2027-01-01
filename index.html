@@ -3934,7 +3934,7 @@ const PAPAR = {
         <td>${p.lokasi ? h`<span class="lok">${ikon('kotak')}${p.lokasi}</span>` : h`<span class="sub">Belum ditetapkan</span>`}</td>
         <td class="r">${!p.servis && boleh('urusstok') ? h`<button class="tag eq-tag ${!n && !bakiNeg(p.id) ? 'ba' : bakiNeg(p.id) ? 'ba' : n <= p.min ? 'am' : 'ok'}" data-a="editQty" data-id="${p.id}" title="Edit kuantiti">${bakiNeg(p.id) && !n ? `${bakiNeg(p.id)} ${p.unit}` : stokTeks(p)}${ikon('pensel')}</button>` : h`<span class="tag ${p.servis ? '' : !n ? 'ba' : n <= p.min ? 'am' : 'ok'}">${stokTeks(p)}</span>`}</td>
         ${kos && h`<td class="r sub">${rm(p.cost)}</td><td class="r">${(() => { const m = mgProduk(p), mn = tetapan().marginMin ?? 20; return m ? h`<span class="tag ${m.mg < 0 ? 'ba' : m.mg < mn ? 'am' : 'ok'}" title="Margin terendah (${m.u})">${m.mg.toFixed(0)}%</span>${pekOf(p).length ? h`<span class="sub mg-u">${m.u}</span>` : ''}` : h`<span class="sub">-</span>`; })()}</td>`}
-        <td class="r"><b>${rm(p.price)}</b></td><td class="akt pr-akt">${!p.servis && boleh('urusstok') ? h`<button class="btn kecil" data-a="editQty" data-id="${p.id}">Kuantiti</button> ` : ''}<button class="btn kecil" data-a="borangProduk" data-id="${p.id}">Edit</button></td></tr>`; })}</tbody></table></div>` : h`<div class="kosong">Tiada produk ditemui.</div>`}
+        <td class="r"><b>${rm(p.price)}</b></td><td class="akt pr-akt">${!p.servis && boleh('urusstok') ? h`<button class="btn kecil" data-a="editQty" data-id="${p.id}">Kuantiti</button> ` : ''}<button class="btn kecil" data-a="borangProduk" data-id="${p.id}">Edit</button>${S.pk === BP && boleh('lulus') ? h`<button class="btn kecil" style="color:#c0392b" data-a="gabungKe" data-id="${p.id}">Gabung</button>` : ''}</td></tr>`; })}</tbody></table></div>` : h`<div class="kosong">Tiada produk ditemui.</div>`}
       ${lagiBaris(a.length)}</section>`;
   },
   belian() {
@@ -5931,6 +5931,20 @@ const A = {
   hgBatch(id) { menuBatch(id); },
   lihatJualan(id) { const s = D.sales.get(id); if (!s) return toast('Jualan tidak dijumpai.', true); paparResit(s); },
   hgMyKad() { imbasMyKad(); },
+  async gabungKe(id) { if (!boleh('lulus')) return toast('Hanya manager atau owner boleh gabung produk.', true); const p = D.products.get(id); if (!p) return;
+    const lain = semua('products').filter(x => x.id !== id && String(x.barcode || '').trim() === String(p.barcode || '').trim()); if (!lain.length) return toast('Tiada produk lain dengan barcode ini.', true);
+    const stk = x => jumlah(semua('batches').filter(b => b.productId === x.id), b => b.qty), jl = x => semua('sales').filter(s => s.items?.some(i => i.productId === x.id)).length;
+    const ok = await modal({ tajuk: 'Gabung produk pendua', hantar: 'Gabung dan padam', batal: 'Batal', bahaya: true, badan: h`
+      <p>Produk ini akan <b>dipadam</b>: <b>${p.name}</b> <span class="sub">(stok ${String(stk(p))} · ${String(jl(p))} jualan)</span></p>
+      <p>Pilih produk yang <b>dikekalkan</b>. Jualan dan rekod lain dipindahkan ke produk itu.</p>
+      ${lain.map((x, i) => h`<label class="pe-cek"><input type="radio" name="ke" value="${x.id}" ${i === 0 ? new Raw('checked') : ''}><span><b>${x.name}</b><span class="sub">${x.strength || ''} · stok ${String(stk(x))} · ${String(jl(x))} jualan · ${rm(x.price)}</span></span></label>`)}
+      <label class="pe-cek"><input type="checkbox" name="stok" ${stk(p) ? '' : 'disabled'}><span><b>Pindahkan juga stok produk ini (${String(stk(p))})</b><span class="sub">Biarkan tidak bertanda jika stok ialah salinan yang sama, supaya baki tidak berganda.</span></span></label>`,
+      async buat(v) { const ke = D.products.get(v.ke); if (!ke) throw Error('Pilih produk yang dikekalkan.');
+        const B = semua('batches').filter(b => b.productId === id), buangB = v.stok ? [] : B.filter(b => !semua('movements').some(m => m.batchId === b.id && !/pembukaan/i.test(m.jenis || '')) && !semua('sales').some(s => JSON.stringify(s.items || []).includes('"' + b.id + '"')));
+        const bid = new Set(buangB.map(b => b.id)), peta = new Map([[id, ke.id]]);
+        const ops = [...gantiRujukDalam(peta, ['products']).filter(([t, r]) => !(t === 'batches' && bid.has(r.id)) && !(t === 'movements' && bid.has(r.batchId))), ...buangB.map(b => ['batches', null, b.id]), ...semua('movements').filter(m => bid.has(m.batchId)).map(m => ['movements', null, m.id]), ['products', null, id]];
+        ops.tanpaImbang = true; ops.push(audit('Gabung produk pendua', `${p.name} → ${ke.name}${buangB.length ? `, ${buangB.length} batch salinan dibuang` : ''}`)); await DB.commit(ops); toast(`${p.name} digabung ke ${ke.name}.`); return true; } });
+    if (ok) lukis(); },
   async gabungStaf() { wajib('pengguna'); const G = stafPendua(); if (!G.length) return toast('Tiada staf dengan nama yang sama.');
     const RK = { owner: 3, manager: 2, staf: 1 }, lalai = v => (v.find(u => u.id === S.user.id) || [...v].sort((a, b) => (b.active !== false) - (a.active !== false) || (RK[b.role] || 0) - (RK[a.role] || 0) || rujukUser(b.id) - rujukUser(a.id))[0]).id;
     const ok = await modal({ tajuk: 'Gabung staf pendua', hantar: 'Gabung', batal: 'Batal', lebar: true, badan: h`
