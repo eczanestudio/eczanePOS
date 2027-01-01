@@ -1828,6 +1828,10 @@ function salinanPendua() { const nm = x => String(x || '').toUpperCase().replace
       for (const p of lain) if (!jual.get(p.id) && !grk.get(p.id)) out.padam.push({ p, utama }); else out.langkau++; } }
   return out; }
 document.addEventListener('click', e => { const b = e.target.closest?.('[data-plg]'); if (!b) return; e.preventDefault(); e.stopPropagation(); A.sejarahPelanggan(b.dataset.plg); }, true);
+/* Pengimbas barcode menghantar Enter: dalam borang dialog, Enter pada medan barcode tidak menghantar borang, cuma pindah ke medan seterusnya */
+document.addEventListener('keydown', e => { const t = e.target; if (e.key !== 'Enter' || !t?.closest?.('dialog form') || t.tagName !== 'INPUT') return;
+  if (!/barcode|^pkB\d|^bc/i.test(t.name || '') && !/barcode/i.test(t.getAttribute('aria-label') || '') && !/imbas/i.test(t.placeholder || '')) return;
+  e.preventDefault(); e.stopPropagation(); const L = [...t.form.querySelectorAll('input:not([type=hidden]):not([disabled]),select,textarea')], n = L[L.indexOf(t) + 1]; n?.focus(); }, true);
 const GELARAN = ['Encik', 'Puan', 'Cik', 'Tuan', 'Haji', 'Hajah', 'Dr.', 'Datuk', "Dato'", 'Datin', 'Mr', 'Ms'];
 const namaG = c => [c?.gelaran, c?.name].filter(Boolean).join(' ');
 const pilihGelaran = v => h`<select name="gelaran" class="gl-sel" aria-label="Gelaran"><option value="">Gelaran</option>${[...new Set([...GELARAN, v].filter(Boolean))].map(g => h`<option value="${g}" ${g === v ? SEL : ''}>${g}</option>`)}</select>`;
