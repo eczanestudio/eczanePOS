@@ -2660,6 +2660,8 @@ function rancangDemo() { const DU = DEMO_U, SP = DEMO_SP;
     expenses: pick('expenses', e => e.by === 'Kavitha' && uid0.size > 0), vault: pick('vault', v => v.by === 'Kavitha' && uid0.size > 0) };
   for (const t of JADUAL) if (!L[t] && t !== 'settings') { const d = semua(t).filter(r => r?.demo); if (d.length) L[t] = d; }
   return L; }
+const kunciNama = p => String(p?.name || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+function namaKembar(p) { const k = kunciNama(p); if (!k) return []; namaKembar.m ||= null; const v = D.products.size + ':' + Math.floor(Date.now() / 2000); if (namaKembar.v !== v) { namaKembar.v = v; namaKembar.m = new Map(); for (const x of semua('products')) { const kk = kunciNama(x); if (kk) namaKembar.m.set(kk, [...(namaKembar.m.get(kk) || []), x]); } } return (namaKembar.m.get(k) || []).filter(x => x.id !== p.id); }
 function rancangPO(ids) { const P = ids.map(id => D.purchases.get(id)).filter(Boolean), no = P.map(p => p.no), ikut = t => no.some(n => String(t || '').startsWith(n + ',') || String(t || '') === n);
   const gerak = semua('movements').filter(m => m.jenis === 'Terima stok' && ikut(m.ref)), gid = new Set(gerak.map(m => m.id)), batch = {}, buangB = []; let dijual = 0;
   for (const m of gerak) { const b0 = D.batches.get(m.batchId); if (!b0) continue; const b = batch[m.batchId] ??= salin(b0); b.qty -= m.qty; }
@@ -3984,7 +3986,7 @@ const PAPAR = {
         <td>${p.lokasi ? h`<span class="lok">${ikon('kotak')}${p.lokasi}</span>` : h`<span class="sub">Belum ditetapkan</span>`}</td>
         <td class="r">${!p.servis && boleh('urusstok') ? h`<button class="tag eq-tag ${!n && !bakiNeg(p.id) ? 'ba' : bakiNeg(p.id) ? 'ba' : n <= p.min ? 'am' : 'ok'}" data-a="editQty" data-id="${p.id}" title="Edit kuantiti">${bakiNeg(p.id) && !n ? `${bakiNeg(p.id)} ${p.unit}` : stokTeks(p)}${ikon('pensel')}</button>` : h`<span class="tag ${p.servis ? '' : !n ? 'ba' : n <= p.min ? 'am' : 'ok'}">${stokTeks(p)}</span>`}</td>
         ${kos && h`<td class="r sub">${rm(p.cost)}</td><td class="r">${(() => { const m = mgProduk(p), mn = tetapan().marginMin ?? 20; return m ? h`<span class="tag ${m.mg < 0 ? 'ba' : m.mg < mn ? 'am' : 'ok'}" title="Margin terendah (${m.u})">${m.mg.toFixed(0)}%</span>${pekOf(p).length ? h`<span class="sub mg-u">${m.u}</span>` : ''}` : h`<span class="sub">-</span>`; })()}</td>`}
-        <td class="r"><b>${rm(p.price)}</b></td><td class="akt pr-akt">${!p.servis && boleh('urusstok') ? h`<button class="btn kecil" data-a="editQty" data-id="${p.id}">Kuantiti</button> ` : ''}<button class="btn kecil" data-a="borangProduk" data-id="${p.id}">Edit</button>${S.pk === BP && boleh('lulus') ? h`<button class="btn kecil" style="color:#c0392b" data-a="gabungKe" data-id="${p.id}">Gabung</button>` : ''}</td></tr>`; })}</tbody></table></div>` : h`<div class="kosong">Tiada produk ditemui.</div>`}
+        <td class="r"><b>${rm(p.price)}</b></td><td class="akt pr-akt">${!p.servis && boleh('urusstok') ? h`<button class="btn kecil" data-a="editQty" data-id="${p.id}">Kuantiti</button> ` : ''}<button class="btn kecil" data-a="borangProduk" data-id="${p.id}">Edit</button>${(S.pk === BP || namaKembar(p).length) && boleh('lulus') ? h`<button class="btn kecil" style="color:#c0392b" data-a="gabungKe" data-id="${p.id}">Gabung</button>` : ''}</td></tr>`; })}</tbody></table></div>` : h`<div class="kosong">Tiada produk ditemui.</div>`}
       ${lagiBaris(a.length)}</section>`;
   },
   belian() {
@@ -6020,7 +6022,7 @@ const A = {
         const ops = Object.entries(L).flatMap(([t, v]) => v.map(r => [t, null, r.id])); ops.tanpaImbang = true; ops.push(audit('Buang data demo', `${n} rekod`)); await DB.commit(ops); toast(`${n} rekod demo dibuang.`); return true; } });
     if (ok) lukis(); },
   async gabungKe(id) { if (!boleh('lulus')) return toast('Hanya manager atau owner boleh gabung produk.', true); const p = D.products.get(id); if (!p) return;
-    const lain = semua('products').filter(x => x.id !== id && String(x.barcode || '').trim() === String(p.barcode || '').trim()); if (!lain.length) return toast('Tiada produk lain dengan barcode ini.', true);
+    const lain = [...new Set([...(bcSah(p.barcode) ? semua('products').filter(x => x.id !== id && String(x.barcode || '').trim() === String(p.barcode || '').trim()) : []), ...namaKembar(p)])]; if (!lain.length) return toast('Tiada produk lain dengan barcode atau nama yang sama.', true);
     const stk = x => jumlah(semua('batches').filter(b => b.productId === x.id), b => b.qty), jl = x => semua('sales').filter(s => s.items?.some(i => i.productId === x.id)).length;
     const ok = await modal({ tajuk: 'Gabung produk pendua', hantar: 'Gabung dan padam', batal: 'Batal', bahaya: true, badan: h`
       <p>Produk ini akan <b>dipadam</b>: <b>${p.name}</b> <span class="sub">(stok ${String(stk(p))} · ${String(jl(p))} jualan)</span></p>
