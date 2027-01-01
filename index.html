@@ -5973,7 +5973,7 @@ const A = {
     const ops = [['products', null, id], ...B.map(b => ['batches', null, b.id]), ...M.map(m => ['movements', null, m.id])]; ops.tanpaImbang = true;
     ops.push(audit('Padam produk', `${p.name}, barcode ${p.barcode || '—'}, stok ${st} (Cek Harga)`)); await DB.commit(ops); toast('Produk dipadam.'); S.hg.id = null; lukis(); },
   async gabungPendua() { if (!boleh('lulus')) return toast('Hanya manager atau owner boleh gabung salinan pendua.', true);
-    const X = salinanPendua(); if (!X.padam.length && !X.gabung.length) return toast(X.kumpulan ? `Tiada salinan selamat untuk dipadam (${X.langkau} ada jualan atau pergerakan stok). Betulkan secara manual.` : 'Tiada salinan dengan nama dan barcode yang sama. Baki pendua ialah produk berbeza: betulkan barcode secara manual.', true);
+    const X = salinanPendua(); if (!X.padam.length && !X.gabung.length) { S.pk = 'Barcode pendua'; S.q = ''; pergi('produk'); } if (!X.padam.length && !X.gabung.length) return toast(X.kumpulan ? `Tiada salinan selamat untuk dipadam (${X.langkau} ada jualan atau pergerakan stok). Betulkan secara manual.` : 'Tiada salinan yang boleh digabung automatik. Senarai barcode pendua dipaparkan: tekan Edit untuk betulkan barcode atau padam produk.', true);
     const bt = new Set(X.padam.map(x => x.p.id)), B = semua('batches').filter(b => bt.has(b.productId)), M = semua('movements').filter(m => bt.has(m.productId));
     const ok = await modal({ tajuk: 'Gabung salinan pendua', hantar: 'Gabung salinan', batal: 'Batal', badan: h`
       <p>Produk dengan <b>barcode dan nama yang sama</b> (abaikan ruang, tanda baca dan kekuatan) dianggap salinan. Satu disimpan (yang ada jualan, pergerakan stok, lokasi atau pek), dan salinan lain dipadam bersama batch stok pembukaannya.</p>
