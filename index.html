@@ -1823,7 +1823,7 @@ function salinanPendua() { const nm = x => String(x || '').toUpperCase().replace
   for (const m of semua('movements')) if (!/pembukaan/i.test(m.jenis || '')) grk.set(m.productId, (grk.get(m.productId) || 0) + 1);
   const skor = p => (jual.get(p.id) || 0) * 1000 + (grk.get(p.id) || 0) * 10 + (p.lokasi ? 5 : 0) + (p.pek?.length ? 3 : 0) + ([p.ingredients].flat().filter(Boolean).length ? 1 : 0);
   const out = { kumpulan: 0, padam: [], langkau: 0, gabung: [] };
-  for (const [, ps] of barcodePendua()) { const g = new Map(); for (const p of ps) { const k = nm(p.name) + '|' + nm(p.strength); g.set(k, [...(g.get(k) || []), p]); }
+  for (const [, ps] of barcodePendua()) { const g = new Map(); for (const p of ps) { const k = nm(p.name).replace(/[^A-Z0-9]/g, ''); g.set(k, [...(g.get(k) || []), p]); }
     for (const v of g.values()) { if (v.length < 2) continue; out.kumpulan++; const [utama, ...lain] = [...v].sort((a, b) => skor(b) - skor(a));
       for (const p of lain) if (!jual.get(p.id) && !grk.get(p.id)) out.padam.push({ p, utama }); else { out.langkau++; out.gabung.push({ p, utama }); } } }
   return out; }
@@ -5976,7 +5976,7 @@ const A = {
     const X = salinanPendua(); if (!X.padam.length && !X.gabung.length) return toast(X.kumpulan ? `Tiada salinan selamat untuk dipadam (${X.langkau} ada jualan atau pergerakan stok). Betulkan secara manual.` : 'Tiada salinan dengan nama dan barcode yang sama. Baki pendua ialah produk berbeza: betulkan barcode secara manual.', true);
     const bt = new Set(X.padam.map(x => x.p.id)), B = semua('batches').filter(b => bt.has(b.productId)), M = semua('movements').filter(m => bt.has(m.productId));
     const ok = await modal({ tajuk: 'Gabung salinan pendua', hantar: 'Gabung salinan', batal: 'Batal', badan: h`
-      <p>Produk dengan <b>barcode dan nama yang sama</b> dianggap salinan. Satu disimpan (yang ada jualan, pergerakan stok, lokasi atau pek), dan salinan lain dipadam bersama batch stok pembukaannya.</p>
+      <p>Produk dengan <b>barcode dan nama yang sama</b> (abaikan ruang, tanda baca dan kekuatan) dianggap salinan. Satu disimpan (yang ada jualan, pergerakan stok, lokasi atau pek), dan salinan lain dipadam bersama batch stok pembukaannya.</p>
       <div class="hg-kira"><span>Kumpulan salinan</span><b>${String(X.kumpulan)}</b><span>Salinan akan dipadam</span><b>${String(X.padam.length)}</b><span>Batch stok pembukaan dipadam</span><b>${String(B.length)}</b><span>Ada jualan / pergerakan</span><b>${String(X.gabung.length)}</b><span>Barcode sama, nama berbeza</span><b>${String(Math.max(0, barcodePendua().length - X.kumpulan))}</b></div>
       ${X.gabung.length ? h`<label class="pe-cek"><input type="checkbox" name="gb" checked><span><b>Gabung juga ${String(X.gabung.length)} salinan yang ada jualan atau pergerakan</b><span class="sub">Jualan, batch, stok dan rekod lain dipindahkan ke produk utama, kemudian salinan dipadam. Buat stock take produk ini selepas itu jika baki stok nampak berganda.</span></span></label>` : ''}
       <p class="sub">Contoh: ${X.padam.slice(0, 3).map(x => x.p.name).join(', ')}${X.padam.length > 3 ? '…' : ''}</p>
