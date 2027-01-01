@@ -2656,6 +2656,16 @@ function rancangDemo() { const DU = new Set(['Aina', 'Mei Ling', 'Farid', 'Kavit
     expenses: pick('expenses', e => e.by === 'Kavitha' && uid0.size > 0), vault: pick('vault', v => v.by === 'Kavitha' && uid0.size > 0) };
   for (const t of JADUAL) if (!L[t] && t !== 'settings') { const d = semua(t).filter(r => r?.demo); if (d.length) L[t] = d; }
   return L; }
+function rancangPO(ids) { const P = ids.map(id => D.purchases.get(id)).filter(Boolean), no = P.map(p => p.no), ikut = t => no.some(n => String(t || '').startsWith(n + ',') || String(t || '') === n);
+  const gerak = semua('movements').filter(m => m.jenis === 'Terima stok' && ikut(m.ref)), gid = new Set(gerak.map(m => m.id)), batch = {}, buangB = []; let dijual = 0;
+  for (const m of gerak) { const b0 = D.batches.get(m.batchId); if (!b0) continue; const b = batch[m.batchId] ??= salin(b0); b.qty -= m.qty; }
+  for (const po of P) for (const r of po.receipts || []) for (const l of r.lines || []) { if (!l.batchId || batch[l.batchId] || gerak.some(m => m.batchId === l.batchId)) continue; const b0 = D.batches.get(l.batchId); if (!b0) continue; const b = batch[l.batchId] = salin(b0); const q = l.qty * (po.lines[l.idx]?.f || 1); b.qty -= q; b._q = q; }
+  const guna = new Set(semua('sales').flatMap(x => x.items.flatMap(i => (i.allocs || []).map(a => a.batchId))));
+  for (const [id, b] of Object.entries(batch)) { const lain = guna.has(id) || semua('movements').some(m => m.batchId === id && !gid.has(m.id)); delete b._q; if (!lain) { buangB.push(id); delete batch[id]; } else if (b.qty < 0) { dijual -= b.qty; b.qty = 0; } }
+  const vault = semua('vault').filter(v => v.type === 'pembekal' && (ikut(v.note) || no.includes(v.ref))), laci = [];
+  for (const y of semua('shifts')) { const c = (y.cash || []).filter(c => c.sp && no.some(n => String(c.reason || '').includes(n + ','))); if (c.length) laci.push([y, c]); }
+  const unit = jumlah(gerak, m => m.qty) + jumlah(P, po => jumlah(po.receipts || [], r => jumlah((r.lines || []).filter(l => l.batchId && !gerak.some(m => m.batchId === l.batchId)), l => l.qty * (po.lines[l.idx]?.f || 1)))), bayar = jumlah(P, p => jumlah(p.payments || [], x => x.amount));
+  return { P, gerak, batch, buangB, dijual, vault, laci, unit, bayar }; }
 function rancangUjian(dari, hingga, awalan = '') {
   const dlm = t => { const d = tkh(t); return d >= dari && d <= hingga; }, aw = String(awalan || '').trim().toUpperCase();
   const syif = aw ? [] : semua('shifts').filter(y => dlm(y.openedAt)), sid = new Set(syif.map(y => y.id));
@@ -3981,7 +3991,7 @@ const PAPAR = {
     const bulan = tkh().slice(0, 7), nb = jumlah(hidup.filter(p => tkh(p.at).startsWith(bulan)), nilaiPO);
     const kpi = (ik, bg, wr, t, v, bw, id) => h`<button class="kpibtn" data-a="poTapis" data-id="${id}"><span class="lam" style="background:${bg};color:${wr}">${ikon(ik)}</span><div><span class="sub">${t}</span><b>${v}</b><span class="sub">${bw}</span></div></button>`;
     const terima = po => { const p = jumlah(po.lines, l => l.qty), r = jumlah(po.receipts.flatMap(x => x.lines || []), l => l.qty || 0); return p ? Math.min(100, r / p * 100) : 0; };
-    return h`${kepala('Purchase Orders / GRN', h`<button class="btn" data-a="pergi" data-id="pembekal">Suppliers</button><button class="btn" data-a="cadanganPO">${ikon('laporan')}Cadangan pesanan</button><button class="btn utama" data-a="poBaru">Pesanan baharu</button>`)}
+    return h`${kepala('Purchase Orders / GRN', h`<button class="btn" data-a="pergi" data-id="pembekal">Suppliers</button><button class="btn" style="color:#c0392b" data-a="padamPO">🧹 Padam PO</button><button class="btn" data-a="cadanganPO">${ikon('laporan')}Cadangan pesanan</button><button class="btn utama" data-a="poBaru">Pesanan baharu</button>`)}
       <div class="kpi empat-kpi">${kpi('po', '#eeecff', '#6c5ce7', 'Draf', hidup.filter(p => !p.sentAt).length, 'belum dihantar', 'draf')}${kpi('lori', '#dcf6f3', '#137a70', 'Menunggu barang', hidup.filter(menungguPO).length, 'perlu GRN', 'tunggu')}
         ${kpi('tunai', '#fff1dc', '#d9822b', 'Belum dibayar', rm(jumlah(hidup, hutangPO)), `${hidup.filter(p => hutangPO(p) > 0).length} pesanan`, 'hutang')}${kpi('laporan', '#e3f8d2', '#3f8a17', 'Pesanan bulan ini', rm(nb), 'nilai pesanan', 'semua')}</div>
       ${senaraiBeli().length ? h`<section class="panel"><div class="row"><div class="grow"><h2>Senarai beli dari Cek <span class="tag">${String(senaraiBeli().length)}</span></h2><p class="sub">Item yang ditanda staf semasa di rak. Buat draf PO untuk pembekal dengan item terbanyak; baki kekal dalam senarai.</p></div><button class="btn utama" data-a="beliPO">Buat draf PO</button></div>
@@ -5982,6 +5992,19 @@ const A = {
   hgBatch(id) { menuBatch(id); },
   lihatJualan(id) { const s = D.sales.get(id); if (!s) return toast('Jualan tidak dijumpai.', true); paparResit(s); },
   hgMyKad() { imbasMyKad(); },
+  async padamPO() { if (!boleh('lulus')) return toast('Hanya manager atau owner boleh padam PO.', true); const L = semua('purchases').sort((a, b) => b.at - a.at); if (!L.length) return toast('Tiada PO.');
+    const st = po => po.cancelledAt ? 'Dibatalkan' : po.receipts.length ? 'Ada penerimaan' : 'Belum diterima';
+    const ok = await modal({ tajuk: 'Padam PO', hantar: 'Padam PO dipilih', batal: 'Batal', bahaya: true, lebar: true, badan: h`
+      <p>Pilih PO untuk dipadam <b>dalam peranti ini dan dalam awan</b>. PO yang dibatalkan dan tiada penerimaan sudah ditanda. Untuk PO yang sudah diterima, <b>stok yang diterima melalui PO itu dan rekod bayarannya turut dibuang</b>.</p>
+      <div style="display:grid;gap:.35rem;max-height:20rem;overflow:auto">${L.map(po => h`<label class="pe-cek"><input type="checkbox" name="po_${po.id}" ${po.cancelledAt && !po.receipts.length && !(po.payments || []).length ? new Raw('checked') : ''}><span><b>${po.no}</b> · ${namaP(po)} · ${tunjukTkh(tkh(po.at))} · ${rm(nilaiPO(po))} <span class="tag ${po.receipts.length ? 'ba' : ''}">${st(po)}</span>${(po.payments || []).length ? h` <span class="tag ba">Dibayar ${rm(jumlah(po.payments, x => x.amount))}</span>` : ''}</span></label>`)}</div>
+      <label class="pe-cek"><input type="checkbox" name="bk" checked><span><b>Muat turun backup dahulu</b></span></label>`,
+      buat(v) { const ids = L.filter(po => v['po_' + po.id]).map(po => po.id); if (!ids.length) throw Error('Pilih sekurang-kurangnya satu PO.'); return { ids, bk: v.bk }; } });
+    if (!ok) return; const X = rancangPO(ok.ids), berat = X.unit || X.gerak.length || X.vault.length || X.laci.length;
+    if (berat && !await sahkan(`Padam ${X.P.length} PO?`, `Kesan: ${X.unit} unit stok dibuang (${X.buangB.length} batch)${X.dijual ? `, ${X.dijual} unit sudah dijual dan batch itu akan jadi 0` : ''}; ${X.vault.length + X.laci.reduce((a, [, c]) => a + c.length, 0)} rekod bayaran (${rm(X.bayar)}) dibuang. Tindakan ini tidak boleh diundur.`, "Padam", true)) return;
+    if (ok.bk) muatTurun(`eczanepos-backup-sebelum-padam-po-${tkh()}.json`, JSON.stringify({ app: 'eczanePOS', versi: 2, at: Date.now(), data: Object.fromEntries(JADUAL.map(t => [t, semua(t)])) }), 'application/json');
+    const ops = [...X.P.map(p => ['purchases', null, p.id]), ...X.gerak.map(m => ['movements', null, m.id]), ...X.buangB.map(id => ['batches', null, id]), ...Object.values(X.batch).map(b => ['batches', b]), ...X.vault.map(v => ['vault', null, v.id]),
+      ...X.laci.map(([y, c]) => ['shifts', { ...y, cash: y.cash.filter(x => !c.includes(x)) }])]; ops.tanpaImbang = true;
+    ops.push(audit('Padam PO', `${X.P.map(p => p.no).join(', ')} · ${X.unit} unit · ${rm(X.bayar)}`)); await DB.commit(ops); toast(`${X.P.length} PO dipadam.`); lukis(); },
   async buangDemo() { if (!boleh('lulus')) return toast('Hanya manager atau owner.', true); const L = rancangDemo(), n = Object.values(L).reduce((a, v) => a + v.length, 0); if (!n) return toast('Tiada data demo dijumpai.');
     const NM = { users: 'staf', products: 'produk', customers: 'pelanggan', sales: 'jualan', suppliers: 'pembekal', batches: 'batch', movements: 'pergerakan stok', shifts: 'syif', purchases: 'PO', mata: 'mata', expenses: 'perbelanjaan', vault: 'akaun tunai' };
     const ok = await modal({ tajuk: 'Buang data demo', hantar: `Buang ${n} rekod`, batal: 'Batal', bahaya: true, badan: h`
