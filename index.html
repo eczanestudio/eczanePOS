@@ -2265,6 +2265,9 @@ function rcBekalan(o = {}) { const [dari, hingga] = rcJulat(o.tempoh), q = (o.q 
   return out.sort((a, b) => b.s.at - a.s.at); }
 const MEMO_RC0 = 'Bil anda mengandungi racun berjadual di bawah Akta Racun 1952. Farmasi dikehendaki merekod butiran pembeli setiap kali ubat ini dibekalkan.';
 const racunDariKat = k => { const m = String(k || '').toUpperCase().match(/\b(?:POISON|RACUN)\s*(?:GROUP|KUMPULAN)?\s*([ABCDE])\b/); return m ? m[1] : /PSIKOTROPIK|PSYCHOTROPIC/.test(String(k || '').toUpperCase()) ? 'PS' : ''; };
+document.addEventListener('change', e => { const t = e.target; if (t.name !== 'category' || !t.form) return; const sel = t.form.querySelector('select[name=racun]'); if (!sel) return;
+  const k = racunDariKat(t.value); if (k && (!sel.value || sel.dataset.auto)) { sel.value = k; sel.dataset.auto = '1'; toast(`Kelas racun ditetapkan: ${RACUN[k]}. Boleh ditukar jika perlu.`); } else if (!k && sel.dataset.auto) { sel.value = ''; delete sel.dataset.auto; } }, true);
+document.addEventListener('change', e => { if (e.target.name === 'racun') delete e.target.dataset.auto; }, true);
 async function rekodRacun() { const L = S.troli.items.map(i => D.products.get(i.productId)).filter(racunOf); if (!L.length) return true;
   const rx = L.some(p => RC_RX.includes(p.racun)), c = D.customers.get(S.troli.customerId), R0 = S.troli.racun || {};
   S.troli.memoRc = { rx, teks: (tetapan().memoRacun ?? MEMO_RC0).trim() }; try { siarTroli(); } catch { }
