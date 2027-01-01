@@ -369,7 +369,7 @@ dialog:has(.bt-amaran) footer .btn.bahaya{background:var(--bahaya);color:#fff;bo
 .pp-atas .btn{display:flex;align-items:center;justify-content:center;gap:.4rem}.pp-atas svg{width:18px;height:18px}
 .pp-label{font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;font-weight:700}
 .pp-senarai{display:grid;gap:.45rem;max-height:46vh;overflow:auto;padding:2px}
-.pp-kad{display:flex;gap:.8rem;align-items:flex-start;text-align:left;width:100%;padding:.75rem .85rem;border:1.5px solid var(--garis);border-radius:14px;background:#fff;cursor:pointer;font:inherit;color:inherit}
+.pp-ed{display:inline-flex;align-items:center;gap:.25rem;margin-top:.35rem;padding:.2rem .55rem;border:1px solid #dcdaf0;border-radius:8px;background:#f4f3fd;color:#6c5ce7;font-size:.78rem;font-weight:600}.pp-ed svg{width:13px;height:13px}.pp-kad{display:flex;gap:.8rem;align-items:flex-start;text-align:left;width:100%;padding:.75rem .85rem;border:1.5px solid var(--garis);border-radius:14px;background:#fff;cursor:pointer;font:inherit;color:inherit}
 .pp-kad:hover,.pp-kad.aktif{border-color:var(--teal);background:var(--teal-muda)}.pp-kad.semasa{box-shadow:inset 3px 0 0 #3f8a17}
 .pp-kad .avatar{width:40px;height:40px;font-size:.85rem;flex:none}.pp-kad .sub{display:block;font-size:.8rem;margin-top:.1rem}
 .pp-alah{display:flex;flex-wrap:wrap;gap:.25rem;margin-top:.35rem}.pp-alah .tag{font-size:.7rem}
@@ -5187,7 +5187,7 @@ async function pilihPelanggan() {
           <span class="grow"><b>${tanda(c.name, q.value)}</b>${c.id === kini ? h` <span class="tag ok">Dipilih</span>` : ''}<span class="sub">${ikon('telefon')}${c.phone ? tanda(c.phone, q.value) : 'Tiada telefon'}</span>
           ${c.allergies.length ? h`<span class="pp-alah"><span class="sub">Alahan:</span>${c.allergies.map(a => h`<span class="tag ba">${a}</span>`)}</span>` : ''}
           ${kf.length ? h`<span class="pp-kf">${ikon('amaran')} Bercanggah dengan item dalam troli: ${kf.join(', ')}</span>` : ''}</span>
-          <span class="pp-stat">${t ? h`<b>${t.n}×</b><span class="sub">${tunjukTkh(tkh(t.akhir))}</span>` : h`<span class="sub">Baharu</span>`}</span></button>`; }).join('')
+          <span class="pp-stat">${t ? h`<b>${t.n}×</b><span class="sub">${tunjukTkh(tkh(t.akhir))}</span>` : h`<span class="sub">Baharu</span>`}${boleh('pelanggan') ? h`<span class="pp-ed" role="button" tabindex="-1" data-ed="${c.id}" title="Edit pelanggan" aria-label="Edit ${c.name}">${ikon('edit')}Edit</span>` : ''}</span></button>`; }).join('')
           || h`<div class="kosong pp-kosong"><b>Tiada pelanggan sepadan</b><span class="sub">Semak ejaan atau tambah sebagai pelanggan baharu.</span><button type="button" class="btn utama kecil" data-c="baru">${ikon('tambah')}Tambah "${q.value.trim()}"</button></div>`;
         $('#ps .aktif', d)?.scrollIntoView({ block: 'nearest' });
       };
@@ -5197,6 +5197,7 @@ async function pilihPelanggan() {
         else if (e.key === 'Enter') { e.preventDefault(); if (hasil[pilih]) { S.troli.customerId = hasil[pilih].id; d.close(); } }
       });
       d.addEventListener('click', async e => {
+        const ed = e.target.closest('[data-ed]')?.dataset.ed; if (ed) { e.preventDefault(); e.stopPropagation(); await borangPelanggan(ed); l(); q.focus(); return; }
         const c = e.target.closest('[data-c]')?.dataset.c; if (!c) return;
         if (c === 'baru' && q.value.trim()) S.isiPc = q.value.trim();
         const id = c === 'tiada' ? null : c === 'baru' ? await borangPelanggan() : c;
