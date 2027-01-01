@@ -1799,7 +1799,7 @@ const AWAN = {
     if (!this.aktif) return; const fs = this.fs;
     if (semuaSekali) return this.muatNaik();
     try { for (let i = 0; i < ops.length; i += 200) { const b = fs.writeBatch(this.db);
-        for (const [t, rec, id] of ops.slice(i, i + 200)) { if (rec?.demo) continue; const nisan = fs.doc(this.col('_padam'), `${t}~${rec ? rec.id : id}`);
+        for (const [t, rec, id] of ops.slice(i, i + 200)) { if (demoMasih(t, rec)) continue; const nisan = fs.doc(this.col('_padam'), `${t}~${rec ? rec.id : id}`);
           if (rec) { b.set(fs.doc(this.col(t), rec.id), { d: JSON.stringify(rec), t: fs.serverTimestamp(), oleh: S.user?.name || '' }); if (GUNA_SEMULA.has(t)) b.delete(nisan); }
           else { b.delete(fs.doc(this.col(t), id)); b.set(nisan, { j: t, id, t: fs.serverTimestamp() }); } }
         this.tunggu = 1; document.dispatchEvent(new Event('awan')); await b.commit(); }
@@ -1812,7 +1812,7 @@ const AWAN = {
       for (let i = 0; i < ids.length; i += 400) { const b = fs.writeBatch(this.db); ids.slice(i, i + 400).forEach(id => b.delete(fs.doc(this.col(t), id))); await b.commit(); n += Math.min(400, ids.length - i); lapor?.(t, n); } }
     const r = uid(); localStorage.setItem('ecz-awan-reset', r); await fs.setDoc(fs.doc(this.col('_padam'), 'reset'), { semua: true, r, t: fs.serverTimestamp() });
     this.wm = { _mula: Date.now() + 60000 }; localStorage.setItem('ecz-awan-wm', JSON.stringify(this.wm)); return n; },
-  async muatNaik() { if (KAUNTER) throw Error('Mod Kaunter tidak memuat semua data. Muat naik dari peranti lain.'); const ops = JADUAL.flatMap(t => semua(t).filter(r => !r?.demo).map(r => [t, r])); await this.hantar(ops); return ops.length; },
+  async muatNaik() { if (KAUNTER) throw Error('Mod Kaunter tidak memuat semua data. Muat naik dari peranti lain.'); const ops = JADUAL.flatMap(t => semua(t).filter(r => !demoMasih(t, r)).map(r => [t, r])); await this.hantar(ops); return ops.length; },
   async tarik() { if (KAUNTER) throw Error('Matikan Mod Kaunter dahulu untuk menarik semua data.'); const fs = this.fs, ops = [];
     for (const t of JADUAL) (await fs.getDocs(this.col(t))).forEach(d => { try { ops.push([t, JSON.parse(d.data().d)]); } catch {} });
     if (!ops.some(([t]) => t === 'users')) throw Error('Tiada data pengguna dalam awan. Muat naik data dahulu dari peranti utama.');
@@ -2642,12 +2642,16 @@ function kiraSyif(sy) {
 /* Refund dikira pada tarikh refund, bukan tarikh jualan asal */
 /* Rancang padam jualan & syif dalam julat: syif dibuka dalam julat, serta semua jualannya; jualan dalam julat walaupun syifnya di luar */
 /* Kenal pasti data demo (benih) yang termasuk ke awan: tag demo, atau cap jari rekod contoh */
-function rancangDemo() { const DU = new Set(['Aina', 'Mei Ling', 'Farid', 'Kavitha']), SP = new Set(['Pengedar Contoh Sdn Bhd', 'Syarikat Ubat Contoh', 'Bekalan Kesihatan Contoh']);
-  const users = semua('users').filter(u => u.demo || (u.demoPin && DU.has(u.name))).filter(u => u.id !== S.user?.id), uid0 = new Set(users.map(u => u.id));
-  const prod = semua('products').filter(p => p.demo || /^29000000\d{4}$/.test(String(p.barcode || ''))), pid = new Set(prod.map(p => p.id));
-  const cust = semua('customers').filter(c => c.demo || /^Pelanggan Contoh [ABC]$/.test(c.name || '')), cid = new Set(cust.map(c => c.id));
+const DEMO_U = new Set(['Aina', 'Mei Ling', 'Farid', 'Kavitha']), DEMO_SP = new Set(['Pengedar Contoh Sdn Bhd', 'Syarikat Ubat Contoh', 'Bekalan Kesihatan Contoh']);
+/* Rekod bertanda demo yang sudah diubah oleh pengguna (contoh: akaun Kavitha dinamakan semula) bukan lagi demo */
+function demoMasih(t, r) { if (!r?.demo) return false; if (t === 'users') return DEMO_U.has(r.name); if (t === 'products') return /^29000000\d{4}$/.test(String(r.barcode || '')); if (t === 'customers') return /^Pelanggan Contoh [ABC]$/.test(r.name || ''); if (t === 'suppliers') return DEMO_SP.has(r.name); if (t === 'settings') return false; return true; }
+async function betulDemo() { const ops = JADUAL.flatMap(t => semua(t).filter(r => r?.demo && !demoMasih(t, r)).map(r => { const x = { ...r }; delete x.demo; return [t, x]; })); if (ops.length) { ops.tanpaImbang = true; await DB.commit(ops); } return ops.length; }
+function rancangDemo() { const DU = DEMO_U, SP = DEMO_SP;
+  const users = semua('users').filter(u => demoMasih('users', u) || (u.demoPin && DU.has(u.name))).filter(u => u.id !== S.user?.id), uid0 = new Set(users.map(u => u.id));
+  const prod = semua('products').filter(p => demoMasih('products', p) || /^29000000\d{4}$/.test(String(p.barcode || ''))), pid = new Set(prod.map(p => p.id));
+  const cust = semua('customers').filter(c => demoMasih('customers', c) || /^Pelanggan Contoh [ABC]$/.test(c.name || '')), cid = new Set(cust.map(c => c.id));
   const sales = semua('sales').filter(x => x.demo || uid0.has(x.userId) || (/^R\d{6}$/.test(x.no || '') && (x.items || []).some(i => pid.has(i.productId)))), sid = new Set(sales.map(x => x.shiftId));
-  const sup = semua('suppliers').filter(x => x.demo || SP.has(x.name)), spid = new Set(sup.map(x => x.id));
+  const sup = semua('suppliers').filter(x => demoMasih('suppliers', x) || SP.has(x.name)), spid = new Set(sup.map(x => x.id));
   const pick = (t, f) => semua(t).filter(r => r.demo || f(r));
   const L = { users, products: prod, customers: cust, sales, suppliers: sup,
     batches: pick('batches', b => pid.has(b.productId)), movements: pick('movements', m => pid.has(m.productId)),
@@ -9222,7 +9226,7 @@ async function benih() {
     modSentuh(); matchMedia('(pointer:coarse)').addEventListener?.('change', modSentuh);
     if (!crypto.subtle) throw Error('Buka fail ini terus dari komputer atau melalui HTTPS. PIN tidak dapat disemak pada sambungan HTTP biasa.');
     const tunggu = new Promise(r => setTimeout(r, KAUNTER ? 600 : 2500));
-    await DB.open(); await DB.load(); if (!D.users.size && !AWAN.cfg?.on) await benih(); AWAN.mula();
+    await DB.open(); await DB.load(); if (!D.users.size && !AWAN.cfg?.on) await benih(); AWAN.mula(); { let n = 0; const tb = setInterval(() => { if (AWAN.aktif || ++n > 60) { clearInterval(tb); if (AWAN.aktif) betulDemo().catch(e => console.warn(e)); } }, 3000); }
     navigator.storage?.persist?.();
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
     try { const t = JSON.parse(sessionStorage.getItem('troli')); if (t?.items?.every(i => D.products.has(i.productId))) S.troli = t; } catch { }
