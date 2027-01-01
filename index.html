@@ -1796,7 +1796,7 @@ const AWAN = {
     if (!this.aktif) return; const fs = this.fs;
     if (semuaSekali) return this.muatNaik();
     try { for (let i = 0; i < ops.length; i += 200) { const b = fs.writeBatch(this.db);
-        for (const [t, rec, id] of ops.slice(i, i + 200)) { const nisan = fs.doc(this.col('_padam'), `${t}~${rec ? rec.id : id}`);
+        for (const [t, rec, id] of ops.slice(i, i + 200)) { if (rec?.demo) continue; const nisan = fs.doc(this.col('_padam'), `${t}~${rec ? rec.id : id}`);
           if (rec) { b.set(fs.doc(this.col(t), rec.id), { d: JSON.stringify(rec), t: fs.serverTimestamp(), oleh: S.user?.name || '' }); if (GUNA_SEMULA.has(t)) b.delete(nisan); }
           else { b.delete(fs.doc(this.col(t), id)); b.set(nisan, { j: t, id, t: fs.serverTimestamp() }); } }
         this.tunggu = 1; document.dispatchEvent(new Event('awan')); await b.commit(); }
@@ -1809,7 +1809,7 @@ const AWAN = {
       for (let i = 0; i < ids.length; i += 400) { const b = fs.writeBatch(this.db); ids.slice(i, i + 400).forEach(id => b.delete(fs.doc(this.col(t), id))); await b.commit(); n += Math.min(400, ids.length - i); lapor?.(t, n); } }
     const r = uid(); localStorage.setItem('ecz-awan-reset', r); await fs.setDoc(fs.doc(this.col('_padam'), 'reset'), { semua: true, r, t: fs.serverTimestamp() });
     this.wm = { _mula: Date.now() + 60000 }; localStorage.setItem('ecz-awan-wm', JSON.stringify(this.wm)); return n; },
-  async muatNaik() { if (KAUNTER) throw Error('Mod Kaunter tidak memuat semua data. Muat naik dari peranti lain.'); const ops = JADUAL.flatMap(t => semua(t).map(r => [t, r])); await this.hantar(ops); return ops.length; },
+  async muatNaik() { if (KAUNTER) throw Error('Mod Kaunter tidak memuat semua data. Muat naik dari peranti lain.'); const ops = JADUAL.flatMap(t => semua(t).filter(r => !r?.demo).map(r => [t, r])); await this.hantar(ops); return ops.length; },
   async tarik() { if (KAUNTER) throw Error('Matikan Mod Kaunter dahulu untuk menarik semua data.'); const fs = this.fs, ops = [];
     for (const t of JADUAL) (await fs.getDocs(this.col(t))).forEach(d => { try { ops.push([t, JSON.parse(d.data().d)]); } catch {} });
     if (!ops.some(([t]) => t === 'users')) throw Error('Tiada data pengguna dalam awan. Muat naik data dahulu dari peranti utama.');
@@ -2621,6 +2621,21 @@ function kiraSyif(sy) {
 }
 /* Refund dikira pada tarikh refund, bukan tarikh jualan asal */
 /* Rancang padam jualan & syif dalam julat: syif dibuka dalam julat, serta semua jualannya; jualan dalam julat walaupun syifnya di luar */
+/* Kenal pasti data demo (benih) yang termasuk ke awan: tag demo, atau cap jari rekod contoh */
+function rancangDemo() { const DU = new Set(['Aina', 'Mei Ling', 'Farid', 'Kavitha']), SP = new Set(['Pengedar Contoh Sdn Bhd', 'Syarikat Ubat Contoh', 'Bekalan Kesihatan Contoh']);
+  const users = semua('users').filter(u => u.demo || (u.demoPin && DU.has(u.name))).filter(u => u.id !== S.user?.id), uid0 = new Set(users.map(u => u.id));
+  const prod = semua('products').filter(p => p.demo || /^29000000\d{4}$/.test(String(p.barcode || ''))), pid = new Set(prod.map(p => p.id));
+  const cust = semua('customers').filter(c => c.demo || /^Pelanggan Contoh [ABC]$/.test(c.name || '')), cid = new Set(cust.map(c => c.id));
+  const sales = semua('sales').filter(x => x.demo || uid0.has(x.userId) || (/^R\d{6}$/.test(x.no || '') && (x.items || []).some(i => pid.has(i.productId)))), sid = new Set(sales.map(x => x.shiftId));
+  const sup = semua('suppliers').filter(x => x.demo || SP.has(x.name)), spid = new Set(sup.map(x => x.id));
+  const pick = (t, f) => semua(t).filter(r => r.demo || f(r));
+  const L = { users, products: prod, customers: cust, sales, suppliers: sup,
+    batches: pick('batches', b => pid.has(b.productId)), movements: pick('movements', m => pid.has(m.productId)),
+    shifts: pick('shifts', y => sid.has(y.id) && !semua('sales').some(x => x.shiftId === y.id && !sales.includes(x))),
+    purchases: pick('purchases', p => spid.has(p.supplierId)), mata: pick('mata', m => cid.has(m.customerId)),
+    expenses: pick('expenses', e => e.by === 'Kavitha' && uid0.size > 0), vault: pick('vault', v => v.by === 'Kavitha' && uid0.size > 0) };
+  for (const t of JADUAL) if (!L[t] && t !== 'settings') { const d = semua(t).filter(r => r?.demo); if (d.length) L[t] = d; }
+  return L; }
 function rancangUjian(dari, hingga, awalan = '') {
   const dlm = t => { const d = tkh(t); return d >= dari && d <= hingga; }, aw = String(awalan || '').trim().toUpperCase();
   const syif = aw ? [] : semua('shifts').filter(y => dlm(y.openedAt)), sid = new Set(syif.map(y => y.id));
@@ -4438,7 +4453,7 @@ const PAPAR = {
           <div class="row"><button class="btn utama" data-a="backup">Muat turun backup</button><button class="btn" data-a="pulih">Pulihkan dari fail</button></div></section>`}
         ${B !== 'tData' ? '' : h`<section class="panel" style="margin:0">${tajuk('jam', '#eeecff', '#6c5ce7', 'Salinan dalam peranti', 'Automatik setiap hari · 7 salinan harian + 5 manual')}<p class="sub" style="margin:.3rem 0 .8rem">Salinan disimpan dalam peranti ini dan boleh dipulihkan terus tanpa fail. Ia melindungi daripada kesilapan (contohnya data terpadam), tetapi bukan daripada kerosakan peranti: tetap simpan fail backup di tempat lain.</p><div class="row" style="margin-bottom:.6rem"><button class="btn" data-a="salinanBuat">${ikon('tambah')}Simpan salinan sekarang</button></div><div class="cd-sen" id="salinanSen"><p class="sub">Memuatkan…</p></div></section>`}
         ${B === 'tPeranti' ? panelPeranti() : ''}${B === 'tMata' && boleh('lulus') ? panelMata() : ''}${B === 'tNotif' && boleh('lulus') ? panelRingkasan() : ''}${B === 'tData' && boleh('lulus') ? panelAwan() : ''}${B === 'tData' && boleh('lulus') ? panelCld() : ''}
-        ${B !== 'tData' ? '' : h`<section class="panel" style="margin:0">${tajuk('resit', '#fff1dc', '#d9822b', 'Padam jualan & syif ujian', 'Untuk membuang transaksi percubaan sebelum kedai mula beroperasi')}<p class="sub" style="margin:.3rem 0 .8rem">Pilih tempoh tarikh. Jualan, refund, syif dan pergerakan tunai dalam tempoh itu dipadam, stok dipulangkan dan mata pelanggan dibetulkan. Produk dan pelanggan kekal.</p><button class="btn" data-a="padamUjian">${ikon('resit')}Padam jualan & syif ujian</button></section>`}${B !== 'tData' ? '' : h`<section class="panel bahaya-zon" style="margin:0">${tajuk('amaran', '#fde7e4', '#b3261e', 'Zon bahaya', 'Tindakan ini tidak boleh dibatalkan.')}<p class="sub" style="margin:.3rem 0 .8rem">Padam semua data ${t.demo ? 'contoh ' : ''}dan cipta akaun owner baharu.</p><button class="btn bahaya" data-a="reset">Padam semua data</button></section>`}</div></div>`;
+        ${B !== 'tData' ? '' : h`<section class="panel" style="margin:0">${tajuk('resit', '#fff1dc', '#d9822b', 'Padam jualan & syif ujian', 'Untuk membuang transaksi percubaan sebelum kedai mula beroperasi')}<p class="sub" style="margin:.3rem 0 .8rem">Pilih tempoh tarikh. Jualan, refund, syif dan pergerakan tunai dalam tempoh itu dipadam, stok dipulangkan dan mata pelanggan dibetulkan. Produk dan pelanggan kekal.</p><button class="btn" data-a="padamUjian">${ikon('resit')}Padam jualan & syif ujian</button> <button class="btn" style="color:#c0392b" data-a="buangDemo">🧹 Buang data demo</button></section>`}${B !== 'tData' ? '' : h`<section class="panel bahaya-zon" style="margin:0">${tajuk('amaran', '#fde7e4', '#b3261e', 'Zon bahaya', 'Tindakan ini tidak boleh dibatalkan.')}<p class="sub" style="margin:.3rem 0 .8rem">Padam semua data ${t.demo ? 'contoh ' : ''}dan cipta akaun owner baharu.</p><button class="btn bahaya" data-a="reset">Padam semua data</button></section>`}</div></div>`;
   }
 };
 function jadualStok(urus) {
@@ -5931,6 +5946,16 @@ const A = {
   hgBatch(id) { menuBatch(id); },
   lihatJualan(id) { const s = D.sales.get(id); if (!s) return toast('Jualan tidak dijumpai.', true); paparResit(s); },
   hgMyKad() { imbasMyKad(); },
+  async buangDemo() { if (!boleh('lulus')) return toast('Hanya manager atau owner.', true); const L = rancangDemo(), n = Object.values(L).reduce((a, v) => a + v.length, 0); if (!n) return toast('Tiada data demo dijumpai.');
+    const NM = { users: 'staf', products: 'produk', customers: 'pelanggan', sales: 'jualan', suppliers: 'pembekal', batches: 'batch', movements: 'pergerakan stok', shifts: 'syif', purchases: 'PO', mata: 'mata', expenses: 'perbelanjaan', vault: 'akaun tunai' };
+    const ok = await modal({ tajuk: 'Buang data demo', hantar: `Buang ${n} rekod`, batal: 'Batal', bahaya: true, badan: h`
+      <p>Rekod contoh (Kavitha, Aina, Mei Ling, Farid, Pelanggan Contoh, resit R, produk contoh dan pembekal contoh) akan dipadam <b>dalam peranti ini dan dalam awan</b>.</p>
+      <div class="hg-kira">${Object.entries(L).filter(([, v]) => v.length).map(([t, v]) => h`<span>${NM[t] || t}</span><b>${String(v.length)}</b>`)}</div>
+      <p class="sub">Selepas itu semak <b>Tetapan → Maklumat farmasi</b>: jika nama kedai bertukar kepada contoh, isi semula.</p>
+      <label class="pe-cek"><input type="checkbox" name="bk" checked><span><b>Muat turun backup dahulu</b></span></label>`,
+      async buat(v) { if (v.bk) muatTurun(`eczanepos-backup-sebelum-buang-demo-${tkh()}.json`, JSON.stringify({ app: 'eczanePOS', versi: 2, at: Date.now(), data: Object.fromEntries(JADUAL.map(t => [t, semua(t)])) }), 'application/json');
+        const ops = Object.entries(L).flatMap(([t, v]) => v.map(r => [t, null, r.id])); ops.tanpaImbang = true; ops.push(audit('Buang data demo', `${n} rekod`)); await DB.commit(ops); toast(`${n} rekod demo dibuang.`); return true; } });
+    if (ok) lukis(); },
   async gabungKe(id) { if (!boleh('lulus')) return toast('Hanya manager atau owner boleh gabung produk.', true); const p = D.products.get(id); if (!p) return;
     const lain = semua('products').filter(x => x.id !== id && String(x.barcode || '').trim() === String(p.barcode || '').trim()); if (!lain.length) return toast('Tiada produk lain dengan barcode ini.', true);
     const stk = x => jumlah(semua('batches').filter(b => b.productId === x.id), b => b.qty), jl = x => semua('sales').filter(s => s.items?.some(i => i.productId === x.id)).length;
@@ -9125,7 +9150,8 @@ async function benih() {
   ops.push(['vault', { id: uid(), at: Date.now() - 30 * 864e5, type: 'buka', amount: 300000, counted: 300000, expected: 0, by: 'Kavitha', note: 'Baki pembukaan' }], ['vault', { id: uid(), at: Date.now() - 3 * 864e5, type: 'bank', amount: -150000, ref: 'MBB-77120', by: 'Kavitha', note: '' }], ['vault', { id: uid(), at: Date.now() - 30 * 864e5, akaun: 'bank', type: 'buka', amount: 1250000, counted: 1250000, expected: 0, by: 'Kavitha', note: 'Baki pembukaan' }], ['vault', { id: uid(), at: Date.now() - 3 * 864e5, akaun: 'bank', type: 'deposit', amount: 150000, ref: 'MBB-77120', by: 'Kavitha', note: '' }]);
   for (const [d, category, desc, amount, method] of bel) ops.push(['expenses', { id: uid(), at: Date.now() + d * 864e5, by: 'Kavitha', voidedAt: null, date: tambahHari(d), category, desc, amount, method, ref: '', drawer: false }]);
   ps.forEach(p => delete p.b);
-  await DB.commit([...ops, ['settings', { ...KEDAI, resit: no, po: 4 }]]);
+  const semuaOps = [...ops, ['settings', { ...KEDAI, resit: no, po: 4 }]]; for (const o of semuaOps) if (o[1] && o[0] !== 'settings') o[1].demo = 1;
+  await DB.commit(semuaOps, false, true);
 }
 
 /* ============================================================
@@ -9137,7 +9163,7 @@ async function benih() {
     modSentuh(); matchMedia('(pointer:coarse)').addEventListener?.('change', modSentuh);
     if (!crypto.subtle) throw Error('Buka fail ini terus dari komputer atau melalui HTTPS. PIN tidak dapat disemak pada sambungan HTTP biasa.');
     const tunggu = new Promise(r => setTimeout(r, KAUNTER ? 600 : 2500));
-    await DB.open(); await DB.load(); if (!D.users.size) await benih(); AWAN.mula();
+    await DB.open(); await DB.load(); if (!D.users.size && !AWAN.cfg?.on) await benih(); AWAN.mula();
     navigator.storage?.persist?.();
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
     try { const t = JSON.parse(sessionStorage.getItem('troli')); if (t?.items?.every(i => D.products.has(i.productId))) S.troli = t; } catch { }
