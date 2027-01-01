@@ -5919,6 +5919,7 @@ const A = {
       it.laras = true; await kiraSimpan(); bip('ok'); toast(`${p.name}: stok dibetulkan ke ${it.n}.`); const hidup = !!KAM.strim; lukis(); if (hidup) setTimeout(bukaKamera, 100);
     } catch (e) { toast(e.message || 'Gagal membetulkan stok.', true); } },
   hgBatch(id) { menuBatch(id); },
+  lihatJualan(id) { const s = D.sales.get(id); if (!s) return toast('Jualan tidak dijumpai.', true); paparResit(s); },
   hgMyKad() { imbasMyKad(); },
   async gabungStaf() { wajib('pengguna'); const G = stafPendua(); if (!G.length) return toast('Tiada staf dengan nama yang sama.');
     const RK = { owner: 3, manager: 2, staf: 1 }, lalai = v => (v.find(u => u.id === S.user.id) || [...v].sort((a, b) => (b.active !== false) - (a.active !== false) || (RK[b.role] || 0) - (RK[a.role] || 0) || rujukUser(b.id) - rujukUser(a.id))[0]).id;
