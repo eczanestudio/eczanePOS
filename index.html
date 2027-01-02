@@ -1845,7 +1845,7 @@ const AWAN = {
   async muatNaik() { if (KAUNTER) throw Error('Mod Kaunter tidak memuat semua data. Muat naik dari peranti lain.'); const ops = JADUAL.flatMap(t => semua(t).filter(r => !demoMasih(t, r)).map(r => [t, r])); await this.hantar(ops); return ops.length; },
   async tarik() { if (KAUNTER) throw Error('Matikan Mod Kaunter dahulu untuk menarik semua data.'); const fs = this.fs, ops = [];
     for (const t of JADUAL) (await fs.getDocs(this.col(t))).forEach(d => { try { ops.push([t, JSON.parse(d.data().d)]); } catch {} });
-    if (!ops.some(([t]) => t === 'users')) throw Error(ops.length ? `Tiada data pengguna dalam awan (ada ${ops.length} rekod lain). Di peranti utama: buka semula app, tunggu sync hijau, kemudian Tetapan → Sync awan → Muat naik semua data.` : `Awan kosong untuk akaun ini (projek ${this.cfg?.projectId || '?'}). Di peranti utama: log masuk akaun kedai yang sama, kemudian Tetapan → Sync awan → Muat naik semua data.`);
+    if (!ops.some(([t]) => t === 'users')) throw Error(ops.length ? `Tiada data pengguna dalam awan (ada ${ops.length} rekod lain). Di peranti utama: buka semula app, tunggu sync hijau, kemudian Tetapan → Sync awan → Muat naik semua data. Jika projek di PC lain daripada ${this.cfg?.firebase?.projectId || this.cfg?.projectId || '?'}, tampal Kod sambungan dari PC dalam Tetapan lanjut.` : `Awan kosong untuk akaun ini (projek ${this.cfg?.firebase?.projectId || this.cfg?.projectId || '?'}). Jika projek di PC berbeza, tampal Kod sambungan dari PC dalam Tetapan lanjut. Di peranti utama: log masuk akaun kedai yang sama, kemudian Tetapan → Sync awan → Muat naik semua data.`);
     await DB.commit(ops, true, true); this.tanda(); return ops.length; },
   async kiraAwan() { const fs = this.fs, o = {}; for (const t of ['sales', 'products', 'users']) o[t] = (await fs.getCountFromServer(this.col(t))).data().count; return o; }
 };
@@ -1991,7 +1991,7 @@ function panelAwan() {
       ${st === 'ralat' && a.user && /Rules/.test(a.ralat) ? h`<div class="aw-baiki"><b>Cara membetulkan</b><ol class="aw-l"><li>Buka Firebase console → <b>Firestore Database → Rules</b>.</li><li>Gantikan semua rules dengan yang di bawah (e-mel <b>${a.user.email}</b> sudah diisi), kemudian klik <b>Publish</b>.</li><li>Tunggu kira-kira 1 minit, kemudian klik <b>Cuba semula</b>.</li></ol><pre class="aw-pre">${peraturanAwan()}</pre>
         <div class="row"><button class="btn utama" data-a="awanCuba">Cuba semula</button><button class="btn" data-a="awanSalinRule">Salin rules</button><button class="btn" data-a="awanKeluar">Log masuk akaun lain</button></div></div>` : ''}
       ${st === 'ralat' && !(a.user && /Rules/.test(a.ralat)) ? h`<div class="row"><button class="btn utama" data-a="awanCuba">Cuba semula</button></div>` : ''}
-      ${st === 'aktif' ? h`<div class="row"><button class="btn" data-a="awanNaik">${ikon('gerak')}Muat naik semua data peranti ini</button><button class="btn" data-a="awanTarik">Ganti data peranti ini dengan data awan</button><button class="btn" data-a="awanSemak">Semak kiraan awan</button></div>
+      ${st === 'aktif' ? h`<div class="row"><button class="btn" data-a="awanNaik">${ikon('gerak')}Muat naik semua data peranti ini</button><button class="btn" data-a="awanTarik">Ganti data peranti ini dengan data awan</button><button class="btn" data-a="awanSemak">Semak kiraan awan</button><button class="btn" data-a="awanKod">Kod sambungan peranti lain</button></div>
         <details class="dp-den"><summary>${ikon('perisai')}Security Rules Firestore (wajib)</summary><p class="sub" style="font-size:.8rem">Tampal di Firebase → Firestore Database → Rules supaya hanya akaun kedai boleh membaca dan menulis.</p><pre class="aw-pre">${peraturanAwan()}</pre><button type="button" class="btn kecil" data-a="awanSalinRule">Salin rules</button></details>` : ''}
       <div class="row" style="justify-content:flex-end">${st === 'aktif' ? h`<button class="btn kecil" data-a="awanKeluar">Log keluar awan</button>` : ''}<button class="btn kecil bahaya" data-a="awanPutus">Putuskan sambungan</button></div>`}</section>`;
 }
@@ -2970,15 +2970,24 @@ async function lupaPin() {
     } });
 }
 /* Peranti baharu: sambung Firestore dan muat turun data kedai terus dari skrin log masuk */
+/* Kod sambungan: projek Firebase + ID kedai, untuk peranti baharu (telefon Sales / Cek Harga). Config web Firebase bukan rahsia; kata laluan tidak termasuk. */
+const kodAwan = () => 'ECZ1:' + btoa(unescape(encodeURIComponent(JSON.stringify({ f: AWAN.cfg.firebase, k: AWAN.cfg.kedai }))));
+function bacaKodAwan(t) { const m = String(t || '').match(/ECZ1:([A-Za-z0-9+/=]+)/); if (!m) return null; try { const o = JSON.parse(decodeURIComponent(escape(atob(m[1])))); return o.f?.projectId ? o : null; } catch { return null; } }
+setTimeout(() => { A.awanKod = awanKodBuka; });
+function awanKodBuka() { if (!AWAN.cfg?.firebase) return toast('Sync awan belum disambung.', true); const k = kodAwan();
+  modal({ tajuk: 'Kod sambungan peranti lain', batal: 'Tutup', badan: h`<p class="sub" style="margin:0 0 .6rem">Salin kod ini dan hantar ke telefon (cth. WhatsApp kepada diri sendiri). Di telefon: Ambil data dari awan → Tetapan lanjut → tampal kod. Kod mengandungi projek <b>${AWAN.cfg.firebase.projectId}</b> dan kedai <b>${AWAN.cfg.kedai}</b> sahaja, tanpa kata laluan.</p><textarea readonly rows="4" style="width:100%;font-family:monospace;font-size:.8rem" id="awKodT">${k}</textarea><button type="button" class="btn utama" id="awKodS" style="margin-top:.5rem">Salin kod</button>`,
+    sedia: d => { $('#awKodS', d).onclick = async () => { try { await navigator.clipboard.writeText(k); toast('Kod disalin.'); } catch { const t = $('#awKodT', d); t.select(); document.execCommand('copy'); toast('Kod disalin.'); } }; } }); };
 async function ambilDariAwan() {
   const ok = await modal({ tajuk: 'Ambil data dari awan', hantar: 'Sambung & muat turun',
     badan: h`<p class="sub" style="margin:0 0 .6rem">Log masuk dengan akaun kedai yang sama seperti di PC. Data contoh dalam peranti ini akan digantikan dengan data kedai dari Firestore.</p>
       <label class="f">E-mel akaun kedai<input name="e" type="email" autocomplete="username" required></label>
       <label class="f">Kata laluan<input name="p" type="password" autocomplete="current-password" required></label>
-      <details class="dp-den"><summary>Tetapan lanjut</summary><label class="f">ID kedai / cawangan<input name="k" value="utama"><span class="sub">Mesti sama dengan ID kedai di PC (Settings → Sync awan).</span></label></details>`,
+      <details class="dp-den"><summary>Tetapan lanjut</summary><label class="f">Kod sambungan dari PC <span class="sub">(PC: Tetapan → Sync awan → Kod sambungan peranti lain)</span><textarea name="kod" rows="2" placeholder="ECZ1:…"></textarea></label><label class="f">ID kedai / cawangan<input name="k" value="utama"><span class="sub">Mesti sama dengan ID kedai di PC (Settings → Sync awan).</span></label></details>`,
     buat: async v => {
-      const kedai = (v.k || 'utama').trim() || 'utama', lama = AWAN.cfg;
-      AWAN.simpanCfg({ on: true, firebase: lama?.firebase || FB_LALAI, kedai });
+      const kd = (v.kod || '').trim() ? bacaKodAwan(v.kod) : null; if ((v.kod || '').trim() && !kd) throw Error('Kod sambungan tidak sah. Salin semula dari PC.');
+      const kedai = kd?.k || (v.k || 'utama').trim() || 'utama', lama = AWAN.cfg;
+      if (kd && lama?.firebase?.projectId !== kd.f.projectId) { AWAN.unsub?.forEach(f => f()); AWAN.sedia = false; AWAN.user = null; AWAN.db = null; }
+      AWAN.simpanCfg({ on: true, firebase: kd?.f || lama?.firebase || FB_LALAI, kedai });
       try {
         if (!AWAN.sedia) await AWAN.mula(); if (!AWAN.sedia) throw Error(AWAN.ralat || 'Firebase tidak dapat dimuatkan. Semak sambungan internet.');
         try { await AWAN.au.signInWithEmailAndPassword(AWAN.auth, v.e.trim(), v.p); }
