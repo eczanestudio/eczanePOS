@@ -28,3 +28,13 @@ Aliran: eczanePOS → Worker (semak log masuk Firebase kedai) → Brevo → peti
 ## Nota
 - E-mel dari alamat @gmail.com melalui Brevo mungkin masuk folder spam. Domain sendiri yang disahkan di Brevo lebih dipercayai.
 - Sync awan mesti log masuk pada peranti yang menghantar e-mel; Worker menolak permintaan tanpa token log masuk yang sah.
+
+## 4. Pautan PDF dalam WhatsApp (Cloudflare R2)
+Butang WhatsApp dalam resit akan menyertakan pautan PDF jika langkah ini dibuat. Tanpanya, WhatsApp menghantar teks sahaja seperti biasa.
+1. Cloudflare → **R2 Object Storage** → aktifkan R2 (Cloudflare mungkin meminta kad walaupun untuk kuota percuma) → **Create bucket**, nama `resit-eczane`.
+2. Dalam bucket itu → **Settings → Object lifecycle rules → Add rule**: padam objek selepas **30 hari** (awalan `r/`).
+3. Worker `resit-eczane` → **Settings → Bindings → Add → R2 bucket**: nama pemboleh ubah **`RESIT`**, pilih bucket `resit-eczane`. **Deploy**.
+4. Tampal semula `worker.js` versi terkini dan **Deploy**. Buka alamat Worker: mesti ada `"r2":true`.
+5. (Pilihan) Pemboleh ubah `HARI_SIMPAN`: berapa hari pautan aktif (lalai 30). Samakan dengan peraturan lifecycle.
+
+Privasi: setiap pautan menggunakan kod rawak 32 aksara yang tidak boleh diteka, tidak diindeks enjin carian, dan tamat tempoh secara automatik. Sesiapa yang ada pautan itu boleh membuka resit, jadi hantar hanya kepada pelanggan berkenaan.

@@ -6,6 +6,8 @@
  *   FIREBASE_PROJECT (Variable) projectId Firebase kedai
  *   ALLOWED_ORIGIN   (Variable) contoh: https://eczanestudio.github.io
  *   ALLOWED_EMAIL    (Variable, pilihan) hanya akaun kedai ini boleh hantar
+ *   RESIT            (R2 bucket binding, pilihan) storan PDF untuk pautan WhatsApp
+ *   HARI_SIMPAN      (Variable, pilihan) berapa hari pautan PDF aktif, lalai 30
  * Setiap permintaan mesti membawa token log masuk Firebase kedai (Authorization: Bearer ...). */
 const JWKS_URL = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
 let jwks = null, jwksAt = 0;
@@ -33,12 +35,25 @@ export default {
     const cors = { 'Access-Control-Allow-Origin': asal, 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, Authorization' };
     const balas = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { ...cors, 'Content-Type': 'application/json' } });
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
-    if (req.method === 'GET') { const kurang = ['BREVO_KEY', 'SENDER_EMAIL', 'FIREBASE_PROJECT'].filter(k => !env[k]); return balas({ ok: !kurang.length, worker: 'eczanePOS e-mel resit', asal, ...(kurang.length ? { kurang } : {}) }); }
+    const U = new URL(req.url), rm = U.pathname.match(/^\/r\/([A-Za-z0-9_-]{24,64})$/);
+    if (req.method === 'GET' && rm) { /* pautan PDF awam: kod rawak tidak boleh diteka, tamat tempoh */
+      const tiada = () => new Response('Resit tidak dijumpai atau pautan sudah tamat tempoh.', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Robots-Tag': 'noindex' } });
+      if (!env.RESIT) return tiada(); const o = await env.RESIT.get('r/' + rm[1]); if (!o) return tiada();
+      if (+(o.customMetadata?.tamat || 0) < Date.now()) { ctx?.waitUntil?.(env.RESIT.delete('r/' + rm[1])); return tiada(); }
+      return new Response(o.body, { headers: { 'Content-Type': 'application/pdf', 'Content-Disposition': `inline; filename="${o.customMetadata?.nama || 'resit.pdf'}"`, 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex, nofollow', 'Referrer-Policy': 'no-referrer' } }); }
+    if (req.method === 'GET') { const kurang = ['BREVO_KEY', 'SENDER_EMAIL', 'FIREBASE_PROJECT'].filter(k => !env[k]); return balas({ ok: !kurang.length, worker: 'eczanePOS e-mel resit', asal, r2: !!env.RESIT, ...(kurang.length ? { kurang } : {}) }); }
     if (req.method !== 'POST') return balas({ ok: false, ralat: 'Guna POST' }, 405);
     try {
     try { await sahToken((req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, ''), env, ambil); }
     catch (e) { return balas({ ok: false, ralat: 'Tidak dibenarkan: ' + e.message }, 401); }
     let b; try { b = await req.json(); } catch { return balas({ ok: false, ralat: 'Data tidak sah' }, 400); }
+    if (U.pathname === '/simpan') { /* simpan PDF dan pulangkan pautan untuk WhatsApp */
+      if (!env.RESIT) return balas({ ok: false, ralat: 'Storan R2 (RESIT) belum disambung pada Worker' }, 501);
+      if (!b.pdf || b.pdf.length > 2e6) return balas({ ok: false, ralat: 'PDF tiada atau terlalu besar' }, 400);
+      const id = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(24)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      const hari = Math.min(365, Math.max(1, +env.HARI_SIMPAN || 30)), tamat = Date.now() + hari * 864e5;
+      await env.RESIT.put('r/' + id, Uint8Array.from(atob(b.pdf), c => c.charCodeAt(0)), { httpMetadata: { contentType: 'application/pdf' }, customMetadata: { tamat: String(tamat), nama: String(b.namaFail || 'resit.pdf').replace(/[^\w.-]/g, '_') } });
+      return balas({ ok: true, url: `${U.origin}/r/${id}`, tamat }); }
     const to = String(b.to || '').trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return balas({ ok: false, ralat: 'Alamat e-mel tidak sah' }, 400);
     if (b.pdf && b.pdf.length > 2e6) return balas({ ok: false, ralat: 'Lampiran terlalu besar' }, 413);
