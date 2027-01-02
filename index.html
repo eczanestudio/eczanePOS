@@ -1413,6 +1413,7 @@ button.pos-c{cursor:pointer}.pos-c b{font-size:1.05rem;color:var(--teks,#1d1b4b)
 .hg-as{background:#fff;color:#1d1b4b;border-radius:20px;padding:14px;max-height:70vh;overflow:auto}.hg-asn{display:flex;gap:10px;align-items:center}.hg-asn i{width:36px;height:36px;border-radius:11px;background:#ffe9e9;color:#c0392b;display:grid;place-items:center;font-style:normal;font-weight:900;font-size:19px;flex:none}.hg-asn div{flex:1}.hg-asn b{display:block}.hg-asn small{color:#696d85;font-size:.78rem}.hg-asx{border:0;background:#f1f0f7;border-radius:9px;width:32px;height:32px;font:inherit}
 .hg-asi{margin:10px 0;font-size:.8rem;background:#f4f3fb;border-radius:10px;padding:8px 10px}.hg-asb{display:grid;gap:7px}.hg-asb button,.hg-asb2 button,.g2b button,.hg-asp{border:0;border-radius:12px;padding:11px;font:inherit;font-weight:700;font-size:.86rem;text-align:left;background:#f1f0f7;color:#1d1b4b}.hg-asb small,.hg-asp small{display:block;font-weight:500;font-size:.72rem;opacity:.75}.hg-as .u{background:#6c5ce7;color:#fff}.hg-as .l{background:#d4f53c}
 .hg-asf{display:grid;gap:8px;margin-top:10px}.hg-asf label{font-size:.72rem;color:#696d85;font-weight:600;display:grid;gap:3px}.hg-asf input,.hg-asf select{border:1px solid #e1e0ee;border-radius:10px;padding:9px 10px;font:inherit;font-size:.9rem;color:#1d1b4b;background:#fff;width:100%;box-sizing:border-box}.hg-asf .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.g2b{display:grid;grid-template-columns:1fr auto;gap:6px}.hg-asnt{font-size:.74rem;background:#fff6dc;color:#8a5a00;border-radius:10px;padding:7px 9px;margin:0}.hg-asb2{display:grid;grid-auto-flow:column;gap:8px}.hg-asb2 button{text-align:center}.as-pn table{margin-top:.6rem}
+.ic-sw{display:flex;gap:6px;margin:.2rem 0 .35rem}.ic-sw button{border:0;border-radius:9px;padding:5px 10px;font:inherit;font-size:.78rem;font-weight:700;background:#f1f0f7;color:#5d5f7a;cursor:pointer}.ic-sw button.on{background:#6c5ce7;color:#fff}.ic-h{display:block;font-weight:500;font-size:.76rem;margin:.25rem 0 .2rem;color:#8a8ca3;line-height:1.4}.ic-h.ok{color:#3f8a17}.ic-h.er{color:#c0392b}.ic-h.am{color:#b86a00}input.ic-ok{border-color:#3f8a17!important}input.ic-er{border-color:#d9483b!important}
 </style>
 </head>
 <body>
@@ -1503,6 +1504,7 @@ const DB = {
   commit(ops, gantiSemua = false, dariAwan = false) {
     return new Promise((ok, no) => {
       if (!dariAwan && !gantiSemua && !ops.tanpaImbang) imbangNeg(ops);
+      if (!dariAwan) for (const o of ops) { const r = o[1]; if (!r) continue; if ((o[0] === 'customers' || o[0] === 'staf') && r.ic && icFmt(r.ic) !== r.ic) o[1] = { ...r, ic: icFmt(r.ic) }; else if (o[0] === 'sales' && r.racun?.ic && icFmt(r.racun.ic) !== r.racun.ic) o[1] = { ...r, racun: { ...r.racun, ic: icFmt(r.racun.ic) } }; }
       const tx = this.db.transaction(JADUAL, 'readwrite');
       if (gantiSemua) JADUAL.forEach(t => tx.objectStore(t).clear());
       for (const [t, rec, id] of ops) rec ? tx.objectStore(t).put(rec) : tx.objectStore(t).delete(id);
@@ -2351,7 +2353,7 @@ async function rekodRacun() { const L = S.troli.items.map(i => D.products.get(i.
   S.troli.memoRc = { rx, teks: (tetapan().memoRacun ?? MEMO_RC0).trim() }; try { siarTroli(); } catch { }
   const R = await modal({ tajuk: 'Rekod bekalan racun', hantar: 'Simpan & teruskan bayaran',
     badan: h`${rcRingkas(c)}<p class="sub" style="margin-top:0">Bil ini mengandungi racun berjadual: ${L.map(p => h`<span class="tag ${RC_RX.includes(p.racun) ? 'ba' : 'am'}" style="margin:.1rem">${p.name} · ${RACUN[p.racun]}</span>`)}</p>
-      <div class="duo"><label class="f">Nama pesakit<input name="nama" required value="${R0.nama || c?.name || ''}"></label><label class="f">No. KP / pasport<input name="ic" required value="${R0.ic || c?.ic || ''}" placeholder="Contoh: 900101-01-1234"></label></div>
+      <div class="duo"><label class="f">Nama pesakit<input name="nama" required value="${R0.nama || c?.name || ''}"></label><label class="f">No. KP / pasport<input name="ic" required data-mykad="racun" autocomplete="off" value="${R0.ic || c?.ic || ''}" placeholder="900101-14-5678"></label></div>
       <div class="duo"><label class="f">Alamat<input name="alamat" value="${R0.alamat || c?.address || ''}"></label><label class="f">Umur <span class="sub">(pilihan)</span><input name="umur" inputmode="numeric" value="${R0.umur || ''}"></label></div>
       <label class="f">Tujuan / indikasi<input name="tujuan" value="${R0.tujuan || ''}" placeholder="Contoh: jangkitan saluran pernafasan"></label>
       <div class="duo"><label class="f">Preskriber (doktor / klinik) ${rx ? '' : h`<span class="sub">(pilihan untuk Kumpulan C)</span>`}<input name="preskriber" ${rx ? new Raw('required') : ''} value="${R0.preskriber || ''}" placeholder="Contoh: Dr. Contoh, Klinik Contoh"></label><label class="f">No. preskripsi ${rx ? '' : h`<span class="sub">(pilihan)</span>`}<input name="noRx" ${rx ? new Raw('required') : ''} value="${R0.noRx || ''}"></label></div>
@@ -2825,6 +2827,7 @@ function modal({ tajuk, badan, hantar = 'Simpan', batal = 'Batal', buat = () => 
     f.onsubmit = async e => {
       e.preventDefault(); if (sibuk) return;
       papar('');
+      for (const x of f.querySelectorAll('input[data-mykad]')) { if (!x.value.trim()) continue; if (icBukan(x)) { x.value = x.value.trim(); continue; } const r = icSemak(x.value); if (r.e) { papar(r.e); x.focus(); return; } x.value = icFmt(x.value); }
       const kosong = [...f.elements].find(x => x.required && !x.value.trim());
       if (kosong) { papar('Lengkapkan ruangan: ' + (kosong.closest('label')?.firstChild.textContent.trim() || 'wajib')); kosong.focus(); return; }
       sibuk = true;
@@ -3333,6 +3336,29 @@ function bacaMyKad(teks) { const L = String(teks || '').split(/\n+/).map(x => x.
   if (ip >= 0) { const m = al[ip].match(/^(\d{5})\s*(.*)$/); o.alamat.poskod = m[1]; o.alamat.bandar = m[2].trim();
     const ng = al.slice(ip, ip + 3).join(' ').toUpperCase(); o.alamat.negeri = NEGERI.find(n => ng.includes(n.replace(/^W\.P\.\s*/, '').toUpperCase())) || ''; }
   const tt = x => x.toLowerCase().replace(/\b\w/g, c => c.toUpperCase()); for (const k of ['unit', 'jalan', 'taman', 'bandar']) o.alamat[k] = tt(o.alamat[k]); return o; }
+const IC_NEG = (() => { const m = {}, a = (r, n) => r.forEach(k => m[String(k).padStart(2, '0')] = n); a([1, 21, 22, 23, 24], 'Johor'); a([2, 25, 26, 27], 'Kedah'); a([3, 28, 29], 'Kelantan'); a([4, 30], 'Melaka'); a([5, 31, 59], 'Negeri Sembilan'); a([6, 32, 33], 'Pahang'); a([7, 34, 35], 'Pulau Pinang'); a([8, 36, 37, 38, 39], 'Perak'); a([9, 40], 'Perlis'); a([10, 41, 42, 43, 44], 'Selangor'); a([11, 45, 46], 'Terengganu'); a([12, 47, 48, 49], 'Sabah'); a([13, 50, 51, 52, 53], 'Sarawak'); a([14, 54, 55, 56, 57], 'Kuala Lumpur'); a([15, 58], 'Labuan'); a([16], 'Putrajaya'); a([82], 'Tidak diketahui'); for (let k = 60; k <= 99; k++) if (![69, 70, 73, 80, 81, 82, 94, 95, 96, 97].includes(k)) m[k] = 'Luar negara'; return m; })();
+const icFmt = v => { const t = String(v ?? '').trim(); if (/^[\d\s\-\/.]+$/.test(t)) { const d = t.replace(/\D/g, ''); if (d.length === 12) return `${d.slice(0, 6)}-${d.slice(6, 8)}-${d.slice(8)}`; } return t; };
+const icSemak = v => { const d = String(v || '').replace(/\D/g, ''); if (d.length !== 12) return { e: `MyKad mesti 12 digit (${d.length}/12). Jika bukan MyKad, pilih "Bukan MyKad / Pasport".` };
+  const t = icLahir(d); if (!t) return { e: '6 digit pertama bukan tarikh lahir yang sah.' }; const ng = IC_NEG[d.slice(6, 8)];
+  return { t, ng, w: ng ? '' : `Kod negeri ${d.slice(6, 8)} tidak dikenali. Semak semula; boleh tetap disimpan.`, jt: +d.at(-1) % 2 ? 'Lelaki' : 'Perempuan' }; };
+const icBukan = i => i.dataset.bukan === '1' || /[a-z]/i.test(i.value);
+function icUI(i) { if (i.dataset.icUi) return; i.dataset.icUi = '1'; const L = i.closest('label') || i; const w = document.createElement('div'); w.className = 'ic-w';
+  w.innerHTML = `<div class="ic-sw"><button type="button" data-b="0">MyKad</button><button type="button" data-b="1">Bukan MyKad / Pasport</button></div>`; const at = i.parentElement === L ? i : i.closest('span') || i; at.before(w); const hn = document.createElement('span'); hn.className = 'ic-h'; at.after(hn);
+  w.onclick = e => { const b = e.target.closest('[data-b]'); if (!b) return; e.preventDefault(); i.dataset.bukan = b.dataset.b; if (b.dataset.b === '0') i.value = icFmt(i.value); icHint(i); i.focus(); };
+  if (/[a-z]/i.test(i.value)) i.dataset.bukan = '1'; icHint(i); }
+function icHint(i) { const L = i.closest('label') || i.parentElement, hn = L.querySelector('.ic-h'), sw = L.querySelector('.ic-sw'); if (!hn?.classList.contains('ic-h')) return; const bk = icBukan(i);
+  sw?.querySelectorAll('[data-b]').forEach(b => b.classList.toggle('on', (b.dataset.b === '1') === bk)); i.placeholder = bk ? 'No. pasport / IC lain' : '900101-14-5678'; i.inputMode = bk ? 'text' : 'numeric';
+  const v = i.value.trim(), d = v.replace(/\D/g, ''); let t = '', c = 's';
+  if (!v) t = bk ? 'Disimpan seperti ditaip (pasport, IC polis/tentera).' : 'Taip 12 digit; sengkang ditambah sendiri.';
+  else if (bk) t = 'Bukan MyKad: disimpan seperti ditaip, tanpa format.';
+  else if (d.length < 12) t = `${d.length}/12 digit`;
+  else { const r = icSemak(v); if (r.e) { t = r.e; c = 'er'; } else { const u = Math.floor((Date.now() - r.t) / 315576e5); t = `✓ Lahir ${tunjukTkh(tkh(+r.t))} · ${u} thn · ${r.ng || '?'} · ${r.jt}`; c = 'ok'; if (r.w) { t += ` · ⚠ ${r.w}`; c = 'am'; }
+      if (i.dataset.mykad === 'pelanggan') { const a = semua('customers').find(x => x.id !== i.dataset.id && String(x.ic || '').replace(/\D/g, '') === d); if (a) { t += ` · ⚠ IC ini sudah didaftar untuk ${a.name}${a.phone ? ` (${a.phone})` : ''}.`; c = 'am'; } } } }
+  hn.textContent = t; hn.className = 'ic-h ' + c; i.classList.toggle('ic-ok', c === 'ok'); i.classList.toggle('ic-er', c === 'er'); }
+document.addEventListener('focusin', e => { if (e.target.matches?.('input[data-mykad]')) icUI(e.target); });
+document.addEventListener('input', e => { const i = e.target; if (!i.matches?.('input[data-mykad]')) return; icUI(i);
+  if (!icBukan(i) && /^[\d\s\-\/.]*$/.test(i.value)) { const d = i.value.replace(/\D/g, '').slice(0, 12), nv = d.length > 8 ? `${d.slice(0, 6)}-${d.slice(6, 8)}-${d.slice(8)}` : d.length > 6 ? `${d.slice(0, 6)}-${d.slice(6)}` : d; if (nv !== i.value) { const hujung = i.selectionStart === i.value.length; i.value = nv; if (hujung) i.setSelectionRange(nv.length, nv.length); } }
+  icHint(i); });
 const icLahir = ic => { const d = String(ic).replace(/\D/g, ''); if (d.length !== 12) return null; const yy = +d.slice(0, 2), y = yy > new Date().getFullYear() % 100 ? 1900 + yy : 2000 + yy, t = new Date(y, +d.slice(2, 4) - 1, +d.slice(4, 6)); return isNaN(t) || t.getMonth() !== +d.slice(2, 4) - 1 ? null : t; };
 async function imbasMyKad() { if (!boleh('pelanggan')) return toast('Perlu kebenaran urus pelanggan.', true);
   if (!adaOcr()) return toast('Imbas MyKad perlukan APK eczanePOS Cek Harga v1.4.37 atau lebih baru.', true);
@@ -3343,7 +3369,7 @@ async function borangMyKad(o) { const F = (n, l, v, x = '') => h`<label class="f
   const c0 = o.ic && semua('customers').find(c => String(c.ic || '').replace(/\D/g, '') === o.ic.replace(/\D/g, ''));
   await modal({ tajuk: 'Semak maklumat MyKad', hantar: c0 ? 'Kemas kini pelanggan' : 'Simpan pelanggan', batal: 'Batal', badan: h`
     <p class="sub">Semak setiap medan dengan kad. Gambar kad tidak disimpan.</p>
-    ${F('ic', 'No. MyKad', o.ic, 'required inputmode="numeric" placeholder="000000-00-0000"')}<p class="sub" id="mkIc"></p><div id="mkAda">${ada(c0) || ''}</div>
+    ${F('ic', 'No. MyKad', o.ic, 'required inputmode="numeric" data-mykad="imbas" placeholder="900101-14-5678"')}<p class="sub" id="mkIc"></p><div id="mkAda">${ada(c0) || ''}</div>
     <label class="f">Nama penuh<span class="gl-nm">${pilihGelaran('')}<input name="name" value="${o.name || ''}" required autocomplete="off"></span></label>${F('phone', 'No. telefon', c0?.phone || '', 'inputmode="tel" placeholder="cth. 012-345 6789"')}
     ${F('al_unit', 'No. rumah / unit', o.alamat.unit)}${F('al_jalan', 'Jalan', o.alamat.jalan)}${F('al_taman', 'Taman / kawasan', o.alamat.taman)}
     <div class="duo">${F('al_poskod', 'Poskod', o.alamat.poskod, 'inputmode="numeric" maxlength="5"')}${F('al_bandar', 'Bandar', o.alamat.bandar)}</div>
@@ -4313,7 +4339,7 @@ const PAPAR = {
     const kpi = (ik, bg, wr, t, v, bw, k) => h`<button type="button" class="dk-kpi" data-a="plTapis" data-id="${k}"><span class="lam" style="background:${bg};color:${wr}">${ikon(ik)}</span><div><span class="sub">${t}</span><b>${v}</b><span class="sub">${bw}</span></div></button>`;
     const AV = ['#c8f03c', '#b9b1fb', '#8fe3d8', '#ffc78a', '#ffb3cf'], serlah = x => { const q = (S.q || '').trim(); if (!q || !x) return x || ''; const i = x.toLowerCase().indexOf(q.toLowerCase()); return i < 0 ? x : h`${x.slice(0, i)}<mark>${x.slice(i, i + q.length)}</mark>${x.slice(i + q.length)}`; };
     const lalu = t => { const d = Math.floor((now - t) / 864e5); return d <= 0 ? 'Hari ini' : d === 1 ? 'Semalam' : d < 30 ? `${d} hari lalu` : d < 365 ? `${Math.floor(d / 30)} bulan lalu` : `${Math.floor(d / 365)} tahun lalu`; };
-    return h`${kepala('Customers', h`${boleh('lulus') ? h`<button class="btn" data-a="gabungPelanggan">Gabung pendua</button>` : ''}<button class="btn" data-a="importPelanggan">Import CSV</button><button class="btn utama" data-a="borangPelanggan">${ikon('tambah')}Tambah pelanggan</button>`)}
+    return h`${kepala('Customers', h`${boleh('lulus') ? h`<button class="btn" data-a="gabungPelanggan">Gabung pendua</button><button class="btn" data-a="kemasIC">Kemas format IC</button>` : ''}<button class="btn" data-a="importPelanggan">Import CSV</button><button class="btn utama" data-a="borangPelanggan">${ikon('tambah')}Tambah pelanggan</button>`)}
       ${jumLewat ? h`<div class="dk-banner pl-amaran">${ikon('amaran')}<span class="grow"><b>${rm(jumLewat)} lewat bayar</b> daripada ${hutangC.filter(c => st[c.id].lewat).length} pelanggan.</span><button class="btn kecil" data-a="plTapis" data-id="hutang">Lihat</button></div>` : ''}
       <div class="kpi empat-kpi pl-kpi">${kpi('orang', '#eeecff', '#6c5ce7', 'Jumlah pelanggan', semuaC.length, baruBulan ? `+${baruBulan} bulan ini` : 'berdaftar', 'semua')}${kpi('resit', '#e3f8d2', '#3f8a17', 'Aktif bulan ini', aktifBulan, `${pctD.toFixed(0)}% bil berdaftar`, 'aktif')}
         ${kpi('tunai', '#fff0d2', '#8a4b00', 'Tertunggak', rm(jumHutang), `${hutangC.length} pelanggan`, 'hutang')}${kpi('amaran', '#fde7e4', '#b3261e', 'Ada alahan', alah.length, 'disemak semasa jualan', 'alahan')}</div>
@@ -5709,7 +5735,7 @@ async function borangPelanggan(id) {
           ${c.allergies.length ? h`<div class="pe-alahnota" id="peAlN" hidden>${ikon('amaran')}<span>Membuang alahan akan menghilangkan amaran di troli. Pastikan disahkan oleh pelanggan atau ahli farmasi.</span></div>` : ''}`; })() : ''}${c ? h`<button type="button" class="btn kecil pc-sej" data-sej>${ikon('resit')}Lihat sejarah pembelian</button>` : ''}
       ${c ? '' : h`<div class="pb-atas"><div class="dk-tog pb-jenis" role="radiogroup" aria-label="Jenis pelanggan"><label><input type="radio" name="jenisP" value="i" checked>${ikon('orang')}Individu</label><label><input type="radio" name="jenisP" value="s">${ikon('pembekal')}Syarikat / klinik</label></div><div class="pb-lengkap"><span class="sub" id="pbLk"></span><span class="py-pbar"><i id="pbLb"></i></span></div></div>`}
       <div class="duo pb-duo"><label class="f pb-nama"><span id="pbNL">Nama penuh</span> <span class="wajib">*</span><span class="gl-nm">${pilihGelaran(c?.gelaran)}<input name="name" value="${c?.name}" required autocomplete="off" placeholder="Contoh: Siti Aminah"></span></label>
-        <p class="sub pb-dup" id="pbDupN" hidden style="grid-column:1/-1"></p><label class="f">No. telefon<span class="pb-tel"><i>${ikon('telefon')}</i><input name="phone" inputmode="tel" value="${c?.phone}" autocomplete="off" placeholder="012-345 6789"></span><span class="sub pb-dup" id="pbDup" hidden></span></label><label class="f">No. kad pengenalan <span class="sub">(pilihan)</span><input name="ic" value="${c?.ic || ''}" inputmode="numeric" autocomplete="off" placeholder="900101-08-1234"></label></div>
+        <p class="sub pb-dup" id="pbDupN" hidden style="grid-column:1/-1"></p><label class="f">No. telefon<span class="pb-tel"><i>${ikon('telefon')}</i><input name="phone" inputmode="tel" value="${c?.phone}" autocomplete="off" placeholder="012-345 6789"></span><span class="sub pb-dup" id="pbDup" hidden></span></label><label class="f">No. kad pengenalan <span class="sub">(pilihan)</span><input name="ic" value="${c?.ic || ''}" data-mykad="pelanggan" data-id="${c?.id || ''}" inputmode="numeric" autocomplete="off" placeholder="900101-14-5678"></label></div>
       <fieldset class="f al-set"><legend>Alamat <span class="sub">(pilihan · untuk penghantaran, invois dan rekod racun)</span></legend>${(() => { const a = alamatDari(c); return h`
         <div class="al-g"><label class="al-unit">No. rumah / unit<input name="al_unit" value="${a.unit}" autocomplete="off" placeholder="Contoh: No. 12 atau A-3-5"></label><label class="al-jln">Jalan<input name="al_jalan" value="${a.jalan}" autocomplete="off" placeholder="Contoh: Jalan Contoh 3"></label>
         <label class="al-tmn">Taman / kawasan<input name="al_taman" value="${a.taman}" autocomplete="off" placeholder="Contoh: Taman Contoh"></label>
@@ -6782,6 +6808,12 @@ const A = {
       async buat(f) { const v = Math.round(+f.laras || 0); if (!v) return true; if (!f.sebab?.trim()) throw Error('Nyatakan sebab pelarasan.'); if (v < 0 && -v > mi.baki) throw Error('Tolakan melebihi baki.');
         await DB.commit([entriMata(id, 'laras', v, f.sebab.trim()), audit('Pelarasan mata', `${c.name}: ${v > 0 ? '+' : ''}${v} mata. ${f.sebab.trim()}`)]); toast('Pelarasan mata disimpan.'); lukisLaman(); return true; } });
   },
+  async kemasIC() { wajib('lulus'); const C = semua('customers'), ubah = C.filter(c => c.ic && icFmt(c.ic) !== c.ic), lain = C.filter(c => c.ic && !/^\d{6}-\d{2}-\d{4}$/.test(icFmt(c.ic))).length;
+    const g = new Map(); C.forEach(c => { const d = String(c.ic || '').replace(/\D/g, ''); if (d.length === 12) g.set(d, (g.get(d) || 0) + 1); }); const dup = [...g.values()].filter(n => n > 1).length;
+    if (!ubah.length) return toast(`Semua IC sudah dalam format xxxxxx-xx-xxxx.${lain ? ` ${lain} bukan 12 digit (tidak diubah).` : ''}${dup ? ` ${dup} IC pendua: guna Gabung pendua.` : ''}`);
+    const ok = await modal({ tajuk: 'Kemas format IC', hantar: `Kemas ${ubah.length} rekod`, badan: h`<p>${String(ubah.length)} rekod akan ditukar ke format <b>xxxxxx-xx-xxxx</b>. ${String(lain)} bukan 12 digit tidak diubah.${dup ? h` <b>${String(dup)}</b> IC pendua dijumpai: semak melalui Gabung pendua.` : ''}</p>
+      <table class="tx"><thead><tr><th>Sebelum</th><th>Selepas</th></tr></thead><tbody>${ubah.slice(0, 5).map(c => h`<tr><td>${c.ic}</td><td>${icFmt(c.ic)}</td></tr>`)}</tbody></table>` });
+    if (!ok) return; await DB.commit([...ubah.map(c => ['customers', { ...c, ic: icFmt(c.ic) }]), audit('Kemas format IC', `${ubah.length} rekod pelanggan`)]); toast(`${ubah.length} IC dikemas.`); lukis(); },
   importPelanggan() {
     wajib('lulus'); let rows = null, H = null; const kira = n => n.toLocaleString('ms-MY');
     const pilihan = f => ({ gabung: f.gabung.checked, gabungNama: f.gabungNama.checked, sedia: f.sedia.value });
@@ -7460,7 +7492,7 @@ const A = {
   hrUbah(id) { wajib('syarikat'); const x = id ? D.staf.get(id) : {}, v = k => esc(String(x[k] ?? '')), U = semua('users').filter(u => u.active !== false);
     const I = (n, k, o = '') => `<label class="f">${n}<input name="${k}" value="${v(k)}" ${o}></label>`;
     modal({ tajuk: id ? `Edit · ${x.nama}` : 'Staf baharu', lebar: 860, badan: new Raw(`<div class="hr-f">
-      <fieldset><legend>Peribadi</legend><div class="hr-c2">${I('Nama penuh (seperti MyKad)', 'nama', 'required')}${I('No. MyKad', 'ic', 'inputmode="numeric" placeholder="YYMMDD-PB-###G"')}${I('No. telefon', 'telefon', 'inputmode="tel"')}${I('E-mel', 'email', 'type="email"')}</div>
+      <fieldset><legend>Peribadi</legend><div class="hr-c2">${I('Nama penuh (seperti MyKad)', 'nama', 'required')}${I('No. MyKad', 'ic', 'inputmode="numeric" data-mykad="staf" autocomplete="off" placeholder="900101-14-5678"')}${I('No. telefon', 'telefon', 'inputmode="tel"')}${I('E-mel', 'email', 'type="email"')}</div>
         <p class="sub hr-ic" id="hrIc">Tarikh lahir, umur dan jantina dikira daripada No. MyKad.</p>
         ${I('Alamat baris 1', 'al1')}${I('Alamat baris 2', 'al2')}${I('Alamat baris 3', 'al3')}<div class="hr-c3">${I('Poskod', 'poskod', 'inputmode="numeric" maxlength="5"')}${I('Bandar', 'bandar')}<label class="f">Negeri<select name="negeri"><option value=""></option>${NEGERI.map(n => `<option ${x.negeri === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div></fieldset>
       <fieldset><legend>Pekerjaan</legend><div class="hr-c2">${I('ID staf', 'noStaf')}${I('Jawatan', 'jawatan', 'placeholder="cth. Pembantu Farmasi"')}${I('Tarikh mula bekerja', 'mula', 'type="date"')}${I('Tarikh tamat / berhenti (jika ada)', 'tamat', 'type="date"')}<label class="f">Akaun POS <span class="sub">(pilihan)</span><select name="userId"><option value="">— tiada —</option>${U.map(u => `<option value="${u.id}" ${x.userId === u.id ? 'selected' : ''}>${esc(u.name)}</option>`).join('')}</select></label></div>
@@ -7593,7 +7625,7 @@ const A = {
     csvDl(`gaji-${bln}.csv`, [['Nama', 'MyKad', 'No KWSP', 'No PERKESO', 'Bank', 'No akaun', 'Pokok', 'Elaun', 'Komisen', 'OT', 'Kasar', 'KWSP pekerja', 'KWSP majikan', 'PERKESO pekerja', 'PERKESO majikan', 'SIP pekerja', 'SIP majikan', 'LINDUNG 24 Jam', 'PCB', 'Pendahuluan', 'Potongan lain', 'Tuntutan', 'Bersih', 'No gaji', 'Status'],
       ...L.map(g => { const x = D.staf.get(g.stafId) || {}, k = kiraGaji(x, g); return [x.nama, x.ic, x.kwsp, x.socso, x.bank, x.akaun, k.pokok, k.elJ, k.kom, k.otJ, k.kasar, k.kw.ee, k.kw.er, k.so.ee, k.so.er, k.so.sipEe, k.so.sipEr, k.so.l24, k.pcb, k.adv, r2(jumlah(k.lp, e => +e.a)), k.tun, k.bersih, g.no || '', g.status]; })]);
     DB.commit([audit('Muat turun CSV gaji', blnT(bln))]); },
-  ksBaru() { wajib('pelanggan'); modal({ tajuk: 'Pelanggan baharu', badan: h`<label class="f">Nama<input name="nama" required></label><label class="f">No. telefon<input name="tel" inputmode="tel" placeholder="012-345 6789"></label><label class="f">No. IC <span class="sub">(pilihan, untuk umur)</span><input name="ic" inputmode="numeric"></label>`,
+  ksBaru() { wajib('pelanggan'); modal({ tajuk: 'Pelanggan baharu', badan: h`<label class="f">Nama<input name="nama" required></label><label class="f">No. telefon<input name="tel" inputmode="tel" placeholder="012-345 6789"></label><label class="f">No. IC <span class="sub">(pilihan, untuk umur)</span><input name="ic" inputmode="numeric" data-mykad="pelanggan" autocomplete="off"></label>`,
     buat: async f => { const tel = f.tel.trim(), d = tel.replace(/\D/g, ''); if (d && semua('customers').some(c => !c.padam && (c.phone || '').replace(/\D/g, '') === d)) throw Error('No. telefon ini sudah didaftarkan. Cari pelanggan itu.');
       const c = { id: uid(), at: Date.now(), name: f.nama.trim(), phone: tel, ic: f.ic.trim(), email: '', company: '', address: '', tin: '', allergies: [], nkda: false, note: '', terma: 30, hadKredit: 0 };
       await DB.commit([['customers', c], audit('Tambah pelanggan', `${c.name} (bacaan kesihatan)`)]); S.ksC = c.id; S.ksQ = ''; lukis(); setTimeout(() => A.ksTambah(c.id), 50); return true; } }); },
