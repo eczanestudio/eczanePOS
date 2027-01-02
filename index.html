@@ -2269,6 +2269,7 @@ document.addEventListener('change', e => { const t = e.target; if (t.name !== 'c
   const k = racunDariKat(t.value); if (k && (!sel.value || sel.dataset.auto)) { sel.value = k; sel.dataset.auto = '1'; toast(`Kelas racun ditetapkan: ${RACUN[k]}. Boleh ditukar jika perlu.`); } else if (!k && sel.dataset.auto) { sel.value = ''; delete sel.dataset.auto; } }, true);
 document.addEventListener('change', e => { if (e.target.name === 'racun') delete e.target.dataset.auto; }, true);
 async function rekodRacun() { const L = S.troli.items.map(i => D.products.get(i.productId)).filter(racunOf); if (!L.length) return true;
+  if (S.troli.racun && S.troli.racunIds && L.every(p => S.troli.racunIds.includes(p.id))) return true; /* sudah direkod untuk bil ini; tiada ubat racun baru */
   const rx = L.some(p => RC_RX.includes(p.racun)), c = D.customers.get(S.troli.customerId), R0 = S.troli.racun || {};
   S.troli.memoRc = { rx, teks: (tetapan().memoRacun ?? MEMO_RC0).trim() }; try { siarTroli(); } catch { }
   const R = await modal({ tajuk: 'Rekod bekalan racun', hantar: 'Simpan & teruskan bayaran',
@@ -2281,7 +2282,7 @@ async function rekodRacun() { const L = S.troli.items.map(i => D.products.get(i.
       <p class="sub" style="margin:0">${rx ? 'Kumpulan A, B dan Psikotropik memerlukan butiran preskripsi.' : 'Kumpulan C: dibekalkan oleh ahli farmasi dan direkodkan.'} Maklumat ini disimpan bersama jualan dan dipaparkan dalam Daftar Racun.</p>`,
     buat(f) { const o = {}; for (const k of ['nama', 'ic', 'alamat', 'umur', 'tujuan', 'preskriber', 'noRx', 'tkhRx', 'farmasi']) o[k] = (f[k] || '').trim(); if (!o.nama || !o.ic) throw Error('Masukkan nama dan No. KP pesakit.'); return o; } });
   delete S.troli.memoRc; try { siarTroli(); } catch { }
-  if (!R) return false; S.troli.racun = R;
+  if (!R) return false; S.troli.racun = R; S.troli.racunIds = L.map(p => p.id);
   try { const ops = [];
     if (c) { const k = { ...c }; let ubah = false; if (!c.ic && R.ic) { k.ic = R.ic; ubah = true; } if (!c.address && R.alamat) { k.address = R.alamat; ubah = true; } if (ubah) ops.push(['customers', k], audit('Kemaskini pelanggan', `${c.name}: maklumat dari rekod racun`)); }
     else if (R.nama && R.ic) { const ada = semua('customers').find(x => x.ic && x.ic.replace(/\D/g, '') === R.ic.replace(/\D/g, ''));
