@@ -3489,7 +3489,7 @@ function jlLine(V, lbl, sas) { const W = 330, H = 92, n = V.length, lo = Math.mi
 const JL_KAT = ['#6c5ce7', '#2ec4b6', '#ffa94d', '#e86aa6', '#4dabf7', '#adb5bd'];
 function lukisJualan() {
   const J = S.jl ||= { tab: 'hari', tp: 'bulan' }, u = S.user, own = u.role === 'owner';
-  if (u.role === 'staf') { $('#root').innerHTML = h`<div class="jl"><main class="jl-bd"><div class="jl-c"><h3>Akses terhad</h3><p>App Jualan hanya untuk owner dan manager.</p><button class="btn utama" data-a="keluar">Log keluar</button></div></main></div>`; return; }
+  if (u.role === 'staf') { $('#root').innerHTML = h`<div class="jl"><main class="jl-bd"><div class="jl-c"><h3>Akses terhad</h3><p>eczanePOS Sales hanya untuk owner dan manager.</p><button class="btn utama" data-a="keluar">Log keluar</button></div></main></div>`; return; }
   const bersih = m => m.jualan - m.refund, untung = m => bersih(m) - m.kos, kv = (a, b, c = '') => h`<div class="jl-k"><span>${a}</span><b>${b}</b><small>${c}</small></div>`;
   const sync = AWAN.aktif ? h`<span class="jl-sync">● Synced</span>` : h`<span class="jl-sync off">● Tiada sync</span>`;
   let top, bd; const kini0 = tkh(), d = J.tkh && J.tkh < kini0 ? J.tkh : kini0, ini = d === kini0, tD = new Date(d + 'T12:00');
@@ -3784,7 +3784,7 @@ document.addEventListener('input', e => { const t = e.target; if (t.id === 'lrT'
 function lukisLogin() {
   const t = tetapan(), us = semua('users').filter(u => u.active), maks = us.some(u => (u.pinLen || 6) > 4) ? 6 : 4;
   let pin = '', sibuk = false;
-  $('#root').innerHTML = h`<div class="masuk"><div class="masuk-isi"><div class="splash-logo kecil">${LOGO}</div><h1>eczanePOS${MOD_CEK ? h` <span style="color:#d4f53c">Cek</span>` : MOD_JUALAN ? h` <span style="color:#d4f53c">Jualan</span>` : MOD_HARGA ? h` <span style="color:#d4f53c">Harga</span>` : ''}</h1><p class="sub">${t.nama} · Masukkan PIN 4 digit</p>
+  $('#root').innerHTML = h`<div class="masuk"><div class="masuk-isi"><div class="splash-logo kecil">${LOGO}</div><h1>eczanePOS${MOD_CEK ? h` <span style="color:#d4f53c">Cek</span>` : MOD_JUALAN ? h` <span style="color:#d4f53c">Sales</span>` : MOD_HARGA ? h` <span style="color:#d4f53c">Harga</span>` : ''}</h1><p class="sub">${t.nama} · Masukkan PIN 4 digit</p>
     <div class="titik-pin" aria-hidden="true">${Array.from({ length: 4 }, () => h`<i></i>`)}</div><p id="lr" role="alert" aria-live="assertive"></p>
     <div class="numpad" role="group" aria-label="Papan nombor PIN">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => h`<button type="button" data-n="${n}">${n}</button>`)}<button type="button" data-n="c" aria-label="Kosongkan">C</button><button type="button" data-n="0">0</button><button type="button" data-n="x" aria-label="Padam satu digit">⌫</button></div>${!AWAN.cfg?.on ? h`<button type="button" class="btn masuk-awan" id="ambilAwan">${ikon('gerak')}Peranti baharu? Ambil data dari awan</button>` : ''}<button type="button" class="lupa-pin" id="lupaPin">Lupa PIN owner?</button></div></div>`;
   $('#ambilAwan')?.addEventListener('click', ambilDariAwan); $('#lupaPin')?.addEventListener('click', lupaPin);
