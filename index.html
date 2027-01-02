@@ -2139,7 +2139,7 @@ async function sahPelulus(f, calon) {
    4. LOGIK STOK & JUALAN
    ============================================================ */
 let _bIdx = null, _bVer = -1;
-const batchOf = pid => { if (_bVer !== DB.ver || !_bIdx) { _bIdx = new Map(); for (const b of D.batches.values()) if (b.qty > 0) (_bIdx.get(b.productId) || _bIdx.set(b.productId, []).get(b.productId)).push(b); for (const l of _bIdx.values()) l.sort((a, b) => a.expiry.localeCompare(b.expiry)); _bVer = DB.ver; } return (_bIdx.get(pid) || []).slice(); };
+const batchOf = pid => { if (_bVer !== DB.ver || !_bIdx) { _bIdx = new Map(); for (const b of D.batches.values()) if (b.qty > 0) (_bIdx.get(b.productId) || _bIdx.set(b.productId, []).get(b.productId)).push(b); for (const l of _bIdx.values()) l.sort((a, b) => !a.expiry - !b.expiry || (a.expiry || '').localeCompare(b.expiry || '')); _bVer = DB.ver; } return (_bIdx.get(pid) || []).slice(); };
 const luputkah = b => b.expiry < tkh();
 const bolehJual = pid => batchOf(pid).filter(b => !luputkah(b));
 const SERVIS = 99999;
@@ -5955,13 +5955,12 @@ function catatGRN(id, invoice, invDate, items, fail = '', kons = false) {
         const t = l.qty - diterima(p0, i);
         if (q > t) throw Error(`${l.name}: ${q} melebihi baki pesanan ${t}. Buat pesanan berasingan untuk lebihan.`);
         const no = String(it.no || '').trim(), ex = it.ex || '';
-        if (!no) throw Error(`Masukkan no. batch untuk ${l.name}.`);
-        if (!/^\d{4}-\d\d-\d\d$/.test(ex)) throw Error(`Masukkan tarikh luput untuk ${l.name}.`);
-        if (ex < tkh()) throw Error(`${l.name}: stok yang sudah luput tidak boleh diterima.`);
+        if (ex && !/^\d{4}-\d\d-\d\d$/.test(ex)) throw Error(`Tarikh luput ${l.name} tidak sah.`);
+        if (ex && ex < tkh()) throw Error(`${l.name}: stok yang sudah luput tidak boleh diterima.`);
         const cost = it.cost == null || it.cost === '' ? l.cost : typeof it.cost === 'number' ? it.cost : sen(it.cost, `Kos ${l.name}`);
         const sama = b => b.productId === l.productId && b.no === no && !!b.kons === kons, ada = Object.values(bm).find(sama) || semua('batches').find(sama);
-        if (ada && ada.expiry !== ex) throw Error(`${l.name}: batch ${no} sudah direkod dengan tarikh luput ${tunjukTkh(ada.expiry)}. Semak kotak semula.`);
-        let b = ada && (bm[ada.id] ??= salin(ada));
+        if (ada && ex && ada.expiry && ada.expiry !== ex) throw Error(`${l.name}: batch ${no} sudah direkod dengan tarikh luput ${tunjukTkh(ada.expiry)}. Semak kotak semula.`);
+        let b = ada && (bm[ada.id] ??= salin(ada)); if (b && ex && !b.expiry) b.expiry = ex;
         if (!b) { b = { id: uid(), productId: l.productId, no, expiry: ex, qty: 0, cost, ...(kons ? { kons: p0.supplierId } : {}) }; bm[b.id] = b; }
         const F = l.f || 1, qb = q * F, cb = Math.round(cost / F);
         b.cost = Math.round((b.qty * b.cost + qb * cb) / (b.qty + qb)); b.qty += qb; kos[l.productId] = cb;
@@ -5988,7 +5987,7 @@ async function terimaPO(id) {
       <div class="grn-senarai">${idx.map(i => { const l = po.lines[i], t = l.qty - diterima(po, i), sd = diterima(po, i); return h`<div class="grn-kad" data-i="${i}" data-t="${t}">
         <div class="grn-atas"><div class="grow"><b>${l.name}</b> <span class="sub">${l.strength}</span><span class="sub" style="display:block">Dipesan ${l.qty} · ${sd ? `sudah terima ${sd} · ` : ''}baki ${t} ${l.unit}</span></div><span class="tag" data-st></span></div>
         <div class="grn-medan"><div class="f"><span>Kuantiti</span><div class="grn-step"><button type="button" class="btn" data-d="-1" aria-label="Kurang">−</button><input name="q${i}" inputmode="numeric" value="${t}" aria-label="Kuantiti ${l.name}"><button type="button" class="btn" data-d="1" aria-label="Tambah">+</button></div></div>
-          <label class="f">No. batch<input name="b${i}" placeholder="Contoh: A2301" autocomplete="off"></label><label class="f">Tarikh luput<input type="date" name="e${i}" min="${tkh()}"></label><label class="f">Kos seunit (RM)<input name="c${i}" inputmode="decimal" value="${(l.cost / 100).toFixed(2)}"></label></div>
+          <label class="f">No. batch <span class="sub">pilihan</span><input name="b${i}" placeholder="Contoh: A2301" autocomplete="off"></label><label class="f">Tarikh luput <span class="sub">pilihan</span><input type="date" name="e${i}" min="${tkh()}"></label><label class="f">Kos seunit (RM)<input name="c${i}" inputmode="decimal" value="${(l.cost / 100).toFixed(2)}"></label></div>
         <div class="grn-bawah"><span class="sub" data-sub></span><b data-jum></b></div></div>`; })}</div>
       <p class="sub">Tukar kuantiti kepada 0 bagi produk yang belum sampai. Kos seunit baharu akan dikemas kini pada produk.</p>`,
     sedia(f, d) {
@@ -5997,11 +5996,11 @@ async function terimaPO(id) {
       f.kons.addEventListener('change', kn); kn();
       const k = () => { let tot = 0, n = 0, siap = true, sd2 = 0;
         d.querySelectorAll('.grn-kad').forEach(c => { const i = c.dataset.i, t = +c.dataset.t, q = Number(f['q' + i].value) || 0, kos = Math.round((Number(f['c' + i].value) || 0) * 100), ex = f['e' + i].value, hr = ex ? hariKe(ex) : null;
-          tot += q * kos; if (q) n++; const kurang = q && (!f['b' + i].value.trim() || !ex); if (kurang) siap = false;
+          tot += q * kos; if (q) n++; const kurang = false;
           const st = $('[data-st]', c); st.className = 'tag ' + (!q ? '' : q > t ? 'ba' : q < t ? 'am' : 'ok'); st.textContent = !q ? 'Belum sampai' : q > t ? 'Melebihi pesanan' : q < t ? 'Separa' : 'Penuh';
           c.classList.toggle('grn-x', !q); c.classList.toggle('grn-ms', !!kurang); c.classList.toggle('grn-ok', !!q && !kurang); if (q && !kurang) sd2++; $('[data-jum]', c).textContent = rm(q * kos);
           $('[data-sub]', c).innerHTML = q ? (kurang ? '<span style="color:var(--bahaya)">Isi no. batch & tarikh luput</span>' : hr !== null && hr < 180 ? `<span style="color:#d9822b">Luput dalam ${hr} hari</span>` : `${q} × RM ${(kos / 100).toFixed(2)}`) : 'Tidak diterima kali ini'; });
-        $('#tj', d).textContent = rm(tot); $('#grnPg', d).innerHTML = n ? `<b><i style="width:${Math.round(sd2 / n * 100)}%"></i></b><em>${sd2}/${n} lengkap batch & luput</em>` : ''; btn.disabled = !n; btn.textContent = !n ? 'Tiada barang diterima' : `Terima ${n} produk · ${rm(tot)}`; btn.title = siap ? '' : 'Lengkapkan batch & tarikh luput'; };
+        $('#tj', d).textContent = rm(tot); $('#grnPg', d).innerHTML = ''; btn.disabled = !n; btn.textContent = !n ? 'Tiada barang diterima' : `Terima ${n} produk · ${rm(tot)}`;  };
       d.addEventListener('input', k);
       d.addEventListener('click', e => { const t = e.target.closest('[data-d],[data-isi]'); if (!t) return;
         if (t.dataset.isi) d.querySelectorAll('.grn-kad').forEach(c => f['q' + c.dataset.i].value = t.dataset.isi === 'penuh' ? c.dataset.t : 0);
