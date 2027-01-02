@@ -3426,10 +3426,10 @@ function hgImbas(q) { const { p } = produkDariKod(q), pr = p || semua('products'
         <div class="hg-rm">${rc ? h`<span class="rc">${rc === 'PS' ? 'PSIKO' : `POISON ${rc}`}</span>` : ''}${pr.lokasi ? h`<span class="lk">📍 ${pr.lokasi}</span>` : ''}${pr.servis ? '' : st <= 0 ? h`<span class="lo">Habis</span>` : st <= (pr.min || 0) ? h`<span class="lo">Stok rendah ${String(st)}</span>` : h`<span class="ok">Stok ${String(st)}</span>`}${pk ? h`<span>${pk.u} ${rm(pk.price)}</span>` : ''}</div>
         ${!pr.servis && !(pr.lokasi || '').trim() ? h`<button class="hg-slk" data-a="hgLok" data-id="${pr.id}">📍 Belum ada lokasi · <b>Set lokasi (scan QR rak)</b></button>` : ''}<div class="hg-ha">${!pr.servis && boleh('urusstok') ? h`<button data-a="hgQty" data-id="${pr.id}">✎ Qty</button>` : ''}<button data-a="hgNext">Scan seterusnya</button><button class="u" data-a="hgLihat" data-id="${pr.id}">Butiran ›</button></div></div>`.toString();
       const c = $('#hgN'); if (c) { c.hidden = false; c.textContent = `Mod berterusan · ${G.n} diimbas`; } }
-    else kad.innerHTML = h`<div class="hg-hc"><div class="hg-nf"><i>?</i><div><b>Barcode tidak dijumpai</b><small>${q} · tiada dalam senarai produk</small></div></div><div class="hg-ha"><button data-a="hgNext">Cuba lagi</button><button class="u" data-a="hgCariNama">Cari nama</button></div></div>`.toString();
+    else return A.hgAsing(q);
     const ht = $('#hgHint'); if (ht) ht.hidden = true; return; }
   if (pr) { tutupKamera(); S.hg = { ...S.hg, id: pr.id, kp: '', imbas: q, tab: 'harga' }; hgBaru.tambah(pr.id); return lukis(); }
-  const s2 = $('#ciKamSt'); if (s2) s2.textContent = `Tiada produk untuk ${q}`; }
+  if ($('#hgHit')) return A.hgAsing(q); const s2 = $('#ciKamSt'); if (s2) s2.textContent = `Tiada produk untuk ${q}`; }
 /* Mod kira stok (round check) dalam Cek Harga: guna rekod kiraan & kelulusan POS */
 const HG_POISON = 'Poison B/C', hgRakList = () => { const M = new Map(); for (const p of semua('products')) { if (!p.active || p.servis) continue; const r = (p.lokasi || '').trim(); if (r) M.set(r, (M.get(r) || 0) + 1); } return [...M].sort((a, b) => a[0].localeCompare(b[0], 'ms', { numeric: true })); };
 const hgRakItem = rak => semua('products').filter(p => p.active && !p.servis && (rak === HG_POISON ? ['B', 'C'].includes(racunOf(p)) : (p.lokasi || '').trim() === rak)).sort((a, b) => a.name.localeCompare(b.name));
@@ -3443,11 +3443,14 @@ function hgKiraKad() { const G = S.hg, K = S.kira, el = $('#hgKk'); if (!el || !
     ${U.length > 1 ? h`<div class="hg-kun">${U.map((x, i) => h`<button class="${(G.kU || 0) === i ? 'on' : ''}" data-a="hgKiraUnit" data-id="${String(i)}">${x.u}${x.f > 1 ? ` (${x.f})` : ''}</button>`)}</div>` : ''}
     <div class="hg-kkp">${['1', '2', '3', '+1', '4', '5', '6', '−1', '7', '8', '9'].map(k => h`<button class="${k.length > 1 ? 'm' : ''}" data-a="hgKiraKey" data-id="${k}">${k}</button>`)}<button class="o" data-a="hgKiraSimpan">✓ Simpan<br>&amp; scan</button><button class="m" data-a="hgKiraKey" data-id="Padam">Padam</button><button data-a="hgKiraKey" data-id="0">0</button><button class="m" data-a="hgKiraKey" data-id="⌫">⌫</button></div>`.toString();
   const c = $('#hgKn'); if (c) { const L = hgRakItem(K.rak); const d = L.filter(x => K.items[x.id]).length; c.innerHTML = `<b>${d}</b> / ${L.length} dikira`; const g = $('#hgKpg'); if (g) g.style.width = (L.length ? Math.round(d / L.length * 100) : 0) + '%'; } }
-function hgAsKad(el) { const G = S.hg, K = S.kira, q = G.kAs, M = G.kAsM, x = (K.asing || []).find(a => a.k === q) || {}; el.hidden = false;
+function asTgt() { if (S.hg?.kr?.lang === 'kira' && S.kira) { const K = S.kira; K.asing ||= []; return { L: K.asing, op: () => ['kiraan', K], rak: K.rak || '', kid: K.id, kira: true }; }
+  const r = D.settings.get('asing') || { id: 'asing', items: [] }, c = { ...r, items: (r.items || []).map(x => ({ ...x })) }; return { L: c.items, op: () => ['settings', c], rak: '', kid: 'asing', kira: false }; }
+function hgAsLukis() { const G = S.hg; if (G.kr?.lang === 'kira') return hgKiraKad(); const el = $('#hgHit'); if (!el) return; if (G.kAs) hgAsKad(el); else el.innerHTML = ''; }
+function hgAsKad(el) { const G = S.hg, T = asTgt(), K = { rak: T.rak || 'Cek Harga' }, q = G.kAs, M = G.kAsM, x = T.L.find(a => a.k === q) || {}; el.hidden = false;
   const kep = h`<div class="hg-asn"><i>?</i><div><b>Barcode belum didaftar</b><small>${q} · ${K.rak || '-'}</small></div><button class="hg-asx" data-a="hgAsX" aria-label="Tutup">✕</button></div>`;
   let bd;
   if (M === 'daftar') bd = h`<div class="hg-asf"><label>Nama produk *<input id="hgAsNm" autocomplete="off" placeholder="Nama pada kotak"></label><div class="g2"><label>Kekuatan / saiz<input id="hgAsSt" autocomplete="off"></label><label>Unit asas<input id="hgAsU" value="unit" autocomplete="off"></label></div>
-      <label>Kategori<select id="hgAsKt">${katSenarai().map(k => h`<option>${k}</option>`)}</select></label><div class="g2"><label>Harga jual (RM) *<input id="hgAsH" inputmode="decimal"></label><label>Kuantiti dikira *<input id="hgAsN" inputmode="numeric" value="${x.n != null ? String(x.n) : ''}"></label></div>
+      <label>Kategori<select id="hgAsKt">${katSenarai().map(k => h`<option>${k}</option>`)}</select></label><div class="g2"><label>Harga jual (RM) *<input id="hgAsH" inputmode="decimal"></label><label>${T.kira ? 'Kuantiti dikira *' : 'Kuantiti di rak (pilihan)'}<input id="hgAsN" inputmode="numeric" value="${x.n != null ? String(x.n) : ''}"></label></div>
       <p class="hg-asnt">Kos, batch dan kelas racun diisi pengurus di PC. Produk disimpan sebagai draf (tidak aktif) dan belum boleh dijual sehingga diluluskan.</p>
       <div class="hg-asb2"><button data-a="hgAsM" data-id="">Batal</button><button class="u" data-a="hgAsDaftar">✓ Simpan &amp; scan</button></div></div>`;
   else if (M === 'qty') bd = h`<div class="hg-asf"><label>Kuantiti fizikal di rak *<input id="hgAsN" inputmode="numeric" value="${x.n != null ? String(x.n) : ''}"></label><div class="hg-asb2"><button data-a="hgAsM" data-id="">Batal</button><button class="u" data-a="hgAsQty">✓ Simpan &amp; scan</button></div></div>`;
@@ -3455,10 +3458,10 @@ function hgAsKad(el) { const G = S.hg, K = S.kira, q = G.kAs, M = G.kAsM, x = (K
     bd = h`<div class="hg-asf"><div class="g2b"><input id="hgAsQ" placeholder="Cari nama produk" value="${G.kAsQ || ''}" autocomplete="off"><button class="u" data-a="hgAsCari">Cari</button></div>
       ${L.map(p => h`<button class="hg-asp" data-a="hgAsPadan" data-id="${p.id}"><b>${p.name} ${p.strength || ''}</b><small>${p.barcode ? `barcode …${String(p.barcode).slice(-4)}` : 'tiada barcode'}${p.lokasi ? ` · ${p.lokasi}` : ''}</small></button>`)}
       ${G.kAsQ && !L.length ? h`<p class="hg-asnt">Tiada padanan.</p>` : ''}<div class="hg-asb2"><button data-a="hgAsM" data-id="">Kembali</button></div></div>`; }
-  else bd = h`<p class="hg-asi">Barcode ini disimpan dalam senarai <b>Belum daftar</b> sesi kira ini.</p><div class="hg-asb">
-      ${boleh('produk') ? h`<button class="u" data-a="hgAsM" data-id="daftar">＋ Daftar produk baru<small>Isi nama &amp; harga sekarang, terus dikira</small></button>` : ''}
+  else bd = h`<p class="hg-asi">Barcode ini disimpan dalam senarai <b>Belum daftar</b>${T.kira ? ' sesi kira ini' : ' untuk semakan pengurus'}.</p><div class="hg-asb">
+      ${boleh('produk') ? h`<button class="u" data-a="hgAsM" data-id="daftar">＋ Daftar produk baru<small>Isi nama &amp; harga sekarang${T.kira ? ', terus dikira' : ' · draf untuk pengurus'}</small></button>` : ''}
       <button data-a="hgAsM" data-id="padan">🔗 Padankan dengan produk sedia ada<small>Cth: barcode kotak baru untuk ubat yang sama</small></button>
-      <button class="l" data-a="hgAsM" data-id="qty">✎ Catat kuantiti sahaja<small>Pengurus daftar kemudian di PC</small></button><button data-a="hgAsX">Langkau</button></div>`;
+      <button class="l" data-a="hgAsM" data-id="qty">✎ Catat kuantiti sahaja<small>Pengurus daftar kemudian di PC</small></button><button data-a="hgAsX">${T.kira ? 'Langkau' : 'Scan seterusnya'}</button></div>`;
   el.innerHTML = h`<div class="hg-as">${kep}${bd}</div>`.toString(); }
 function hgKiraHtml(G) { const R = G.kr, K = S.kira;
   if (R.lang === 'siap') { const d = R.siap; return h`<header class="hg-top hg-sjh"><div class="hg-sjr"><b>Dihantar ✓</b><button data-a="hgKiraX">✕</button></div></header>
@@ -4385,8 +4388,8 @@ const PAPAR = {
     return h`${kepala('Products', h`${boleh('lulus') && barcodePendua().length ? h`<button class="btn" style="color:#c0392b" data-a="gabungPendua">🧹 Gabung pendua (${String(barcodePendua().length)})</button>` : ''}<button class="btn" data-a="importProduk">Import CSV</button><button class="btn" data-a="tagHarga">${ikon('tag')}Cetak tag harga</button><button class="btn" data-a="larasHarga">Pelarasan harga</button><button class="btn utama" data-a="borangProduk">Tambah produk</button>`)}
       <div class="kpi empat-kpi">${kpi('kotak', '#eeecff', '#6c5ce7', 'Produk aktif', aktif.length, `${semuaP.length - aktif.length} tidak aktif`)}${kpi('tag', '#fff1dc', '#d9822b', 'Tanpa lokasi', tanpaLok, 'perlu ditetapkan')}
         ${kpi('amaran', '#fde7f0', '#d63384', 'Stok rendah', rendah, 'bawah paras minimum')}${kpi('tunai', '#e3f8d2', '#3f8a17', kos ? 'Nilai stok (kos)' : 'Nilai stok (jualan)', rm(nilai), 'semua batch')}</div>
-      ${(() => { const AS = semua('kiraan').flatMap(k => (k.asing || []).filter(x => !x.selesai && !x.abai).map(x => ({ ...x, kid: k.id, rak: k.rak }))).sort((a, b) => b.t - a.t); if (!AS.length) return '';
-        return h`<section class="panel as-pn"><h2>Belum daftar dari kiraan stok <span class="tag am">${String(AS.length)}</span></h2><p class="sub">Barcode yang diimbas semasa kira stok di Cek Harga tetapi tiada dalam senarai produk.</p>
+      ${(() => { const AS = [...semua('kiraan'), ...(D.settings.get('asing') ? [{ id: 'asing', rak: 'Cek Harga', asing: D.settings.get('asing').items }] : [])].flatMap(k => (k.asing || []).filter(x => !x.selesai && !x.abai).map(x => ({ ...x, kid: k.id, rak: k.rak }))).sort((a, b) => b.t - a.t); if (!AS.length) return '';
+        return h`<section class="panel as-pn"><h2>Barcode belum daftar <span class="tag am">${String(AS.length)}</span></h2><p class="sub">Barcode yang diimbas di Cek Harga (imbas biasa atau kira stok) tetapi tiada dalam senarai produk.</p>
         <table class="tx"><thead><tr><th>Barcode</th><th>Maklumat</th><th>Rak · staf</th><th class="r">Qty</th><th>Status</th><th></th></tr></thead><tbody>${AS.map(x => { const d = x.pid && D.products.get(x.pid), pd = x.padan && D.products.get(x.padan); return h`<tr>
           <td style="font-variant-numeric:tabular-nums">${x.k}</td><td>${d ? h`<b>${d.name} ${d.strength || ''}</b><div class="sub">${d.category} · ${rm(d.price)}</div>` : pd ? h`<b>${pd.name} ${pd.strength || ''}</b><div class="sub">dipadankan oleh staf</div>` : h`<span class="sub">— tiada nama —</span>`}</td>
           <td class="sub">${x.rak || '-'} · ${x.oleh || '-'}<div>${new Date(x.t).toLocaleString('ms-MY', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false })}</div></td><td class="r">${x.n != null ? String(x.n) : '—'}</td>
@@ -6398,23 +6401,23 @@ const A = {
   hgKiraMulaSemula() { S.kira = null; S.hg.kr = { lang: 'pilih', buta: S.hg.kr?.buta }; lukis(); },
   hgKiraPilih(id) { const G = S.hg; G.kAs = null; G.kAsM = null; if (G.kr.lang !== 'kira') { G.kr.lang = 'kira'; lukis(); if (!KAM.strim) setTimeout(bukaKamera, 150); } if (G.kP !== id) { G.kSemak = null; G.kN1 = null; } G.kP = id; G.kU = 0; G.kN = ''; hgKiraKad(); },
   hgKiraTutupKad() { S.hg.kP = null; S.hg.kSemak = null; hgKiraKad(); KAM.akhir = ''; },
-  hgAsing(q) { const K = S.kira, G = S.hg; if (!K) return; K.asing ||= []; if (!K.asing.some(a => a.k === q)) { K.asing.push({ k: q, t: Date.now(), oleh: S.user.name }); kiraSimpan(); }
-    G.kP = null; G.kAs = q; G.kAsM = null; G.kAsQ = ''; hgKiraKad(); },
-  hgAsM(m) { S.hg.kAsM = m || null; hgKiraKad(); setTimeout(() => $(m === 'daftar' ? '#hgAsNm' : m === 'qty' ? '#hgAsN' : '#hgAsQ')?.focus(), 30); },
-  hgAsX() { S.hg.kAs = null; S.hg.kAsM = null; KAM.akhir = ''; hgKiraKad(); },
-  hgAsCari() { S.hg.kAsQ = ($('#hgAsQ')?.value || '').trim(); hgKiraKad(); },
-  hgAsQty() { const K = S.kira, x = K?.asing?.find(a => a.k === S.hg.kAs), v = ($('#hgAsN')?.value || '').trim(); if (!x) return; if (!/^\d+$/.test(v)) return toast('Masukkan kuantiti (nombor bulat).', true);
-    x.n = +v; kiraSimpan(); toast(`Dicatat: ${v} unit untuk ${x.k}.`); A.hgAsX(); },
-  async hgAsDaftar() { const K = S.kira, x = K?.asing?.find(a => a.k === S.hg.kAs); if (!x) return; if (!boleh('produk')) return toast('Perlu kebenaran urus produk.', true);
+  hgAsing(q) { const G = S.hg, T = asTgt(); if (!T.L.some(a => a.k === q && !a.selesai && !a.abai)) { T.L.push({ k: q, t: Date.now(), oleh: S.user.name }); DB.commit([T.op()]); }
+    G.kP = null; G.kAs = q; G.kAsM = null; G.kAsQ = ''; hgAsLukis(); },
+  hgAsM(m) { S.hg.kAsM = m || null; hgAsLukis(); setTimeout(() => $(m === 'daftar' ? '#hgAsNm' : m === 'qty' ? '#hgAsN' : '#hgAsQ')?.focus(), 30); },
+  hgAsX() { S.hg.kAs = null; S.hg.kAsM = null; KAM.akhir = ''; hgAsLukis(); },
+  hgAsCari() { S.hg.kAsQ = ($('#hgAsQ')?.value || '').trim(); hgAsLukis(); },
+  hgAsQty() { const T = asTgt(), x = T.L.find(a => a.k === S.hg.kAs && !a.selesai), v = ($('#hgAsN')?.value || '').trim(); if (!x) return; if (!/^\d+$/.test(v)) return toast('Masukkan kuantiti (nombor bulat).', true);
+    x.n = +v; DB.commit([T.op()]); toast(`Dicatat: ${v} unit untuk ${x.k}.`); A.hgAsX(); },
+  async hgAsDaftar() { const T = asTgt(), x = T.L.find(a => a.k === S.hg.kAs && !a.selesai); if (!x) return; if (!boleh('produk')) return toast('Perlu kebenaran urus produk.', true);
     const v = id => ($(id)?.value || '').trim(), nm = v('#hgAsNm'), hr = Number(v('#hgAsH').replace(',', '.')), n = v('#hgAsN');
-    if (!nm) return toast('Isi nama produk.', true); if (!(hr > 0)) return toast('Isi harga jual yang sah.', true); if (!/^\d+$/.test(n)) return toast('Masukkan kuantiti dikira.', true);
+    if (!nm) return toast('Isi nama produk.', true); if (!(hr > 0)) return toast('Isi harga jual yang sah.', true); if (T.kira ? !/^\d+$/.test(n) : n && !/^\d+$/.test(n)) return toast('Masukkan kuantiti dikira.', true);
     if (semua('products').some(p => p.barcode === x.k)) return toast('Barcode ini sudah didaftar.', true);
-    const p = { id: uid(), name: nm, strength: v('#hgAsSt'), barcode: x.k, sku: '', mal: '', category: v('#hgAsKt') || katSenarai()[0], ingredients: [], allergy: [], price: Math.round(hr * 100), cost: 0, unit: v('#hgAsU') || 'unit', min: 0, lokasi: K.rak || '', active: false, draf: { oleh: S.user.name, t: Date.now(), kiraan: K.id, n: +n } };
-    x.pid = p.id; x.n = +n; await DB.commit([['products', p], ['kiraan', K], audit('Daftar produk draf', `${nm} (${x.k}) dari kira stok ${K.rak || ''}`)]); toast(`${nm} disimpan sebagai draf. Pengurus perlu luluskan di PC.`); A.hgAsX(); },
-  async hgAsPadan(id) { const K = S.kira, x = K?.asing?.find(a => a.k === S.hg.kAs), p = D.products.get(id); if (!x || !p) return;
-    x.padan = id; const ops = [['kiraan', K]]; let t = `Dipadankan dengan ${p.name}. Pengurus akan semak di PC.`;
+    const p = { id: uid(), name: nm, strength: v('#hgAsSt'), barcode: x.k, sku: '', mal: '', category: v('#hgAsKt') || katSenarai()[0], ingredients: [], allergy: [], price: Math.round(hr * 100), cost: 0, unit: v('#hgAsU') || 'unit', min: 0, lokasi: T.rak, active: false, draf: { oleh: S.user.name, t: Date.now(), kiraan: T.kid, ...(n ? { n: +n } : {}) } };
+    x.pid = p.id; if (n) x.n = +n; await DB.commit([['products', p], T.op(), audit('Daftar produk draf', `${nm} (${x.k}) dari ${T.kira ? `kira stok ${T.rak}` : 'Cek Harga'}`)]); toast(`${nm} disimpan sebagai draf. Pengurus perlu luluskan di PC.`); A.hgAsX(); },
+  async hgAsPadan(id) { const T = asTgt(), x = T.L.find(a => a.k === S.hg.kAs && !a.selesai), p = D.products.get(id); if (!x || !p) return;
+    x.padan = id; const ops = []; let t = `Dipadankan dengan ${p.name}. Pengurus akan semak di PC.`;
     if (!p.barcode && boleh('produk')) { ops.push(['products', { ...p, barcode: x.k }], audit('Tetapkan barcode', `${p.name}: ${x.k} (kira stok)`)); x.selesai = true; t = `Barcode ditetapkan untuk ${p.name}.`; }
-    await DB.commit(ops); toast(t); S.hg.kAs = null; S.hg.kAsM = null; A.hgKiraPilih(id); },
+    ops.unshift(T.op()); await DB.commit(ops); toast(t); S.hg.kAs = null; S.hg.kAsM = null; if (T.kira) return A.hgKiraPilih(id); tutupKamera(); S.hg = { ...S.hg, id, kp: '', imbas: null, tab: 'harga' }; lukis(); },
   hgKiraUnit(i) { S.hg.kU = +i; hgKiraKad(); },
   hgKiraKey(k) { const G = S.hg; let c = String(G.kN ?? ''); if (k === 'Padam') c = ''; else if (k === '⌫') c = c.slice(0, -1); else if (k === '+1') c = String((+c || 0) + 1); else if (k === '−1') c = String(Math.max(0, (+c || 0) - 1)); else if (c.length < 6) c = (c === '0' ? '' : c) + k; G.kN = c; hgKiraKad(); },
   hgKiraSimpan() { const G = S.hg, K = S.kira, p = D.products.get(G.kP); if (!p || !K) return; if (G.kN === '') return toast('Masukkan kiraan dahulu.', true);
@@ -6726,11 +6729,14 @@ const A = {
   kiraKembali() { S.kiraP = null; ciSegar(); },
   kiraBuka(id) { const p = D.products.get(id); if (!p || !S.kira) return; S.kiraP = id; ciSegar(); },
   ciTutupKad() { S.ci = null; S.lokBaru = null; lukis(); scrollTo(0, 0); },
-  async asTanda(v, ubah) { const [kid, k] = String(v).split('|'), K = D.kiraan.get(kid); if (!K) return; await DB.commit([['kiraan', { ...K, asing: (K.asing || []).map(x => x.k === k ? { ...x, ...ubah } : x) }]]); if (S.kira?.id === kid) S.kira = D.kiraan.get(kid); lukis(); },
+  async asTanda(v, ubah) { const [kid, k] = String(v).split('|'), f = x => x.k === k && !x.selesai && !x.abai ? { ...x, ...ubah } : x;
+    if (kid === 'asing') { const r = D.settings.get('asing'); if (!r) return; await DB.commit([['settings', { ...r, items: (r.items || []).map(f) }]]); return lukis(); }
+    const K = D.kiraan.get(kid); if (!K) return; await DB.commit([['kiraan', { ...K, asing: (K.asing || []).map(f) }]]); if (S.kira?.id === kid) S.kira = D.kiraan.get(kid); lukis(); },
+  asCari(v) { const [kid, k] = String(v).split('|'); return ((kid === 'asing' ? D.settings.get('asing')?.items : D.kiraan.get(kid)?.asing) || []).find(a => a.k === k && !a.selesai && !a.abai); },
   async asAbai(v) { await A.asTanda(v, { abai: true }); toast('Dikeluarkan daripada senarai.'); },
-  async asLulus(v) { const [kid, k] = String(v).split('|'), x = (D.kiraan.get(kid)?.asing || []).find(a => a.k === k), p = x && D.products.get(x.pid); if (!p) return;
+  async asLulus(v) { const x = A.asCari(v), p = x && D.products.get(x.pid); if (!p) return;
     toast('Lengkapkan kos dan kelas racun, kemudian tandakan Aktif.'); await A.borangProduk(p.id); const b = D.products.get(p.id); if (b?.active) { const { draf, ...r } = b; await DB.commit([['products', r]]); await A.asTanda(v, { selesai: true }); toast(`${b.name} diluluskan. Masukkan stok melalui Kuantiti.`); } },
-  async asPadanBuka(v) { const [kid, k] = String(v).split('|'), x = (D.kiraan.get(kid)?.asing || []).find(a => a.k === k); if (!x?.padan) return; toast(`Barcode ${k}: tambah sebagai barcode pek atau ganti barcode asas jika perlu.`); await A.borangProduk(x.padan); },
+  async asPadanBuka(v) { const x = A.asCari(v); if (!x?.padan) return; toast(`Barcode ${x.k}: tambah sebagai barcode pek atau ganti barcode asas jika perlu.`); await A.borangProduk(x.padan); },
   async asDaftar(v) { const [, k] = String(v).split('|'); setTimeout(() => { const f = document.querySelector('dialog[open] [name=barcode]'); if (f) { f.value = k; f.dispatchEvent(new Event('input', { bubbles: true })); } }, 80);
     await A.borangProduk(); const p = semua('products').find(y => y.barcode === k); if (p) { await A.asTanda(v, { selesai: true, pid: p.id }); } },
   ciEdit(id) { tutupKamera(); A.borangProduk ? A.borangProduk(id) : (S.q = D.products.get(id)?.name || '', pergi('produk')); },
