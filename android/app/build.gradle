@@ -58,7 +58,7 @@ android {
             applicationIdSuffix '.jualan'
             buildConfigField 'String', 'MOD', '"jualan"'
             manifestPlaceholders = [orientasi: 'portrait']
-            resValue 'string', 'app_name', 'eczanePOS Jualan'
+            resValue 'string', 'app_name', 'eczanePOS Sales'
         }
     }
     buildFeatures { buildConfig true }
