@@ -1381,7 +1381,8 @@ button.pos-c{cursor:pointer}.pos-c b{font-size:1.05rem;color:var(--teks,#1d1b4b)
 .jl-txs{padding:2px 12px}.jl-tx{display:flex;align-items:center;gap:10px;padding:10px 0;border:0;border-bottom:1px solid #f0eff6;background:none;width:100%;text-align:left;font:inherit;color:inherit}.jl-tx:last-child{border:0}
 .jl-ic{width:34px;height:34px;border-radius:10px;background:#eeecff;display:grid;place-items:center;flex:none}.jl-ic.r{background:#fde7e7}.jl-m2{flex:1;min-width:0}.jl-m2 b{font-size:14px}.jl-m2 small{color:#696d85;display:block;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .jl-am{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:2px}.jl-am b.r{color:#b3261e}.jl-tg{font-size:10px;font-weight:700;border-radius:6px;padding:2px 6px;background:#eef9d0;color:#4d6b00}.jl-tg.r{background:#fde7e7;color:#b3261e}
-.jl-seg{display:flex;background:#fff;border:1px solid #e4e2f0;border-radius:12px;padding:3px;gap:2px;overflow-x:auto}.jl-seg button{flex:1;border:0;background:none;padding:8px 6px;border-radius:9px;color:#696d85;font:inherit;font-size:12px;white-space:nowrap}.jl-seg .on{background:#1d1b4b;color:#fff;font-weight:700}
+.jl-seg{display:flex;flex-wrap:wrap;background:#fff;border:1px solid #e4e2f0;border-radius:12px;padding:3px;gap:2px}.jl-seg button{flex:1;border:0;background:none;padding:8px 6px;border-radius:9px;color:#696d85;font:inherit;font-size:12px;white-space:nowrap}.jl-seg .on{background:#1d1b4b;color:#fff;font-weight:700}
+.jl-tkh{display:flex;gap:10px}.jl-tkh label{flex:1;font-size:12px;color:#696d85;display:grid;gap:4px}.jl-tkh input{font:inherit;font-size:14px;padding:8px;border:1px solid #e4e2f0;border-radius:10px;color:#1d1b4b;width:100%}
 .jl-rk{display:flex;align-items:center;gap:8px;font-size:13px;margin:8px 0}.jl-rk .n{width:18px;color:#696d85}.jl-rk .nm{flex:1;min-width:0}.jl-rk .b{height:6px;border-radius:3px;background:#6c5ce7;margin-top:4px}
 </style>
 </head>
@@ -3450,6 +3451,7 @@ function jlTempoh(k) { const d = new Date(), t = x => tkh(x), h = n => { const z
   if (k === 'semalam') return [t(h(1)), t(h(1))]; if (k === '7') return [t(h(6)), t(d)];
   if (k === 'bulan') return [t(new Date(d.getFullYear(), d.getMonth(), 1)), t(d)];
   if (k === 'lepas') return [t(new Date(d.getFullYear(), d.getMonth() - 1, 1)), t(new Date(d.getFullYear(), d.getMonth(), 0))];
+  if (k === 'sendiri' && S.jl?.dari) { const a = S.jl.dari, b = S.jl.hingga || a; return a <= b ? [a, b] : [b, a]; }
   return [t(d), t(d)]; }
 const jlBanding = (a, b) => !b ? '' : h`<span class="jl-ch ${a < b ? 'dn' : ''}">${a < b ? '↘' : '↗'} ${String(Math.abs(Math.round((a - b) / b * 100)))}%</span>`;
 function jlBar(vals, hi = -1, ref = []) { const mx = Math.max(1, ...vals, ...ref);
@@ -3482,9 +3484,10 @@ function lukisJualan() {
     const [a, b] = jlTempoh(J.tp), m = metrik(a, b), hari = [], P = Object.values(m.produk).filter(p => p.net > 0).sort((x, y) => y.net - x.net).slice(0, 10), mx = P[0]?.net || 1;
     for (let t = new Date(a + 'T00:00'); tkh(t) <= b; t.setDate(t.getDate() + 1)) hari.push(m.hari[tkh(t)] || 0);
     const ST = Object.entries(m.staf).filter(([, v]) => v).sort((x, y) => y[1] - x[1]), bilS = {}; for (const x of semua('sales')) { const d = tkh(x.at); if (d >= a && d <= b) bilS[x.user] = (bilS[x.user] || 0) + 1; }
-    const seg = [['hari', 'Hari ini'], ['semalam', 'Semalam'], ['7', '7 hari'], ['bulan', 'Bulan ini'], ['lepas', 'Bulan lepas']], dm = x => x.split('-').reverse().slice(0, 2).join('/');
+    const seg = [['hari', 'Hari ini'], ['semalam', 'Semalam'], ['7', '7 hari'], ['bulan', 'Bulan ini'], ['lepas', 'Bulan lepas'], ['sendiri', '📅 Pilih tarikh']], dm = x => x.split('-').reverse().slice(0, 2).join('/');
     top = h`<div class="jl-r"><span>Laporan</span><span>📅 ${dm(a)} – ${dm(b)}</span></div><div class="jl-big s">${rm(bersih(m))}</div><div class="jl-sub">${String(m.bil)} transaksi${own ? ` · untung ${rm(untung(m))}` : ''}</div>`;
     bd = h`<div class="jl-seg">${seg.map(([k, n]) => h`<button class="${J.tp === k ? 'on' : ''}" data-a="jlTp" data-id="${k}">${n}</button>`)}</div>
+      ${J.tp === 'sendiri' ? h`<div class="jl-c jl-tkh"><label>Dari<input type="date" id="jlDari" value="${a}" max="${tkh()}"></label><label>Hingga<input type="date" id="jlHingga" value="${b}" max="${tkh()}"></label></div>` : ''}
       ${hari.length > 1 ? h`<div class="jl-c"><h3>Trend harian</h3>${jlBar(hari, hari.length - 1)}<div class="jl-lb"><span>${dm(a)}</span><span>${dm(b)}</span></div></div>` : ''}
       <div class="jl-c"><h3>Produk paling laris</h3>${P.length ? P.map((p, i) => h`<div class="jl-rk"><span class="n">${String(i + 1)}</span><div class="nm">${p.name}<div class="b" style="width:${String(Math.round(p.net / mx * 100))}%"></div></div><b>${rm(p.net)}</b></div>`) : h`<p class="jl-m">Tiada jualan dalam tempoh ini.</p>`}</div>
       <div class="jl-c"><h3>Ikut staf</h3>${ST.length ? ST.map(([n, v]) => h`<div class="jl-rk"><div class="nm">${n}</div><b>${rm(v)} · ${String(bilS[n] || 0)}</b></div>`) : h`<p class="jl-m">—</p>`}</div>`;
@@ -3492,7 +3495,8 @@ function lukisJualan() {
   const tb = (k, ik, n) => h`<button class="${J.tab === k ? 'on' : ''}" data-a="jlTab" data-id="${k}"><b>${ik}</b>${n}</button>`;
   $('#root').innerHTML = h`<div class="jl"><header class="jl-top">${top}</header><main class="jl-bd">${bd}</main><nav class="jl-tab">${tb('hari', '◉', 'Hari ini')}${tb('tx', '≡', 'Transaksi')}${tb('lap', '▦', 'Laporan')}<button data-a="keluar"><b>⎋</b>Keluar</button></nav></div>`;
 }
-setTimeout(() => Object.assign(A, { jlTab: id => { S.jl.tab = id; S.jl.had = 0; lukis(); $('.jl-bd')?.scrollTo(0, 0); }, jlTp: id => { S.jl.tp = id; lukis(); }, jlLagi: () => { S.jl.had = (S.jl.had || 60) + 60; lukis(); }, jlResit: id => { const x = D.sales.get(id); if (x) paparResit(x); } }));
+setTimeout(() => Object.assign(A, { jlTab: id => { S.jl.tab = id; S.jl.had = 0; lukis(); $('.jl-bd')?.scrollTo(0, 0); }, jlTp: id => { if (id === 'sendiri' && !S.jl.dari) { const [a, b] = jlTempoh(S.jl.tp); S.jl.dari = a; S.jl.hingga = b; } S.jl.tp = id; lukis(); }, jlLagi: () => { S.jl.had = (S.jl.had || 60) + 60; lukis(); }, jlResit: id => { const x = D.sales.get(id); if (x) paparResit(x); } }));
+if (MOD_JUALAN) document.addEventListener('change', e => { if (e.target.id === 'jlDari' || e.target.id === 'jlHingga') { if (!e.target.value) return; S.jl[e.target.id === 'jlDari' ? 'dari' : 'hingga'] = e.target.value; lukis(); } });
 if (MOD_JUALAN) { let v = -1, rehat = 0; setInterval(() => { if (!S.user || document.hidden || document.querySelector('dialog[open]')) return; if (DB.ver !== v || ++rehat > 30) { v = DB.ver; rehat = 0; const y = $('.jl-bd')?.scrollTop; lukis(); if (y) $('.jl-bd')?.scrollTo(0, y); } }, 2000);
   let diam = Date.now(); ['pointerdown', 'keydown'].forEach(e => document.addEventListener(e, () => diam = Date.now(), true)); setInterval(() => { if (S.user && Date.now() - diam > 5 * 60e3) { S.user = null; lukis(); } }, 15e3); }
 function lukisHarga() {
