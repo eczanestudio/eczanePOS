@@ -2282,7 +2282,7 @@ async function emelResit(s) { const t = tetapan(), url = (t.emelUrl || '').trim(
     const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ to: v.to, nama: c?.name || '', kedai: t.nama, subjek: gt(t.emelSubjek ?? EMEL_SUBJEK0), teks: gt(t.emelIsi ?? EMEL_ISI0), pdf: pdfTeks(barisResitPdf(s)), namaFail: `Resit-${s.no}.pdf` }) });
     const j = await r.json().catch(() => ({})); if (!r.ok || !j.ok) throw Error(j.ralat || `HTTP ${r.status}`);
     const ops = [audit('E-mel resit', `${s.no} → ${v.to}`)]; if (c && v.simpan && c.email !== v.to) ops.push(['customers', { ...c, email: v.to }]); await DB.commit(ops); toast(`Resit dihantar ke ${v.to}.`); }
-  catch (e) { toast('E-mel gagal: ' + e.message, true); } }
+  catch (e) { toast(/fetch|network|load failed/i.test(e.message) ? 'E-mel gagal: tidak dapat menghubungi Worker. Semak URL di Tetapan, pastikan Worker sudah Deploy, dan ALLOWED_ORIGIN = https://eczanestudio.github.io' : 'E-mel gagal: ' + e.message, true); } }
 const MEMO_RC0 = 'Bil anda mengandungi racun berjadual di bawah Akta Racun 1952. Farmasi dikehendaki merekod butiran pembeli setiap kali ubat ini dibekalkan.';
 const racunDariKat = k => { const m = String(k || '').toUpperCase().match(/\b(?:POISON|RACUN)\s*(?:GROUP|KUMPULAN)?\s*([ABCDE])\b/); return m ? m[1] : /PSIKOTROPIK|PSYCHOTROPIC/.test(String(k || '').toUpperCase()) ? 'PS' : ''; };
 document.addEventListener('change', e => { const t = e.target; if (t.name !== 'category' || !t.form) return; const sel = t.form.querySelector('select[name=racun]'); if (!sel) return;

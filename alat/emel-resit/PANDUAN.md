@@ -18,7 +18,7 @@ Aliran: eczanePOS → Worker (semak log masuk Firebase kedai) → Brevo → peti
    - `FIREBASE_PROJECT`: projectId Firebase (lihat Tetapan → Sync awan dalam eczanePOS).
    - `ALLOWED_ORIGIN`: `https://eczanestudio.github.io`
    - `ALLOWED_EMAIL` (pilihan, disyorkan): e-mel akaun kedai yang digunakan untuk log masuk Sync awan.
-4. Salin alamat Worker, contoh `https://resit-kedai.nama-anda.workers.dev`.
+4. Salin alamat Worker, contoh `https://resit-kedai.nama-anda.workers.dev`. Buka alamat itu dalam pelayar: jika betul, ia memaparkan `"ok":true`. Jika ada `"kurang"`, pemboleh ubah itu belum dimasukkan atau belum di-Deploy.
 
 ## 3. eczanePOS
 1. **Tetapan → Kedai & resit → URL pelayan e-mel resit**: tampal alamat Worker. Simpan.

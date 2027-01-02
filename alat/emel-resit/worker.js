@@ -29,10 +29,13 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 
 export default {
   async fetch(req, env, ctx, ambil = fetch) {
-    const cors = { 'Access-Control-Allow-Origin': env.ALLOWED_ORIGIN || '*', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, Authorization' };
+    const asal = String(env.ALLOWED_ORIGIN || '*').trim().replace(/^(https?:\/\/[^/]+).*$/, '$1');
+    const cors = { 'Access-Control-Allow-Origin': asal, 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, Authorization' };
     const balas = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { ...cors, 'Content-Type': 'application/json' } });
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
+    if (req.method === 'GET') { const kurang = ['BREVO_KEY', 'SENDER_EMAIL', 'FIREBASE_PROJECT'].filter(k => !env[k]); return balas({ ok: !kurang.length, worker: 'eczanePOS e-mel resit', asal, ...(kurang.length ? { kurang } : {}) }); }
     if (req.method !== 'POST') return balas({ ok: false, ralat: 'Guna POST' }, 405);
+    try {
     try { await sahToken((req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, ''), env, ambil); }
     catch (e) { return balas({ ok: false, ralat: 'Tidak dibenarkan: ' + e.message }, 401); }
     let b; try { b = await req.json(); } catch { return balas({ ok: false, ralat: 'Data tidak sah' }, 400); }
@@ -46,5 +49,6 @@ export default {
         ...(b.pdf ? { attachment: [{ content: b.pdf, name: String(b.namaFail || 'resit.pdf').replace(/[^\w.-]/g, '_') }] } : {}) }) });
     if (!r.ok) return balas({ ok: false, ralat: 'Brevo: ' + (await r.text()).slice(0, 200) }, 502);
     return balas({ ok: true });
+    } catch (e) { return balas({ ok: false, ralat: 'Ralat Worker: ' + e.message }, 500); }
   }
 };
